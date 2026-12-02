@@ -1,6 +1,7 @@
 import {
   chmodSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   realpathSync,
@@ -2812,6 +2813,51 @@ describe("acp bridge", () => {
     await waitForTurnCompleted();
 
     expect(agentMessageTexts()).toContain("auth-method:xai.api_key");
+  });
+
+  it("authenticates ACP sessions with Gemini API key when GEMINI_API_KEY is available", async () => {
+    const { providerThreadId } = await startThread({
+      envVars: {
+        FAKE_ACP_AUTH_METHODS: "oauth-personal,gemini-api-key",
+        GEMINI_API_KEY: "gemini-test-key",
+      },
+    });
+
+    const turnId = sendTurnRequest("turn/start", providerThreadId, {
+      input: [{ type: "text", text: "echo-auth-method", mentions: [] }],
+    });
+    await waitForResponse(turnId);
+    await waitForTurnCompleted();
+
+    expect(agentMessageTexts()).toContain("auth-method:gemini-api-key");
+  });
+
+  it("authenticates Antigravity ACP sessions with oauth-personal when a local CLI login exists", async () => {
+    const antigravityHome = join(workspaceDir, "antigravity-home");
+    mkdirSync(join(antigravityHome, ".gemini", "antigravity-cli"), {
+      recursive: true,
+    });
+    writeFileSync(
+      join(antigravityHome, ".gemini", "antigravity-cli", "jetski_state.pbtxt"),
+      "state: signed_in\n",
+      "utf8",
+    );
+
+    const { providerThreadId } = await startThread({
+      dialectId: "antigravity",
+      envVars: {
+        HOME: antigravityHome,
+        FAKE_ACP_AUTH_METHODS: "oauth-personal,gemini-api-key",
+      },
+    });
+
+    const turnId = sendTurnRequest("turn/start", providerThreadId, {
+      input: [{ type: "text", text: "echo-auth-method", mentions: [] }],
+    });
+    await waitForResponse(turnId);
+    await waitForTurnCompleted();
+
+    expect(agentMessageTexts()).toContain("auth-method:oauth-personal");
   });
 
   it("lets agents surface their own error for unsupported advertised auth methods", async () => {

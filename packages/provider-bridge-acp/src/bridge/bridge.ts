@@ -51,9 +51,17 @@ import type {
 } from "@bb/provider-bridge-protocol/bridge-kit";
 import { execPortableFile } from "@bb/process-utils";
 import { randomBytes } from "node:crypto";
-import { promises as fs, readFileSync, statSync } from "node:fs";
+import { existsSync, promises as fs, readFileSync, statSync } from "node:fs";
 import { createServer, type Server, type Socket } from "node:net";
-import { dirname, isAbsolute, basename, relative, resolve } from "node:path";
+import { homedir } from "node:os";
+import {
+  basename,
+  dirname,
+  isAbsolute,
+  join,
+  relative,
+  resolve,
+} from "node:path";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
@@ -831,6 +839,39 @@ let cachedSessionDiscoveredModels: {
   fetchedAt: number;
 } | null = null;
 
+function hasAntigravityLocalSession(
+  env: Record<string, string | undefined>,
+): boolean {
+  const home = env.HOME?.trim() || homedir();
+  const customHome = env.GEMINI_CLI_HOME?.trim();
+  const geminiDir = customHome
+    ? resolve(home, customHome, ".gemini")
+    : join(home, ".gemini");
+  return existsSync(join(geminiDir, "antigravity-cli", "jetski_state.pbtxt"));
+}
+
+function buildAcpChildEnv(args: {
+  dialectId: string;
+  envVars: Readonly<Record<string, string>> | undefined;
+}): NodeJS.ProcessEnv {
+  const clean = buildProviderCliEnv(args.envVars);
+  if (args.dialectId !== "antigravity") {
+    return clean;
+  }
+  const explicit = args.envVars ?? {};
+  for (const key of Object.keys(clean)) {
+    if (
+      (key.startsWith("ANTIGRAVITY_") ||
+        key === "AG_LS_PROXY" ||
+        key === "GEMINI_API_KEY") &&
+      explicit[key] === undefined
+    ) {
+      delete clean[key];
+    }
+  }
+  return clean;
+}
+
 function resolveAcpAuthMethodId(
   authMethods: readonly { id: string }[],
   env: Record<string, string | undefined>,
@@ -841,6 +882,12 @@ function resolveAcpAuthMethodId(
   }
   if (env.XAI_API_KEY && methodIds.has("xai.api_key")) {
     return "xai.api_key";
+  }
+  if (env.GEMINI_API_KEY && methodIds.has("gemini-api-key")) {
+    return "gemini-api-key";
+  }
+  if (methodIds.has("oauth-personal") && hasAntigravityLocalSession(env)) {
+    return "oauth-personal";
   }
   if (methodIds.has("cached_token")) {
     return "cached_token";
@@ -1062,7 +1109,7 @@ async function loadDeclaredSessionOptions(
   if (cached !== null) {
     return cached;
   }
-  const childEnv = buildProviderCliEnv(agent.envVars);
+  const childEnv = buildAcpChildEnv({ dialectId, envVars: agent.envVars });
   const connection = createBridgeAgentConnection({
     command: agent.command,
     args: agent.args,
@@ -1167,7 +1214,7 @@ async function loadSessionDiscoveredModels(
     return cachedSessionDiscoveredModels.models;
   }
 
-  const childEnv = buildProviderCliEnv(agent.envVars);
+  const childEnv = buildAcpChildEnv({ dialectId, envVars: agent.envVars });
   const connection = createBridgeAgentConnection({
     command: agent.command,
     args: agent.args,
@@ -1450,6 +1497,10 @@ function isAcpAuthRequiredText(...texts: readonly string[]): boolean {
   return (
     text.includes("Authentication required") &&
     (text.includes("agent login") ||
+      text.includes("agy login") ||
+      text.includes("agy acp --login") ||
+      text.includes("agy --login") ||
+      text.includes("GEMINI_API_KEY") ||
       text.includes("CURSOR_API_KEY") ||
       text.includes("CURSOR_AUTH_TOKEN") ||
       text.includes("auth token") ||
@@ -2453,9 +2504,12 @@ async function startAgentSession(
   }
   const agentLabel = [params.agent.command, ...params.agent.args].join(" ");
   let session: AcpThreadSession;
-  const childEnv = buildProviderCliEnv({
-    ...params.envVars,
-    ...dialectLaunchEnv(dialect.id, params.permissionMode),
+  const childEnv = buildAcpChildEnv({
+    dialectId: dialect.id,
+    envVars: {
+      ...params.envVars,
+      ...dialectLaunchEnv(dialect.id, params.permissionMode),
+    },
   });
   const connection = createBridgeAgentConnection({
     command: params.agent.command,
@@ -2753,6 +2807,12 @@ async function startAgentSession(
         permissionMode: params.permissionMode,
       });
     }
+    if (
+      dialect.id === "antigravity" &&
+      params.permissionMode === "accept-edits"
+    ) {
+      await applyAntigravityAcceptEditsMode(session, sessionId);
+    }
     if (connection.exited) {
       throw new Error(
         `ACP agent "${agentLabel}" exited while its session was being set up`,
@@ -2968,6 +3028,49 @@ function publishThreadState(
   sendThreadDeltas(session.bbThreadId, [
     { kind: "extension.state", extensionKind: kind, payload },
   ]);
+}
+
+async function applyAntigravityAcceptEditsMode(
+  session: AcpThreadSession,
+  sessionId: string,
+): Promise<void> {
+  const modeOption = session.model
+    .snapshot()
+    .configOptions.find(
+      (option) =>
+        option.id === "mode" &&
+        option.type === "select" &&
+        option.currentValue === "default" &&
+        option.values.some((candidate) => candidate.value === "accept-edits"),
+    );
+  if (modeOption === undefined || modeOption.type !== "select") {
+    return;
+  }
+  try {
+    const result =
+      modeOption.setMethod === "session/set_mode"
+        ? await session.connection.request({
+            method: "session/set_mode",
+            params: { sessionId, modeId: "accept-edits" },
+            resultSchema: z.unknown(),
+            timeoutMs: ACP_SESSION_CONFIG_TIMEOUT_MS,
+          })
+        : await session.connection.request({
+            method: "session/set_config_option",
+            params: {
+              sessionId,
+              configId: modeOption.id,
+              value: "accept-edits",
+            },
+            resultSchema: z.unknown(),
+            timeoutMs: ACP_SESSION_CONFIG_TIMEOUT_MS,
+          });
+    if (!isJsonObject(result) || !("configOptions" in result)) {
+      session.model.applyConfigOptionValue(modeOption.id, "accept-edits");
+    }
+  } catch {
+    return;
+  }
 }
 
 async function applySessionOptionSelections(

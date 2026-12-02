@@ -1,4 +1,5 @@
 import type { AcpAgentDefinition } from "./agents.js";
+import { resolveAntigravityNativeRoots } from "./native-roots/antigravity.js";
 import { resolveCursorNativeRoots } from "./native-roots/cursor.js";
 import { resolveGrokNativeRoots } from "./native-roots/grok.js";
 import { resolveHermesNativeRoots } from "./native-roots/hermes.js";
@@ -196,6 +197,42 @@ export const KNOWN_ACP_AGENTS: readonly AcpAgentDefinition[] = [
       },
     },
     nativeRootsResolver: resolveHermesNativeRoots,
+  },
+  {
+    id: "acp-antigravity",
+    displayName: "Antigravity",
+    icon: declaredIcon("antigravity"),
+    iconTint: { light: "#111827", dark: "#F5F5F5" },
+    signInCommand: "agy acp --login",
+    installUrl: "https://antigravity.google",
+    dialect: "antigravity",
+    fork: "none",
+    reasoningLevels: ["low", "medium", "high", "xhigh"],
+    launch: {
+      displayName: "Antigravity",
+      command: "agy",
+      args: ["acp"],
+      env: {},
+      permissionCli: {
+        full: ["--dangerously-skip-permissions"],
+      },
+      nativeSkillRoots: {
+        user: recursiveRoots([
+          ".agents/skills",
+          ".gemini/skills",
+          ".gemini/antigravity-cli/skills",
+          CLAUDE_SKILLS_ROOT,
+        ]),
+        project: ancestorRoots(
+          recursiveRoots([
+            ".agents/skills",
+            ".gemini/skills",
+            CLAUDE_SKILLS_ROOT,
+          ]),
+        ),
+      },
+    },
+    nativeRootsResolver: resolveAntigravityNativeRoots,
   },
 ];
 

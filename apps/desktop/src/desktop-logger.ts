@@ -4,9 +4,29 @@ import type { DesktopAutoUpdateLogger } from "./desktop-auto-update.js";
 
 const MAX_LOG_BYTES = 10 * 1024 * 1024;
 const MAX_ARCHIVED_LOG_FILES = 4;
+const brokenStderrStreams = new WeakSet<object>();
+const guardedStderrStreams = new WeakSet<object>();
 
 function isMissingFileError(error: unknown): boolean {
   return error instanceof Error && "code" in error && error.code === "ENOENT";
+}
+
+function isBrokenPipeError(error: unknown): boolean {
+  return error instanceof Error && "code" in error && error.code === "EPIPE";
+}
+
+function ensureStderrBrokenPipeGuard(stream: NodeJS.WriteStream): void {
+  if (guardedStderrStreams.has(stream)) {
+    return;
+  }
+  guardedStderrStreams.add(stream);
+  stream.on("error", (error) => {
+    if (isBrokenPipeError(error)) {
+      brokenStderrStreams.add(stream);
+      return;
+    }
+    throw error;
+  });
 }
 
 export function createDesktopLogger(args: {
@@ -17,9 +37,26 @@ export function createDesktopLogger(args: {
   let reportedWriteFailure = false;
 
   function writeStderr(message: string): void {
+    const stderr = process.stderr;
+    if (
+      brokenStderrStreams.has(stderr) ||
+      !stderr.writable ||
+      stderr.destroyed
+    ) {
+      return;
+    }
+    ensureStderrBrokenPipeGuard(stderr);
     try {
-      process.stderr.write(`${message}\n`);
-    } catch {}
+      stderr.write(`${message}\n`, (error) => {
+        if (isBrokenPipeError(error)) {
+          brokenStderrStreams.add(stderr);
+        }
+      });
+    } catch (error) {
+      if (isBrokenPipeError(error)) {
+        brokenStderrStreams.add(stderr);
+      }
+    }
   }
 
   function currentLogBytes(): number {

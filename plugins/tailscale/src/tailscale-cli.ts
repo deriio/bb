@@ -66,11 +66,16 @@ export function execTailscale(file: string): TailscaleCli {
   return {
     path: file,
     run(args, { timeoutMs }) {
+      const env =
+        process.env.TERM !== undefined && process.env.TERM !== ""
+          ? process.env
+          : { ...process.env, TERM: "dumb" };
       return new Promise((resolve, reject) => {
         execHostFile(
           file,
           args,
           {
+            env,
             timeout: timeoutMs,
             maxBuffer: 8 * 1024 * 1024,
             encoding: "utf8",

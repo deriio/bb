@@ -476,6 +476,35 @@ describe("tailscale CLI runner", () => {
       });
     },
   );
+
+  it.skipIf(process.platform === "win32")(
+    "supplies TERM=dumb when launched without a terminal environment",
+    async () => {
+      const dir = await mkdtemp(path.join(os.tmpdir(), "bb-tailscale-term-"));
+      const script = path.join(dir, "tailscale");
+      await writeFile(script, '#!/bin/sh\nprintf "%s" "$TERM"\n');
+      await chmod(script, 0o755);
+
+      const previousTerm = process.env.TERM;
+      delete process.env.TERM;
+      try {
+        const result = await execTailscale(script).run(["status", "--json"], {
+          timeoutMs: 5_000,
+        });
+        expect(result).toEqual({
+          exitCode: 0,
+          stdout: "dumb",
+          stderr: "",
+        });
+      } finally {
+        if (previousTerm === undefined) {
+          delete process.env.TERM;
+        } else {
+          process.env.TERM = previousTerm;
+        }
+      }
+    },
+  );
 });
 
 describe("tailnet port check", () => {

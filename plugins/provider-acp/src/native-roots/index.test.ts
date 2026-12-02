@@ -303,6 +303,23 @@ describe("resolveAcpNativeRoots", () => {
     expect(
       await resolveAcpNativeRoots({ ...args, agentId: "acp-amp" }),
     ).toEqual({});
+
+    const antigravity = await resolveAcpNativeRoots({
+      cwd: null,
+      homeDir,
+      env: { GEMINI_CLI_HOME: "custom-gemini" },
+      agentId: "acp-antigravity",
+    });
+    expect(antigravity.skills?.map((root) => root.path)).toEqual([
+      path.join(
+        homeDir,
+        "custom-gemini",
+        ".gemini",
+        "antigravity-cli",
+        "skills",
+      ),
+      path.join(homeDir, "custom-gemini", ".gemini", "skills"),
+    ]);
   });
 
   it("drops only the root the contract refuses, with one warning", async () => {

@@ -391,6 +391,25 @@ describe("acpProviderDeclaration", () => {
     expect(cursor.experimental_visibility).toBeUndefined();
     expect(cursor.maintenance?.usage).toBe(true);
     expect(cursor.maintenance?.installation).toBe(true);
+
+    const antigravity = acpProviderDeclaration(
+      KNOWN_ACP_AGENTS.find((agent) => agent.id === "acp-antigravity")!,
+    );
+    expect(antigravity.capabilities.reasoningLevels).toEqual([
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+    ]);
+    expect(antigravity.experimental_visibility).toBeUndefined();
+    expect(antigravity.experimental_bridgeOptions).toMatchObject({
+      acpDialect: "antigravity",
+      acpLaunchSpec: {
+        command: "agy",
+        args: ["acp"],
+        permissionCli: { full: ["--dangerously-skip-permissions"] },
+      },
+    });
   });
 
   it("gives a configured agent honest copy when it names no sign-in command", () => {

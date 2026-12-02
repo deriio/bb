@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  ANTIGRAVITY_ACP_DIALECT,
   CURSOR_ACP_DIALECT,
   GENERIC_ACP_DIALECT,
   GROK_ACP_DIALECT,
@@ -15,6 +16,12 @@ import type { AcpToolCallUpdateEvent } from "./wire.js";
 describe("resolveAcpDialect", () => {
   it("takes the dialect the registration named", () => {
     expect(
+      resolveAcpDialect({
+        dialectId: "antigravity",
+        command: "/opt/wrappers/agent",
+      }),
+    ).toBe(ANTIGRAVITY_ACP_DIALECT);
+    expect(
       resolveAcpDialect({ dialectId: "grok", command: "/opt/wrappers/agent" }),
     ).toBe(GROK_ACP_DIALECT);
     expect(resolveAcpDialect({ dialectId: "cursor", command: "node" })).toBe(
@@ -26,6 +33,10 @@ describe("resolveAcpDialect", () => {
   });
 
   it("falls back to the launch executable's base name", () => {
+    expect(resolveAcpDialect({ command: "agy" })).toBe(ANTIGRAVITY_ACP_DIALECT);
+    expect(resolveAcpDialect({ command: "/Users/me/.local/bin/agy" })).toBe(
+      ANTIGRAVITY_ACP_DIALECT,
+    );
     expect(resolveAcpDialect({ command: "grok" })).toBe(GROK_ACP_DIALECT);
     expect(resolveAcpDialect({ command: "/usr/local/bin/grok" })).toBe(
       GROK_ACP_DIALECT,
@@ -70,7 +81,14 @@ describe("registerAcpDialect", () => {
 
   it("refuses an empty id and every id the bridge ships", () => {
     expect(() => registerAcpDialect({ id: " " })).toThrow("non-empty id");
-    for (const id of ["acp", "cursor", "grok", "omp", "opencode"]) {
+    for (const id of [
+      "acp",
+      "antigravity",
+      "cursor",
+      "grok",
+      "omp",
+      "opencode",
+    ]) {
       expect(() => registerAcpDialect({ id })).toThrow(
         `ACP dialect id "${id}" is reserved by a built-in dialect.`,
       );
