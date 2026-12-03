@@ -25,10 +25,11 @@ import {
 } from "../ui/option-display";
 import { cn } from "../../lib/utils";
 import { searchPickerOptions } from "@bb/fuzzy-match";
+import { useTranslation } from "@bb/i18n/react";
 import { useResetPickerScroll } from "../ui/use-reset-picker-scroll";
 
 const EMPTY_BRANCH_OPTIONS: readonly string[] = [];
-const BRANCH_LABEL_PREFIXES = ["Branch from:"] as const;
+const RAW_BRANCH_FROM_PREFIX = "Branch from:";
 
 interface BranchPlainLabelParts {
   kind: "plain";
@@ -56,13 +57,16 @@ interface OrderBranchPickerOptionsArgs {
   selectedValue: string | null;
 }
 
-function splitBranchLabel(label: string): BranchLabelParts {
-  for (const prefix of BRANCH_LABEL_PREFIXES) {
+function splitBranchLabel(
+  label: string,
+  localizedBranchFromPrefix: string,
+): BranchLabelParts {
+  for (const prefix of [localizedBranchFromPrefix, RAW_BRANCH_FROM_PREFIX]) {
     const prefixWithSpace = `${prefix} `;
     if (label.startsWith(prefixWithSpace)) {
       return {
         kind: "prefixed",
-        prefix,
+        prefix: localizedBranchFromPrefix,
         value: label.slice(prefixWithSpace.length),
       };
     }
@@ -81,13 +85,18 @@ function BranchPickerText({
   compactAffixesInPromptbox = false,
   wrap = false,
 }: BranchPickerTextProps) {
+  const { t } = useTranslation();
+  const branchFromPrefix = t(
+    "sharedUi.branchPicker.branchFromPrefix",
+    RAW_BRANCH_FROM_PREFIX,
+  );
   const valueClassName = wrap
     ? "min-w-0 whitespace-normal break-words"
     : "min-w-0 truncate";
   const compactAffixProps = compactAffixesInPromptbox
     ? { "data-promptbox-hide-compact": "" }
     : {};
-  const parts = splitBranchLabel(label);
+  const parts = splitBranchLabel(label, branchFromPrefix);
   if (parts.kind === "plain") {
     return (
       <span
@@ -202,6 +211,7 @@ export function BranchPicker({
   modal = false,
   popoverAlign = "start",
 }: BranchPickerProps) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(defaultOpen);
   const [query, setQuery] = useState("");
   const optionsScrollRef = useResetPickerScroll<HTMLDivElement>(query);
@@ -244,8 +254,8 @@ export function BranchPicker({
       firstFilteredOption)
     : firstFilteredOption;
   const unresolvedTriggerLabel = loading
-    ? "Loading branches..."
-    : (placeholder ?? "Select branch");
+    ? t("sharedUi.branchPicker.loading", "Loading branches...")
+    : (placeholder ?? t("sharedUi.branchPicker.selectBranch", "Select branch"));
   const triggerLabel = triggerLabelOverride ?? value ?? unresolvedTriggerLabel;
   const triggerHasPlainBranchValue =
     emphasizeTriggerValue &&
@@ -284,7 +294,7 @@ export function BranchPicker({
           variant={variant === "default" ? "outline" : "ghost"}
           size="sm"
           disabled={disabled}
-          aria-label="Branch"
+          aria-label={t("sharedUi.branchPicker.ariaLabel", "Branch")}
           className={cn(
             LIST_HOVER_TRANSITION,
             variant === "default" &&
@@ -347,7 +357,7 @@ export function BranchPicker({
         align={popoverAlign}
         sideOffset={6}
         collisionPadding={16}
-        mobileTitle={menuLabel || "Branch"}
+        mobileTitle={menuLabel || t("sharedUi.branchPicker.mobileTitle", "Branch")}
         autoFocusRef={inputRef}
         className={cn(
           BRANCH_PICKER_CONTENT_CLASS_NAME,
@@ -370,7 +380,12 @@ export function BranchPicker({
               event.stopPropagation();
             }}
           >
-            <BranchPickerSectionHeader label={menuLabel || "Branches"} />
+            <BranchPickerSectionHeader
+              label={
+                menuLabel ||
+                t("sharedUi.branchPicker.branchesHeading", "Branches")
+              }
+            />
             {filteredBranchOptions.map((branch) => (
               <BranchPickerRow
                 key={branch}
@@ -385,10 +400,18 @@ export function BranchPicker({
             ))}
             {filteredBranchOptions.length === 0 ? (
               loading ? (
-                <ListLoadingPlaceholder label="Loading branches…" />
+                <ListLoadingPlaceholder
+                  label={t(
+                    "sharedUi.branchPicker.loadingEllipsis",
+                    "Loading branches…",
+                  )}
+                />
               ) : (
                 <p className="px-2 py-3 text-center text-xs text-muted-foreground">
-                  No branches found.
+                  {t(
+                    "sharedUi.branchPicker.noBranchesFound",
+                    "No branches found.",
+                  )}
                 </p>
               )
             ) : null}

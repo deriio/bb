@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import { toRecord } from "@bb/core-ui";
 import type { Host, LastServerMove, ServerMoveStepId } from "@bb/domain";
 import {
@@ -67,19 +68,23 @@ export function serverMoveStepLabel(
 ): string {
   switch (stepId) {
     case "stop-work":
-      return "Stopping running work";
+      return t("machines.moveStep.stopWork", "Stopping running work");
     case "update-target":
-      return `Updating bb on ${targetHostName}`;
+      return t("machines.moveStep.updateTarget", "Updating bb on {name}", {
+        name: targetHostName,
+      });
     case "export":
-      return "Exporting server data";
+      return t("machines.moveStep.export", "Exporting server data");
     case "transfer":
-      return `Sending data to ${targetHostName}`;
+      return t("machines.moveStep.transfer", "Sending data to {name}", {
+        name: targetHostName,
+      });
     case "start-target":
-      return "Starting the new server";
+      return t("machines.moveStep.startTarget", "Starting the new server");
     case "verify-address":
-      return "Checking the new address";
+      return t("machines.moveStep.verifyAddress", "Checking the new address");
     case "switch":
-      return "Switching machines over";
+      return t("machines.moveStep.switch", "Switching machines over");
   }
 }
 

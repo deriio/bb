@@ -1,3 +1,5 @@
+import { t, tp } from "@bb/i18n";
+import { useTranslation } from "@bb/i18n/react";
 import { useState } from "react";
 import {
   assertNever,
@@ -80,11 +82,19 @@ function resolveImageViewSource({
 }
 
 function ImageWorkRowBody({ resolveImageViewSrc, row }: ImageWorkRowBodyProps) {
+  const { t } = useTranslation();
   const [loadError, setLoadError] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const imageSrc = resolveImageViewSource({ resolveImageViewSrc, row });
   const imageName = row.path ? fileNameFromPath(row.path) : "";
-  const imageAlt = `${row.workKind === "image-generation" ? "Generated" : "Viewed"} image: ${imageName}`;
+  const imageAlt =
+    row.workKind === "image-generation"
+      ? t("thread.timeline.generatedImage", "Generated image: {name}", {
+          name: imageName,
+        })
+      : t("thread.timeline.viewedImage", "Viewed image: {name}", {
+          name: imageName,
+        });
 
   const [resetKey, setResetKey] = useState({
     completedAt: row.completedAt,
@@ -107,7 +117,10 @@ function ImageWorkRowBody({ resolveImageViewSrc, row }: ImageWorkRowBodyProps) {
         <div className="whitespace-pre-wrap break-words">
           {row.workKind === "image-generation" && row.error
             ? row.error
-            : "Image preview unavailable."}
+            : t(
+                "thread.timeline.imagePreviewUnavailable",
+                "Image preview unavailable.",
+              )}
         </div>
         <div className="mt-1 break-all font-mono text-xs">{row.path}</div>
       </EmptyStatePanel>
@@ -120,7 +133,11 @@ function ImageWorkRowBody({ resolveImageViewSrc, row }: ImageWorkRowBodyProps) {
         type="button"
         className="block w-full max-w-80 cursor-zoom-in overflow-hidden rounded-lg border border-border bg-surface-recessed focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring sm:max-w-96"
         onClick={() => setLightboxOpen(true)}
-        aria-label={`Open image preview: ${imageName}`}
+        aria-label={t(
+          "thread.timeline.openImagePreview",
+          "Open image preview: {name}",
+          { name: imageName },
+        )}
       >
         <img
           src={imageSrc}
@@ -145,18 +162,46 @@ function outputPreviewNoteText({
   state,
   totalChars,
 }: OutputPreviewNoteArgs): string | null {
-  const total = `${totalChars.toLocaleString()} characters`;
+  const total = tp(
+    "thread.timeline.chars",
+    totalChars,
+    {
+      one: "{formatted} character",
+      other: "{formatted} characters",
+    },
+    { formatted: totalChars.toLocaleString() },
+  );
   switch (state) {
     case "streaming-preview":
-      return `Preview of ${total}. The full output loads when this finishes.`;
+      return t(
+        "thread.timeline.outputPreviewStreaming",
+        "Preview of {total}. The full output loads when this finishes.",
+        { total },
+      );
     case "limited-preview":
-      return `Preview of ${total}. The full output exceeds the detail response limit.`;
+      return t(
+        "thread.timeline.outputPreviewLimited",
+        "Preview of {total}. The full output exceeds the detail response limit.",
+        { total },
+      );
     case "expired-preview":
-      return `Preview of ${total}. The full output is no longer available because its retention period ended.`;
+      return t(
+        "thread.timeline.outputPreviewExpired",
+        "Preview of {total}. The full output is no longer available because its retention period ended.",
+        { total },
+      );
     case "loading":
-      return `Loading the full output (${total})…`;
+      return t(
+        "thread.timeline.outputPreviewLoading",
+        "Loading the full output ({total})…",
+        { total },
+      );
     case "error":
-      return `Failed to load the full output (${total}).`;
+      return t(
+        "thread.timeline.outputPreviewError",
+        "Failed to load the full output ({total}).",
+        { total },
+      );
     case "complete":
     case "loaded":
       return null;
@@ -166,6 +211,7 @@ function outputPreviewNoteText({
 }
 
 function OutputPreviewNote({ fullOutput, row }: OutputPreviewNoteProps) {
+  const { t } = useTranslation();
   if (row.outputPreview === undefined) {
     return null;
   }
@@ -191,7 +237,7 @@ function OutputPreviewNote({ fullOutput, row }: OutputPreviewNoteProps) {
           className="h-6 cursor-pointer px-2"
         >
           <Icon name="RotateCcw" />
-          Retry
+          {t("common.retry", "Retry")}
         </Button>
       ) : null}
     </div>

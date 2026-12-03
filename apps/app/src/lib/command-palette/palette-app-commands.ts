@@ -1,5 +1,9 @@
 import type { AppCommandId } from "@bb/domain";
-import { APP_COMMAND_GROUPS } from "@/lib/app-command-metadata";
+import {
+  APP_COMMAND_GROUPS,
+  translateAppCommandGroupLabel,
+  translateAppCommandMetadata,
+} from "@/lib/app-command-metadata";
 import type { AppShortcutPresentation } from "@/lib/app-keybindings";
 import type { PaletteAction } from "./palette-action";
 
@@ -33,11 +37,12 @@ export function buildAppCommandActions(
       if (!metadata.paletteVisible) continue;
       const command = metadata.command;
       if (!args.isCommandAvailable(command, args.target)) continue;
+      const translated = translateAppCommandMetadata(metadata);
       actions.push({
         id: paletteActionIdForCommand(command),
         bucket: group.label === "Threads" ? "Threads" : "Actions",
-        group: group.label,
-        title: metadata.label,
+        group: translateAppCommandGroupLabel(group.label),
+        title: translated.label,
         shortcut: args.shortcuts.get(command) ?? null,
         run: () => args.dispatch(command, args.target),
       });

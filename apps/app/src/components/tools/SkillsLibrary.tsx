@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import { useOpenNewThread } from "@/hooks/useOpenNewThread";
 import {
   matchPath,
@@ -159,6 +160,7 @@ function SkillDetailPage({
 }
 
 export function SkillsLibrary() {
+  const { t } = useTranslation();
   const providerRoster = useProviderRoster();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -509,20 +511,23 @@ export function SkillsLibrary() {
       {routeSkillId !== undefined && hasError ? (
         <ResourceListState
           state="error"
-          message="Couldn't load skill."
+          message={t(
+            "tools.skillsLibrary.loadSkillError",
+            "Couldn't load skill.",
+          )}
           layout="detail"
           onRetry={() => void skillsQuery.refetch()}
         />
       ) : routeSkillId !== undefined && isLoading ? (
         <ResourceListState
           state="loading"
-          message="Loading skill"
+          message={t("tools.skillsLibrary.loadingSkill", "Loading skill")}
           layout="detail"
         />
       ) : routeSkillId !== undefined && selectedSkill === null ? (
         <ResourceListState
           state="empty"
-          message="Skill not found."
+          message={t("tools.skillsLibrary.skillNotFound", "Skill not found.")}
           layout="detail"
         />
       ) : selectedSkill ? (
@@ -538,8 +543,14 @@ export function SkillsLibrary() {
           state={registryEntryQuery.isError ? "error" : "loading"}
           message={
             registryEntryQuery.isError
-              ? "This registry skill could not be loaded."
-              : "Loading registry skill"
+              ? t(
+                  "tools.skillsLibrary.registryLoadError",
+                  "This registry skill could not be loaded.",
+                )
+              : t(
+                  "tools.skillsLibrary.loadingRegistrySkill",
+                  "Loading registry skill",
+                )
           }
           layout="detail"
           onRetry={() => void registryEntryQuery.refetch()}
@@ -547,14 +558,20 @@ export function SkillsLibrary() {
       ) : selectedRegistrySkill && registryDetailQuery.isLoading ? (
         <ResourceListState
           state="loading"
-          message="Checking skill source"
+          message={t(
+            "tools.skillsLibrary.checkingSource",
+            "Checking skill source",
+          )}
           layout="detail"
         />
       ) : selectedRegistrySkill &&
         (registryDetailQuery.isError || registryDetail === null) ? (
         <ResourceListState
           state="error"
-          message="This registry skill is no longer available from its source."
+          message={t(
+            "tools.skillsLibrary.registryUnavailable",
+            "This registry skill is no longer available from its source.",
+          )}
           layout="detail"
           onRetry={() => void registryDetailQuery.refetch()}
         />
@@ -582,7 +599,10 @@ export function SkillsLibrary() {
               action={
                 <CreateWithTemplatesButton
                   kind="skill"
-                  label="New bb skill"
+                  label={t(
+                    "tools.skillsCollection.newSkillButton",
+                    "New bb skill",
+                  )}
                   onCreate={handleCreateSkill}
                 />
               }

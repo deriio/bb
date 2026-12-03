@@ -12,8 +12,8 @@ import type { SettingsSearchCondition } from "./settings-search";
 
 export function useSettingsSearchConditions(): ReadonlySet<SettingsSearchCondition> {
   const pluginChoices = usePluginChoices();
-  const choiceLabels = new Set(
-    pluginChoices.slots.map((choice) => choice.label),
+  const choiceIds = new Set(
+    pluginChoices.slots.map((choice) => choice.id),
   );
   const { accessState } = useLocalHostDaemonAccess();
   const cliCommandSupported = useCliCommandStatus().data?.supported ?? false;
@@ -33,13 +33,13 @@ export function useSettingsSearchConditions(): ReadonlySet<SettingsSearchConditi
   const hasMarkdownRendererChoices =
     hasKeyedChoices(pluginChoices.codeFences) ||
     hasKeyedChoices(pluginChoices.directives);
-  const hasComposers = choiceLabels.has("Composer");
-  const hasDiffRenderers = choiceLabels.has("Diffs");
-  const hasSourceCodeRenderers = choiceLabels.has("Source code");
-  const hasThreadLists = choiceLabels.has("Sidebar thread list");
-  const hasSidebarNavigations = choiceLabels.has("Navigation");
-  const hasThreadHeaderTitles = choiceLabels.has("Thread header title");
-  const hasThreadRailOutlines = choiceLabels.has("Thread outline");
+  const hasComposers = choiceIds.has("composer");
+  const hasDiffRenderers = choiceIds.has("diffs");
+  const hasSourceCodeRenderers = choiceIds.has("sourceCode");
+  const hasThreadLists = choiceIds.has("threadList");
+  const hasSidebarNavigations = choiceIds.has("navigation");
+  const hasThreadHeaderTitles = choiceIds.has("threadHeaderTitle");
+  const hasThreadRailOutlines = choiceIds.has("threadOutline");
   const hasFilePreferences = accessState !== "unavailable";
 
   return useMemo(() => {

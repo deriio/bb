@@ -5,6 +5,8 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import { t as translate, tp as translatePlural, type TranslationKey } from "@bb/i18n";
+import { useTranslation } from "@bb/i18n/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAtom } from "jotai";
 import type { BbDesktopInfo } from "@bb/desktop-contract";
@@ -122,6 +124,25 @@ import { recordReleaseNotesOpened } from "./release-notes";
 import { ReleaseNotesPanel } from "./ReleaseNotesPanel";
 
 const BULK_RETRY_THRESHOLD = 1;
+
+const UPDATE_STATE_LABEL_KEYS: Record<UpdateState, TranslationKey> = {
+  "up-to-date": "settings.updates.state.upToDate",
+  "in-progress": "settings.updates.state.inProgress",
+  "update-available": "settings.updates.state.updateAvailable",
+  "restart-required": "settings.updates.state.restartRequired",
+  "not-installed": "settings.updates.state.notInstalled",
+  "update-manually": "settings.updates.state.updateManually",
+  "latest-unknown": "settings.updates.state.latestUnknown",
+  failed: "settings.updates.state.failed",
+  offline: "settings.updates.state.offline",
+};
+
+function updateStateLabel(state: UpdateState): string {
+  return translate(
+    UPDATE_STATE_LABEL_KEYS[state],
+    UPDATE_STATE_PRESENTATION[state].label,
+  );
+}
 
 export function UpdateActionButton({
   label,
@@ -364,7 +385,7 @@ function RowStateControl({
   const presentation = UPDATE_STATE_PRESENTATION[state];
   const icon = actionIcon ?? (presentation.icon as IconName | null);
   const spin = loading || presentation.inFlight === true;
-  const srLabel = presentation.label;
+  const srLabel = updateStateLabel(state);
   const explainOnHover = presentation.inFlight !== true;
 
   if (onClick !== undefined && buttonLabel !== undefined) {
@@ -396,7 +417,7 @@ function RowStateControl({
       <span className="flex min-w-0 items-center gap-1.5">
         <UpdateActionButton
           label={[srLabel, actionLabel].filter(Boolean).join(" · ")}
-          tooltipLabel={actionTooltip ?? actionLabel ?? presentation.label}
+          tooltipLabel={actionTooltip ?? actionLabel ?? srLabel}
           icon={icon}
           loading={loading}
           onClick={onClick}
@@ -440,7 +461,7 @@ function RowStateControl({
       <TooltipProvider delayDuration={250}>
         <Tooltip>
           <TooltipTrigger asChild>{mark}</TooltipTrigger>
-          <TooltipContent>{presentation.label}</TooltipContent>
+          <TooltipContent>{srLabel}</TooltipContent>
         </Tooltip>
       </TooltipProvider>
     </span>
@@ -486,16 +507,19 @@ function ReleaseNotesToggleButton({
   expanded,
   onToggle,
 }: ReleaseNotesToggle) {
+  const { t } = useTranslation();
   return (
     <button
       type="button"
       aria-expanded={expanded}
       aria-controls={expanded ? panelId : undefined}
-      aria-label={`Changelog for bb ${version}`}
+      aria-label={t("settings.updates.changelogAria", "Changelog for bb {version}", {
+        version,
+      })}
       className="inline-flex w-fit shrink-0 cursor-pointer items-center gap-0.5 rounded-sm text-2xs text-muted-foreground underline decoration-border underline-offset-4 hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none aria-expanded:text-foreground"
       onClick={onToggle}
     >
-      Changelog
+      {t("settings.updates.changelogButton", "Changelog")}
       <Icon
         aria-hidden
         name="ChevronRight"
@@ -506,7 +530,7 @@ function ReleaseNotesToggleButton({
 }
 
 export function BbAppUpdateRows({
-  name: rowName = "Server",
+  name: nameProp,
   systemVersion,
   appUpdate,
   applyPending = false,
@@ -522,6 +546,8 @@ export function BbAppUpdateRows({
   isChecking = false,
   releaseNotes = null,
 }: BbAppUpdateRowsProps) {
+  const { t } = useTranslation();
+  const rowName = nameProp ?? t("settings.updates.serverRowName", "Server");
   const notesLink =
     releaseNotes === null ? null : (
       <ReleaseNotesToggleButton {...releaseNotes} />
@@ -535,8 +561,11 @@ export function BbAppUpdateRows({
     onRetryAppCheck === null ? null : (
       <RowStateControl
         state="latest-unknown"
-        buttonLabel="Retry"
-        actionLabel="Retry the release check"
+        buttonLabel={t("settings.updates.retry", "Retry")}
+        actionLabel={t(
+          "settings.updates.retryCheckAria",
+          "Retry the release check",
+        )}
         loading={isChecking}
         onClick={onRetryAppCheck}
       />
@@ -594,8 +623,11 @@ export function BbAppUpdateRows({
         <RowStateControl
           state="restart-required"
           buttonLeading={<BbLogo className="size-3" />}
-          buttonLabel="Relaunch"
-          actionLabel="Relaunch bb to finish updating"
+          buttonLabel={t("settings.updates.relaunch", "Relaunch")}
+          actionLabel={t(
+            "settings.updates.relaunchAria",
+            "Relaunch bb to finish updating",
+          )}
           onClick={() => onRelaunchDesktop?.()}
         />,
       );
@@ -609,11 +641,16 @@ export function BbAppUpdateRows({
         <RowStateControl
           state="failed"
           actionIcon={RETRY_ACTION_ICON as IconName}
-          actionTooltip="Retry"
-          actionLabel="Retry the download"
+          actionTooltip={t("settings.updates.retry", "Retry")}
+          actionLabel={t(
+            "settings.updates.retryDownloadAria",
+            "Retry the download",
+          )}
           onClick={() => onRetryDesktop?.()}
         />,
-        <FailureIndicator reason="Download failed" />,
+        <FailureIndicator
+          reason={t("settings.updates.downloadFailed", "Download failed")}
+        />,
       );
     }
     if (desktopInfo.updateAvailable) {
@@ -631,11 +668,21 @@ export function BbAppUpdateRows({
         ) : (
           <RowStateControl
             state="latest-unknown"
-            buttonLabel={unchecked ? "Check" : "Retry"}
+            buttonLabel={
+              unchecked
+                ? t("settings.updates.checkButton", "Check")
+                : t("settings.updates.retry", "Retry")
+            }
             actionLabel={
               unchecked
-                ? "Check for desktop releases"
-                : "Retry the desktop release check"
+                ? t(
+                    "settings.updates.checkDesktopAria",
+                    "Check for desktop releases",
+                  )
+                : t(
+                    "settings.updates.retryDesktopAria",
+                    "Retry the desktop release check",
+                  )
             }
             loading={isChecking}
             onClick={checkDesktop}
@@ -643,10 +690,19 @@ export function BbAppUpdateRows({
         ),
         undefined,
         isChecking
-          ? "Checking for a newer desktop release…"
+          ? t(
+              "settings.updates.checkingDesktop",
+              "Checking for a newer desktop release…",
+            )
           : unchecked
-            ? "Desktop updates haven't been checked yet."
-            : "Couldn't determine the latest desktop release.",
+            ? t(
+                "settings.updates.desktopUnchecked",
+                "Desktop updates haven't been checked yet.",
+              )
+            : t(
+                "settings.updates.desktopCheckFailed",
+                "Couldn't determine the latest desktop release.",
+              ),
       );
     }
     return row(name, settledStatus);
@@ -693,12 +749,14 @@ export function BbAppUpdateRows({
         name={rowName}
         detail={
           <span className="shrink-0 text-2xs text-muted-foreground">
-            Source checkout
+            {t("settings.updates.sourceCheckout", "Source checkout")}
           </span>
         }
         current={
           systemVersion.currentCommit === null
-            ? `Build ${systemVersion.currentVersion}`
+            ? t("settings.updates.buildVersion", "Build {version}", {
+                version: systemVersion.currentVersion,
+              })
             : systemVersion.currentCommit.slice(0, 7)
         }
         latest={null}
@@ -738,12 +796,21 @@ export function BbAppUpdateRows({
       <RowStateControl
         state="update-available"
         actionIcon="Copy"
-        actionLabel="Copy the upgrade command"
-        actionTooltip="Copy command"
+        actionLabel={t(
+          "settings.updates.copyCommandAria",
+          "Copy the upgrade command",
+        )}
+        actionTooltip={t("settings.updates.copyCommandTooltip", "Copy command")}
         onClick={() => {
           void copyToClipboardWithToast(systemVersion.upgradeCommand, {
-            successMessage: "Upgrade command copied",
-            errorMessage: "Couldn't copy upgrade command",
+            successMessage: t(
+              "settings.updates.commandCopied",
+              "Upgrade command copied",
+            ),
+            errorMessage: t(
+              "settings.updates.commandCopyError",
+              "Couldn't copy upgrade command",
+            ),
           });
         }}
       />,
@@ -756,8 +823,11 @@ export function BbAppUpdateRows({
       unavailableCheckControl,
       undefined,
       isChecking
-        ? "Checking npm for a newer release…"
-        : "Couldn't check npm for a newer release.",
+        ? t("settings.updates.checkingNpm", "Checking npm for a newer release…")
+        : t(
+            "settings.updates.npmCheckFailed",
+            "Couldn't check npm for a newer release.",
+          ),
     );
   }
   return row(name, settledStatus);
@@ -774,18 +844,28 @@ function ScheduledUpdateSplitButton({
   skipPending: boolean;
   onSkip: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <SplitButton
       className="h-6 px-2 text-xs"
       disabled={updateNowPending}
-      primaryAction={{ label: "Update now", onSelect: onUpdateNow }}
-      primaryTooltip="Restart into the update without waiting for threads"
-      triggerLabel="More update options"
-      mobileTitle="Update bb"
+      primaryAction={{
+        label: t("settings.updates.updateNow", "Update now"),
+        onSelect: onUpdateNow,
+      }}
+      primaryTooltip={t(
+        "settings.updates.updateNowTooltip",
+        "Restart into the update without waiting for threads",
+      )}
+      triggerLabel={t(
+        "settings.updates.moreOptionsAria",
+        "More update options",
+      )}
+      mobileTitle={t("settings.updates.mobileTitle", "Update bb")}
       secondaryActions={[
         {
           id: "skip-version",
-          label: "Skip this version",
+          label: t("settings.updates.skipVersion", "Skip this version"),
           disabled: skipPending,
           onSelect: onSkip,
         },
@@ -828,6 +908,7 @@ function InAppUpdateRow({
   onCancelScheduled: (() => void) | null;
   onShowResult: ((result: SystemAppUpdateResult) => void) | null;
 }) {
+  const { t } = useTranslation();
   const available = status.available;
   const name = (
     <RowName
@@ -835,7 +916,7 @@ function InAppUpdateRow({
       detail={
         installKind === "source" ? (
           <span className="shrink-0 text-2xs text-muted-foreground">
-            Source checkout
+            {t("settings.updates.sourceCheckout", "Source checkout")}
           </span>
         ) : undefined
       }
@@ -856,7 +937,9 @@ function InAppUpdateRow({
     return row(
       name,
       <RowStateControl live state="in-progress" />,
-      <RowStateCaption state="in-progress">Restarting</RowStateCaption>,
+      <RowStateCaption state="in-progress">
+        {t("settings.updates.restarting", "Restarting")}
+      </RowStateCaption>,
     );
   }
   if (status.scheduled != null) {
@@ -888,12 +971,19 @@ function InAppUpdateRow({
     available === null || status.blocked !== null || onApply === null ? null : (
       <RowStateControl
         state={failure === null ? "update-available" : "failed"}
-        buttonLabel={failure === null ? "Update" : undefined}
+        buttonLabel={
+          failure === null ? t("settings.updates.update", "Update") : undefined
+        }
         actionIcon={
           failure === null ? undefined : (RETRY_ACTION_ICON as IconName)
         }
-        actionTooltip={failure === null ? undefined : "Retry"}
-        actionLabel="Download the update and restart bb"
+        actionTooltip={
+          failure === null ? undefined : t("settings.updates.retry", "Retry")
+        }
+        actionLabel={t(
+          "settings.updates.updateAria",
+          "Download the update and restart bb",
+        )}
         loading={applyPending}
         onClick={onApply}
       />
@@ -903,9 +993,12 @@ function InAppUpdateRow({
       name,
       updateButton,
       <FailureIndicator
-        reason="Last update failed"
-        openLabel="View the failed bb update"
-        openTooltip="View details"
+        reason={t("settings.updates.lastUpdateFailed", "Last update failed")}
+        openLabel={t(
+          "settings.updates.viewFailedAria",
+          "View the failed bb update",
+        )}
+        openTooltip={t("settings.updates.viewDetailsTooltip", "View details")}
         onOpen={onShowResult === null ? undefined : () => onShowResult(failure)}
       />,
     );
@@ -925,7 +1018,10 @@ function InAppUpdateRow({
   if (updateButton !== null) {
     const captions = [
       status.autoUpdate && status.availableSkipped
-        ? "Skipped until a newer version"
+        ? t(
+            "settings.updates.skippedUntilNewer",
+            "Skipped until a newer version",
+          )
         : null,
       status.runningThreadCount > 0
         ? runningThreadsCaption(status.runningThreadCount)
@@ -1118,7 +1214,7 @@ export function providerCliUpdaterName(
   }
   const executable = executableBaseName(command);
   if (executable === executableBaseName(status.executableName)) {
-    return "Built-in updater";
+    return translate("settings.updates.builtInUpdater", "Built-in updater");
   }
   return UPDATER_NAMES[executable] ?? executable;
 }
@@ -1201,6 +1297,7 @@ function ProviderDetailRow({
   providerInfo: ProviderInfo | undefined;
   onStart: (issue: ProviderCliActionableIssue) => void;
 }) {
+  const { t } = useTranslation();
   const { status, issue, failure } = item;
   const state = providerItemState(item);
   const updater = issue === null ? null : providerCliUpdaterName(status);
@@ -1234,7 +1331,7 @@ function ProviderDetailRow({
       <span className="flex shrink-0 items-center justify-end gap-1.5">
         {state === "update-manually" ? (
           <span className="text-xs text-subtle-foreground">
-            {UPDATE_STATE_PRESENTATION["update-manually"].label}
+            {updateStateLabel("update-manually")}
           </span>
         ) : updater === null || status.installAction === null ? null : (
           <Tooltip>
@@ -1255,8 +1352,12 @@ function ProviderDetailRow({
         {failure === null ? null : (
           <FailureIndicator
             reason={PROVIDER_CLI_FAILURE_SUMMARIES[failure.kind]}
-            openLabel={`View ${status.displayName} update log`}
-            openTooltip="View log"
+            openLabel={t(
+              "settings.updates.viewLogAria",
+              "View {name} update log",
+              { name: status.displayName },
+            )}
+            openTooltip={t("settings.updates.viewLogTooltip", "View log")}
             onOpen={() => openProviderCliInstallLog(failure.logDialogState)}
           />
         )}
@@ -1266,8 +1367,12 @@ function ProviderDetailRow({
           <RowStateControl
             state="failed"
             actionIcon={RETRY_ACTION_ICON as IconName}
-            actionLabel={`Retry ${status.displayName} on ${hostName}`}
-            actionTooltip="Retry"
+            actionLabel={t(
+              "settings.updates.retryCliAria",
+              "Retry {name} on {hostName}",
+              { name: status.displayName, hostName },
+            )}
+            actionTooltip={t("settings.updates.retry", "Retry")}
             onClick={() => onStart(retryIssue)}
           />
         ) : state === "up-to-date" || state === "latest-unknown" ? (
@@ -1309,11 +1414,14 @@ function MachineRowNote({
   daemon: MachineDaemonState | null;
   items: MachineProviderItem[];
 }) {
+  const { t, tp } = useTranslation();
   const { host } = machine;
   if (daemon === "updating") {
     return (
       <>
-        <RowStateCaption state="in-progress">Updating bb</RowStateCaption>
+        <RowStateCaption state="in-progress">
+          {t("settings.updates.updatingBb", "Updating bb")}
+        </RowStateCaption>
         <RowStateControl live state="in-progress" />
       </>
     );
@@ -1321,12 +1429,18 @@ function MachineRowNote({
   if (daemon === "stalled") {
     return (
       <>
-        <RowStateCaption state="failed">Update didn't finish</RowStateCaption>
+        <RowStateCaption state="failed">
+          {t("settings.updates.updateStalled", "Update didn't finish")}
+        </RowStateCaption>
         <RowStateControl
           state="failed"
           actionIcon={RETRY_ACTION_ICON as IconName}
-          actionTooltip="Retry"
-          actionLabel={`Retry on ${host.name} now`}
+          actionTooltip={t("settings.updates.retry", "Retry")}
+          actionLabel={t(
+            "settings.updates.retryNowAria",
+            "Retry on {hostName} now",
+            { hostName: host.name },
+          )}
           loading={retryUpdatePending}
           onClick={() => onRetryDaemonUpdate(host.id)}
         />
@@ -1336,24 +1450,35 @@ function MachineRowNote({
   if (daemon === "ahead") {
     return (
       <RowStateCaption state="offline">
-        Update this app to reconnect
+        {t(
+          "settings.updates.updateAppToReconnect",
+          "Update this app to reconnect",
+        )}
       </RowStateCaption>
     );
   }
   if (daemon === "offline") {
-    return <RowStateCaption state="offline">Offline</RowStateCaption>;
+    return (
+      <RowStateCaption state="offline">
+        {t("settings.updates.offline", "Offline")}
+      </RowStateCaption>
+    );
   }
   if (machine.statusError) {
     return (
       <>
         <RowStateCaption state="failed">
-          Couldn't check for updates
+          {t("settings.updates.checkClisFailed", "Couldn't check for updates")}
         </RowStateCaption>
         <RowStateControl
           state="failed"
           actionIcon={RETRY_ACTION_ICON as IconName}
-          actionTooltip="Retry"
-          actionLabel={`Check ${host.name}'s CLIs again`}
+          actionTooltip={t("settings.updates.retry", "Retry")}
+          actionLabel={t(
+            "settings.updates.recheckClisAria",
+            "Check {hostName}'s CLIs again",
+            { hostName: host.name },
+          )}
           loading={machine.statusFetching}
           onClick={() => onRecheckClis(host.id)}
         />
@@ -1367,15 +1492,23 @@ function MachineRowNote({
       <>
         <RowStateCaption state="failed">
           {failed.length === 1
-            ? `${failed[0]?.status.displayName} failed`
-            : `${failed.length} failed`}
+            ? t("settings.updates.oneFailed", "{name} failed", {
+                name: failed[0]?.status.displayName ?? "",
+              })
+            : t("settings.updates.manyFailed", "{count} failed", {
+                count: failed.length,
+              })}
         </RowStateCaption>
         {retryable.length === 0 ? null : (
           <RowStateControl
             state="failed"
             actionIcon={RETRY_ACTION_ICON as IconName}
-            actionTooltip="Retry"
-            actionLabel={`Retry failed updates on ${host.name}`}
+            actionTooltip={t("settings.updates.retry", "Retry")}
+            actionLabel={t(
+              "settings.updates.retryFailedAria",
+              "Retry failed updates on {hostName}",
+              { hostName: host.name },
+            )}
             onClick={() => {
               for (const item of retryable) {
                 onStartInstall(host.id, item.issue);
@@ -1395,12 +1528,15 @@ function MachineRowNote({
             tabIndex={0}
             className="rounded-sm text-xs text-subtle-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
           >
-            {manual} manual
+            {tp(
+              "settings.updates.manualCount",
+              manual,
+              { one: "{count} manual", other: "{count} manual" },
+              { count: manual },
+            )}
           </span>
         </TooltipTrigger>
-        <TooltipContent>
-          {UPDATE_STATE_PRESENTATION["update-manually"].label}
-        </TooltipContent>
+        <TooltipContent>{updateStateLabel("update-manually")}</TooltipContent>
       </Tooltip>
     );
   }
@@ -1421,6 +1557,7 @@ export function MachineUpdateRow({
   onRetryDaemonUpdate,
   onRecheckClis,
 }: MachineUpdateRowProps) {
+  const { t } = useTranslation();
   const { host } = machine;
   const providerRoster = useSystemProviders().data;
   const items = machineProviderItems(machine, {
@@ -1533,7 +1670,9 @@ export function MachineUpdateRow({
                   }
                 }}
               >
-                Update {host.name}
+                {t("settings.updates.updateHost", "Update {name}", {
+                  name: host.name,
+                })}
               </Button>
             </div>
           )}
@@ -1549,9 +1688,6 @@ interface AutoAppUpdatePreference {
   onCheckedChange: (enabled: boolean) => void;
 }
 
-const SHOW_PROVIDER_CLI_UPDATES_LABEL =
-  "Show provider CLI updates in the sidebar";
-
 export function UpdatePreferencesSection({
   autoAppUpdate,
   showProviderCliUpdates,
@@ -1561,13 +1697,23 @@ export function UpdatePreferencesSection({
   showProviderCliUpdates: boolean;
   onShowProviderCliUpdatesChange: (show: boolean) => void;
 }) {
+  const { t } = useTranslation();
+  const showCliUpdatesLabel = t(
+    "settings.updates.showCliUpdatesLabel",
+    "Show provider CLI updates in the sidebar",
+  );
   return (
-    <SettingsSection title="Update preferences">
+    <SettingsSection
+      title={t("settings.updates.preferencesTitle", "Update preferences")}
+    >
       <div className="space-y-5">
         {autoAppUpdate === null ? null : (
           <SettingsWithControl
             label={autoAppUpdate.label}
-            description="Checks every hour and restarts bb into a new version once no thread has run for 15 minutes."
+            description={t(
+              "settings.updates.autoUpdateDescription",
+              "Checks every hour and restarts bb into a new version once no thread has run for 15 minutes.",
+            )}
           >
             <Switch
               checked={autoAppUpdate.checked}
@@ -1577,13 +1723,16 @@ export function UpdatePreferencesSection({
           </SettingsWithControl>
         )}
         <SettingsWithControl
-          label={SHOW_PROVIDER_CLI_UPDATES_LABEL}
-          description="Turn this off if your agent CLIs are updated outside bb. This page still lists their updates."
+          label={showCliUpdatesLabel}
+          description={t(
+            "settings.updates.showCliUpdatesDescription",
+            "Turn this off if your agent CLIs are updated outside bb. This page still lists their updates.",
+          )}
         >
           <Switch
             checked={showProviderCliUpdates}
             onCheckedChange={onShowProviderCliUpdatesChange}
-            aria-label={SHOW_PROVIDER_CLI_UPDATES_LABEL}
+            aria-label={showCliUpdatesLabel}
           />
         </SettingsWithControl>
       </div>
@@ -1592,17 +1741,17 @@ export function UpdatePreferencesSection({
 }
 
 export function BbUpdatesCard({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
   return (
-    <section aria-label="bb" data-updates-domain="bb">
+    <section
+      aria-label={t("settings.updates.bbSectionAria", "bb")}
+      data-updates-domain="bb"
+    >
       <div className="overflow-hidden rounded-lg border border-border bg-card">
         <div className="divide-y divide-border">{children}</div>
       </div>
     </section>
   );
-}
-
-function pluralMachines(count: number): string {
-  return `${count} machine${count === 1 ? "" : "s"}`;
 }
 
 function quietFleetSummary(machines: readonly UpdateInventoryMachine[]): {
@@ -1614,30 +1763,73 @@ function quietFleetSummary(machines: readonly UpdateInventoryMachine[]): {
   );
   const offline = machines.length - connected.length;
   if (connected.some((machine) => machine.statusPending)) {
-    return { message: "Checking for updates…", checking: true };
+    return {
+      message: translate(
+        "settings.updates.checking",
+        "Checking for updates…",
+      ),
+      checking: true,
+    };
   }
   if (connected.length === 0) {
     return {
       message:
         machines.length === 1
-          ? `${machines[0]?.host.name} is offline.`
-          : `All ${pluralMachines(machines.length)} are offline.`,
+          ? translate("settings.updates.singleOffline", "{name} is offline.", {
+              name: machines[0]?.host.name ?? "",
+            })
+          : translatePlural(
+              "settings.updates.allOffline",
+              machines.length,
+              {
+                one: "All {count} machine is offline.",
+                other: "All {count} machines are offline.",
+              },
+              { count: machines.length },
+            ),
       checking: false,
     };
   }
-  const scope =
+  const baseMessage =
     machines.length === 1
-      ? `on ${connected[0]?.host.name}`
+      ? translate(
+          "settings.updates.nothingSingle",
+          "Nothing to update on {name}.",
+          { name: connected[0]?.host.name ?? "" },
+        )
       : offline === 0
-        ? `on all ${pluralMachines(connected.length)}`
-        : `on ${pluralMachines(connected.length)}`;
+        ? translatePlural(
+            "settings.updates.nothingAll",
+            connected.length,
+            {
+              one: "Nothing to update on all {count} machine.",
+              other: "Nothing to update on all {count} machines.",
+            },
+            { count: connected.length },
+          )
+        : translatePlural(
+            "settings.updates.nothingConnected",
+            connected.length,
+            {
+              one: "Nothing to update on {count} machine.",
+              other: "Nothing to update on {count} machines.",
+            },
+            { count: connected.length },
+          );
+  const offlineSuffix =
+    offline === 0
+      ? ""
+      : translate("settings.updates.offlineSuffix", " {count} offline.", {
+          count: offline,
+        });
   return {
-    message: `Nothing to update ${scope}.${offline === 0 ? "" : ` ${offline} offline.`}`,
+    message: `${baseMessage}${offlineSuffix}`,
     checking: false,
   };
 }
 
 function BulkUpdateProgress({ remainingJobs }: { remainingJobs: number }) {
+  const { t } = useTranslation();
   const [batch, setBatch] = useState({ total: 0, remaining: 0 });
   if (batch.remaining !== remainingJobs) {
     setBatch({
@@ -1661,8 +1853,15 @@ function BulkUpdateProgress({ remainingJobs }: { remainingJobs: number }) {
     >
       <Icon aria-hidden name="Loading" className="size-3.5 animate-spin" />
       {batch.total > 1 && batch.remaining === remainingJobs
-        ? `Updating ${batch.total - remainingJobs + 1} of ${batch.total}`
-        : "Updating"}
+        ? t(
+            "settings.updates.updatingProgress",
+            "Updating {current} of {total}",
+            {
+              current: batch.total - remainingJobs + 1,
+              total: batch.total,
+            },
+          )
+        : t("settings.updates.updatingShort", "Updating")}
     </span>
   );
 }
@@ -1693,6 +1892,7 @@ export function ProviderCliUpdatesSection({
   onRetryAllDaemonUpdates,
   onRecheckClis,
 }: ProviderCliUpdatesSectionProps) {
+  const { t, tp } = useTranslation();
   const [expandedHostIds, setExpandedHostIds] = useState<ReadonlySet<string>>(
     () => new Set(),
   );
@@ -1720,10 +1920,18 @@ export function ProviderCliUpdatesSection({
   const updateAllButton =
     remainingJobs === 0 && startable.length > 0 ? (
       <UpdateActionButton
-        label={`Update all ${startable.length} CLI tool${startable.length === 1 ? "" : "s"}`}
-        tooltipLabel="Update all"
+        label={tp(
+          "settings.updates.updateAllCliAria",
+          startable.length,
+          {
+            one: "Update all {count} CLI tool",
+            other: "Update all {count} CLI tools",
+          },
+          { count: startable.length },
+        )}
+        tooltipLabel={t("settings.updates.updateAllTooltip", "Update all")}
         icon={UPDATE_ACTION_ICON}
-        visibleLabel="Update all"
+        visibleLabel={t("settings.updates.updateAll", "Update all")}
         variant="default"
         onClick={() => {
           for (const { hostId, issue } of startable) {
@@ -1735,8 +1943,16 @@ export function ProviderCliUpdatesSection({
   const retryAllButton =
     stalledHostIds.length > BULK_RETRY_THRESHOLD ? (
       <UpdateActionButton
-        label={`Update all ${stalledHostIds.length} machines now`}
-        visibleLabel="Retry all"
+        label={tp(
+          "settings.updates.retryAllAria",
+          stalledHostIds.length,
+          {
+            one: "Update all {count} machine now",
+            other: "Update all {count} machines now",
+          },
+          { count: stalledHostIds.length },
+        )}
+        visibleLabel={t("settings.updates.retryAll", "Retry all")}
         icon="RotateCcw"
         iconPosition="end"
         variant="default"
@@ -1748,7 +1964,10 @@ export function ProviderCliUpdatesSection({
     retryAllButton !== null || updateAllButton !== null || remainingJobs > 0 ? (
       <div
         role="toolbar"
-        aria-label="Bulk update actions"
+        aria-label={t(
+          "settings.updates.bulkActionsAria",
+          "Bulk update actions",
+        )}
         className="flex flex-wrap items-center justify-end gap-2"
       >
         <BulkUpdateProgress remainingJobs={remainingJobs} />
@@ -1764,10 +1983,16 @@ export function ProviderCliUpdatesSection({
         action={bulkActions}
         actionPlacement="inline"
         bodyClassName="overflow-hidden p-0"
-        title="Provider CLIs"
+        title={t("settings.updates.providerClisTitle", "Provider CLIs")}
       >
         {machines.length === 0 ? (
-          <ResourceListState state="empty" message="No machines available." />
+          <ResourceListState
+            state="empty"
+            message={t(
+              "settings.updates.noMachines",
+              "No machines available.",
+            )}
+          />
         ) : listed.length === 0 ? (
           <div
             data-updates-summary
@@ -1790,9 +2015,11 @@ export function ProviderCliUpdatesSection({
             {listed.map((machine) => {
               const hostId = machine.host.id;
               const tags = [
-                hostId === serverHostId ? "Server" : null,
+                hostId === serverHostId
+                  ? t("settings.updates.tagServer", "Server")
+                  : null,
                 machines.length > 1 && hostId === localDaemonHostId
-                  ? "This machine"
+                  ? t("settings.updates.tagThisMachine", "This machine")
                   : null,
               ].filter((tag): tag is string => tag !== null);
               return (
@@ -1828,9 +2055,15 @@ export function ProviderCliUpdatesSection({
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-xs text-subtle-foreground">
           {attention.length === 0 ? null : (
             <span>
-              {quiet.length === 1
-                ? "1 other machine has nothing to update"
-                : `${quiet.length} other machines have nothing to update`}
+              {tp(
+                "settings.updates.otherMachinesQuiet",
+                quiet.length,
+                {
+                  one: "{count} other machine has nothing to update",
+                  other: "{count} other machines have nothing to update",
+                },
+                { count: quiet.length },
+              )}
             </span>
           )}
           <button
@@ -1841,11 +2074,11 @@ export function ProviderCliUpdatesSection({
           >
             {showAll
               ? attention.length === 0
-                ? "Hide machines"
-                : "Hide"
+                ? t("settings.updates.hideMachines", "Hide machines")
+                : t("settings.updates.hide", "Hide")
               : attention.length === 0
-                ? "Show machines"
-                : "Show all"}
+                ? t("settings.updates.showMachines", "Show machines")
+                : t("settings.updates.showAll", "Show all")}
           </button>
         </p>
       )}
@@ -1862,7 +2095,11 @@ function blockedPluginReason(
 ): string {
   const version = item.version;
   return item.reasons.length === 0
-    ? `${version} isn’t compatible with this bb`
+    ? translate(
+        "settings.updates.pluginIncompatible",
+        "{version} isn’t compatible with this bb",
+        { version },
+      )
     : `${version}: ${item.reasons.join("; ")}`;
 }
 
@@ -1875,6 +2112,7 @@ function PluginUpdateRow({
   updating: boolean;
   onStartUpdate: (pluginId: string) => void;
 }) {
+  const { t } = useTranslation();
   const { plugin } = item;
   const name = pluginDisplayName(item);
   const failure =
@@ -1919,7 +2157,7 @@ function PluginUpdateRow({
           <RowStateControl live state="in-progress" />
         ) : item.kind === "blocked" ? (
           <span className="text-2xs font-semibold text-subtle-foreground">
-            Blocked
+            {t("settings.updates.pluginBlocked", "Blocked")}
           </span>
         ) : failure !== null ? (
           <>
@@ -1927,25 +2165,37 @@ function PluginUpdateRow({
               reason={
                 failure.detail.length > 0
                   ? failure.detail
-                  : `bb couldn’t activate ${failure.label} and restored ${plugin.version}.`
+                  : t(
+                      "settings.updates.pluginActivateFallback",
+                      "bb couldn’t activate {label} and restored {version}.",
+                      { label: failure.label, version: plugin.version },
+                    )
               }
             />
             <RowStateControl
               state="failed"
               actionIcon={RETRY_ACTION_ICON as IconName}
-              actionLabel={`Retry ${name} update to ${item.version}`}
-              actionTooltip="Retry"
+              actionLabel={t(
+                "settings.updates.updatePluginAria",
+                "Update {name} to {version}",
+                { name, version: item.version },
+              )}
+              actionTooltip={t("settings.updates.retry", "Retry")}
               onClick={() => onStartUpdate(plugin.id)}
             />
           </>
         ) : (
           <RowStateControl
             state="update-available"
-            actionLabel={`Update ${name} to ${item.version}`}
+            actionLabel={t(
+              "settings.updates.updatePluginAria",
+              "Update {name} to {version}",
+              { name, version: item.version },
+            )}
             buttonLeading={
               <Icon aria-hidden name={UPDATE_ACTION_ICON} className="size-3" />
             }
-            buttonLabel="Update"
+            buttonLabel={t("settings.updates.update", "Update")}
             onClick={() => onStartUpdate(plugin.id)}
           />
         )}
@@ -1967,6 +2217,7 @@ export function PluginUpdatesSection({
   checking,
   onStartUpdates,
 }: PluginUpdatesSectionProps) {
+  const { t, tp } = useTranslation();
   const remainingJobs = updatingPluginIds.size;
   const startable = plugins.items
     .filter((item) => item.kind === "update")
@@ -1975,16 +2226,27 @@ export function PluginUpdatesSection({
     remainingJobs === 0 && startable.length === 0 ? null : (
       <div
         role="toolbar"
-        aria-label="Bulk plugin update actions"
+        aria-label={t(
+          "settings.updates.bulkPluginActionsAria",
+          "Bulk plugin update actions",
+        )}
         className="flex flex-wrap items-center justify-end gap-2"
       >
         <BulkUpdateProgress remainingJobs={remainingJobs} />
         {remainingJobs > 0 ? null : (
           <UpdateActionButton
-            label={`Update all ${startable.length} plugin${startable.length === 1 ? "" : "s"}`}
-            tooltipLabel="Update all"
+            label={tp(
+              "settings.updates.updateAllPluginsAria",
+              startable.length,
+              {
+                one: "Update all {count} plugin",
+                other: "Update all {count} plugins",
+              },
+              { count: startable.length },
+            )}
+            tooltipLabel={t("settings.updates.updateAllTooltip", "Update all")}
             icon={UPDATE_ACTION_ICON}
-            visibleLabel="Update all"
+            visibleLabel={t("settings.updates.updateAll", "Update all")}
             variant="default"
             onClick={() => onStartUpdates(startable)}
           />
@@ -1997,7 +2259,7 @@ export function PluginUpdatesSection({
         action={bulkActions}
         actionPlacement="inline"
         bodyClassName="overflow-hidden p-0"
-        title="Plugins"
+        title={t("settings.updates.pluginsTitle", "Plugins")}
       >
         {plugins.items.length === 0 ? (
           <div
@@ -2012,12 +2274,21 @@ export function PluginUpdatesSection({
               />
             </span>
             {checking
-              ? "Checking for updates…"
+              ? t("settings.updates.checking", "Checking for updates…")
               : plugins.trackedCount === 0
-                ? "No installed plugins track updates."
-                : plugins.trackedCount === 1
-                  ? "Nothing to update for 1 plugin."
-                  : `Nothing to update across ${plugins.trackedCount} plugins.`}
+                ? t(
+                    "settings.updates.noTrackedPlugins",
+                    "No installed plugins track updates.",
+                  )
+                : tp(
+                    "settings.updates.nothingToUpdatePlugins",
+                    plugins.trackedCount,
+                    {
+                      one: "Nothing to update for {count} plugin.",
+                      other: "Nothing to update across {count} plugins.",
+                    },
+                    { count: plugins.trackedCount },
+                  )}
           </div>
         ) : (
           <div className="divide-y divide-border">
@@ -2086,6 +2357,7 @@ const RELEASE_NOTES_PANEL_IDS: Record<ReleaseNotesRow, string> = {
 };
 
 export function UpdatesSettingsSection() {
+  const { t, tp } = useTranslation();
   const queryClient = useQueryClient();
   const inventory = useUpdateInventory();
   const { localDaemonHostId } = useHostDaemon();
@@ -2199,9 +2471,12 @@ export function UpdatesSettingsSection() {
       ? null
       : () => {
           void desktopApi.installUpdate().catch((error) => {
-            appToast.error("Relaunch failed", {
-              description: checkErrorDescription(error),
-            });
+            appToast.error(
+              t("settings.updates.relaunchFailed", "Relaunch failed"),
+              {
+                description: checkErrorDescription(error),
+              },
+            );
           });
         };
   const retryDesktop =
@@ -2209,9 +2484,12 @@ export function UpdatesSettingsSection() {
       ? null
       : () => {
           void desktopApi.checkForUpdates().catch((error) => {
-            appToast.error("Update retry failed", {
-              description: checkErrorDescription(error),
-            });
+            appToast.error(
+              t("settings.updates.retryFailed", "Update retry failed"),
+              {
+                description: checkErrorDescription(error),
+              },
+            );
           });
         };
   const useServerUpdate =
@@ -2266,7 +2544,7 @@ export function UpdatesSettingsSection() {
   }
   const serverAppRow = (
     <BbAppUpdateRows
-      name="Server"
+      name={t("settings.updates.serverRowName", "Server")}
       systemVersion={inventory.systemVersion}
       appUpdate={
         useServerUpdate || desktopInfo === null ? appUpdate : undefined
@@ -2287,7 +2565,7 @@ export function UpdatesSettingsSection() {
   );
   const desktopClientRow = (
     <BbAppUpdateRows
-      name="Desktop"
+      name={t("settings.updates.desktopRowName", "Desktop")}
       systemVersion={undefined}
       desktopInfo={desktopInfo}
       isDesktop={isDesktop}
@@ -2306,7 +2584,18 @@ export function UpdatesSettingsSection() {
           (candidate) => candidate.host.id === hostId,
         );
         appToast.success(
-          `Retrying the update on ${machine?.host.name ?? "the requested machine"}`,
+          t(
+            "settings.updates.retryingOnHost",
+            "Retrying the update on {name}",
+            {
+              name:
+                machine?.host.name ??
+                t(
+                  "settings.updates.requestedFallbackHost",
+                  "the requested machine",
+                ),
+            },
+          ),
         );
       },
     });
@@ -2316,7 +2605,17 @@ export function UpdatesSettingsSection() {
     for (const hostId of hostIds) {
       retryHostUpdate.mutate(hostId);
     }
-    appToast.success(`Retrying the update on ${hostIds.length} machines`);
+    appToast.success(
+      tp(
+        "settings.updates.retryingOnHosts",
+        hostIds.length,
+        {
+          one: "Retrying the update on {count} machine",
+          other: "Retrying the update on {count} machines",
+        },
+        { count: hostIds.length },
+      ),
+    );
   }
 
   return (
@@ -2365,8 +2664,14 @@ export function UpdatesSettingsSection() {
             appUpdate.desktopUpdateSupported === true)
             ? {
                 label: serverRunsSeparately
-                  ? "Restart and update the server automatically"
-                  : "Restart and update bb automatically",
+                  ? t(
+                      "settings.updates.autoUpdateServer",
+                      "Restart and update the server automatically",
+                    )
+                  : t(
+                      "settings.updates.autoUpdateApp",
+                      "Restart and update bb automatically",
+                    ),
                 checked: setAutoAppUpdate.isPending
                   ? (setAutoAppUpdate.variables ?? appUpdate.autoUpdate)
                   : appUpdate.autoUpdate,

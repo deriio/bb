@@ -1,3 +1,5 @@
+import { t, tp } from "@bb/i18n";
+import { useTranslation } from "@bb/i18n/react";
 import { useState } from "react";
 import { useAtom, useAtomValue } from "jotai";
 import { Link } from "react-router-dom";
@@ -185,9 +187,12 @@ export function SidebarUpdatesBadge({ onNavigate }: SidebarUpdatesBadgeProps) {
 }
 
 export function sidebarUpdateButtonLabel(model: SidebarUpdateModel): string {
-  if (model.updating) return "Updating";
+  if (model.updating) return t("sidebar.updates.updating", "Updating");
   const count = model.rows.length + (model.bb === null ? 0 : 1);
-  return count === 1 ? "1 update available" : `${count} updates available`;
+  return tp("sidebar.updates.availableCount", count, {
+    one: "{count} update available",
+    other: "{count} updates available",
+  });
 }
 
 interface SidebarUpdateButtonProps {
@@ -209,6 +214,7 @@ export function SidebarUpdateButton({
   onRestartBb,
   onSkip,
 }: SidebarUpdateButtonProps) {
+  const { t } = useTranslation();
   const { supportsHover } = useResponsiveOverlayBehavior();
   const [tapOpen, setTapOpen] = useState(false);
   const label = sidebarUpdateButtonLabel(model);
@@ -253,7 +259,7 @@ export function SidebarUpdateButton({
           side="top"
           align="end"
           sideOffset={8}
-          mobileTitle="Updates"
+          mobileTitle={t("sidebar.updates.title", "Updates")}
           data-testid="sidebar-update-card"
           className={UPDATE_CARD_CLASS}
         >
@@ -311,25 +317,32 @@ const UPDATE_BUTTON_CLASS = cn(
 );
 
 export function sidebarUpdateAllLabel(model: SidebarUpdateModel): string {
-  if (model.startableCount === 0) return "Updating…";
-  if (model.retryOnly) return "Try again";
+  if (model.startableCount === 0) {
+    return t("sidebar.updates.updatingEllipsis", "Updating…");
+  }
+  if (model.retryOnly) return t("sidebar.updates.tryAgain", "Try again");
   const startable = model.rows.filter((row) =>
     row.kind === "provider" ? row.start !== null : row.startable,
   );
   const count = startable.length;
   const hasProviders = startable.some((row) => row.kind === "provider");
   const hasPlugins = startable.some((row) => row.kind === "plugin");
-  const noun =
-    hasProviders && hasPlugins
-      ? "CLIs and plugins"
-      : hasProviders
-        ? count === 1
-          ? "agent CLI"
-          : "agent CLIs"
-        : count === 1
-          ? "plugin"
-          : "plugins";
-  return `Update ${String(count)} ${noun}`;
+  if (hasProviders && hasPlugins) {
+    return tp("sidebar.updates.updateClisAndPlugins", count, {
+      one: "Update {count} CLIs and plugins",
+      other: "Update {count} CLIs and plugins",
+    });
+  }
+  if (hasProviders) {
+    return tp("sidebar.updates.updateAgentClis", count, {
+      one: "Update {count} agent CLI",
+      other: "Update {count} agent CLIs",
+    });
+  }
+  return tp("sidebar.updates.updatePlugins", count, {
+    one: "Update {count} plugin",
+    other: "Update {count} plugins",
+  });
 }
 
 function SidebarUpdateCardBody({
@@ -349,6 +362,7 @@ function SidebarUpdateCardBody({
   onRestartBb: () => void;
   onSkip: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <>
       <div className="mb-3 flex items-center gap-3 text-muted-foreground max-md:pointer-coarse:mb-4">
@@ -360,7 +374,7 @@ function SidebarUpdateCardBody({
           onClick={onDetails}
           className={UPDATE_CARD_LINK_CLASS}
         >
-          Details
+          {t("sidebar.updates.details", "Details")}
         </Link>
         {model.updating ? null : (
           <button
@@ -368,7 +382,7 @@ function SidebarUpdateCardBody({
             onClick={onSkip}
             className={UPDATE_CARD_LINK_CLASS}
           >
-            Skip
+            {t("sidebar.updates.skip", "Skip")}
           </button>
         )}
       </div>
@@ -384,7 +398,10 @@ function SidebarUpdateCardBody({
       ) : null}
       {model.rows.length === 0 ? null : (
         <>
-          <ul className="space-y-0.5" aria-label="Updates">
+          <ul
+            className="space-y-0.5"
+            aria-label={t("sidebar.updates.title", "Updates")}
+          >
             {model.rows.map((row) => (
               <SidebarUpdateRowItem
                 key={row.key}
@@ -416,16 +433,21 @@ function SidebarBbUpdateSection({
   restartPending: boolean;
   onRestart: () => void;
 }) {
+  const { t } = useTranslation();
   return (
-    <section aria-label="bb update">
+    <section aria-label={t("sidebar.updates.bbUpdate", "bb update")}>
       <div className="flex items-center gap-1.5 max-md:pointer-coarse:gap-2">
         <BbLogo className={UPDATE_CARD_ICON_CLASS} />
         <span className="text-sm font-medium max-md:pointer-coarse:text-base">
-          {bb.version === null ? "bb update" : `bb ${bb.version}`}
+          {bb.version === null
+            ? t("sidebar.updates.bbUpdate", "bb update")
+            : `bb ${bb.version}`}
         </span>
         {bb.currentVersion === null || bb.version === null ? null : (
           <span className="truncate font-mono text-muted-foreground">
-            from {bb.currentVersion}
+            {t("sidebar.updates.fromVersion", "from {version}", {
+              version: bb.currentVersion,
+            })}
           </span>
         )}
       </div>
@@ -439,10 +461,16 @@ function SidebarBbUpdateSection({
         />
         <span className="min-w-0 flex-1 truncate">
           {bb.restarting
-            ? "Restarting into the update…"
+            ? t("sidebar.updates.restarting", "Restarting into the update…")
             : bb.installsWhenIdle
-              ? "Installs itself when you're idle"
-              : "Installs when bb restarts"}
+              ? t(
+                  "sidebar.updates.installsWhenIdle",
+                  "Installs itself when you're idle",
+                )
+              : t(
+                  "sidebar.updates.installsOnRestart",
+                  "Installs when bb restarts",
+                )}
         </span>
       </div>
       {!bb.canRestart || bb.restarting ? null : (
@@ -454,8 +482,12 @@ function SidebarBbUpdateSection({
           onClick={onRestart}
         >
           {bb.version === null
-            ? "Restart bb now"
-            : `Restart into bb ${bb.version} now`}
+            ? t("sidebar.updates.restartNow", "Restart bb now")
+            : t(
+                "sidebar.updates.restartIntoVersion",
+                "Restart into bb {version} now",
+                { version: bb.version },
+              )}
         </Button>
       )}
     </section>
@@ -469,6 +501,7 @@ function SidebarUpdateRowItem({
   row: SidebarUpdateRow;
   providers: readonly ProviderInfo[] | null;
 }) {
+  const { t } = useTranslation();
   return (
     <li
       data-update-row={row.key}
@@ -503,10 +536,10 @@ function SidebarUpdateRowItem({
         {row.state === "updating" ? (
           <>
             <Icon name="Loading" className="size-3 animate-spin" />
-            Updating
+            {t("sidebar.updates.updating", "Updating")}
           </>
         ) : row.state === "failed" ? (
-          "Failed · try again"
+          t("sidebar.updates.failedRetry", "Failed · try again")
         ) : (
           row.detail
         )}

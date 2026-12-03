@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import { Alert } from "react-native";
 import { haptic } from "@/lib/haptics";
 
@@ -14,7 +15,7 @@ export function confirmDestructive({
   title,
   message,
   actionLabel,
-  cancelLabel = "Cancel",
+  cancelLabel = t("mobile.common.cancel", "Cancel"),
   onConfirm,
   onCancel,
 }: ConfirmDestructiveOptions): void {

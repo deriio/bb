@@ -4,12 +4,19 @@ import {
   createRootRoute,
   useRouterState,
 } from "@tanstack/react-router";
+import { initializeLocale, registerLocaleMessages } from "@bb/i18n";
+import { useLocale } from "@bb/i18n/react";
+import { ruShared } from "@bb/i18n/ru/shared";
+import { ruWeb } from "@bb/i18n/ru/web";
 import { useEffect } from "react";
 
 import { readVisitIds } from "../landing/analytics";
 import { carryUtmToDownloadLinks } from "../landing/download-utm";
 import { canonicalHref } from "../lib/canonical";
 import { THEME_INIT, watchSystemTheme } from "../lib/theme";
+
+registerLocaleMessages("ru", { ...ruShared, ...ruWeb });
+initializeLocale();
 
 export const Route = createRootRoute({
   head: () => ({
@@ -60,13 +67,14 @@ export const Route = createRootRoute({
 const JS_INIT = `document.documentElement.classList.add("js")`;
 
 function RootDocument({ children }: { children: React.ReactNode }) {
+  const locale = useLocale();
   useEffect(() => watchSystemTheme(), []);
   useEffect(() => carryUtmToDownloadLinks(readVisitIds), []);
   const canonical = useRouterState({
     select: (state) => canonicalHref(state.matches),
   });
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang={locale} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT }} />
         <script dangerouslySetInnerHTML={{ __html: JS_INIT }} />

@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import type {
   ExperimentalBadge,
   ExperimentalSidebarNavigationAction,
@@ -62,26 +63,37 @@ function hostRow(
   };
 }
 
-const HOST_ROWS: readonly SidebarNavigationRow[] = [
-  hostRow(NEW_THREAD_NAVIGATION_ITEM_ID, "New thread", "new-thread", {
-    kind: "new-thread",
-  }),
-  hostRow(SEARCH_THREADS_NAVIGATION_ITEM_ID, "Search threads", "search", {
-    kind: "search-threads",
-  }),
-  hostRow(PLUGINS_NAVIGATION_ITEM_ID, "Plugins", "extensions", {
-    kind: "open-extensions",
-  }),
-  hostRow(SKILLS_NAVIGATION_ITEM_ID, "Skills", "skills", {
-    kind: "open-skills",
-  }),
-];
-
 export function createSidebarNavigationRows(
   panelEntries: readonly PluginNavPanelChromeEntry[],
 ): SidebarNavigationRow[] {
+  const hostRows: readonly SidebarNavigationRow[] = [
+    hostRow(
+      NEW_THREAD_NAVIGATION_ITEM_ID,
+      t("sidebar.nav.newThread", "New thread"),
+      "new-thread",
+      { kind: "new-thread" },
+    ),
+    hostRow(
+      SEARCH_THREADS_NAVIGATION_ITEM_ID,
+      t("sidebar.nav.searchThreads", "Search threads"),
+      "search",
+      { kind: "search-threads" },
+    ),
+    hostRow(
+      PLUGINS_NAVIGATION_ITEM_ID,
+      t("sidebar.nav.plugins", "Plugins"),
+      "extensions",
+      { kind: "open-extensions" },
+    ),
+    hostRow(
+      SKILLS_NAVIGATION_ITEM_ID,
+      t("sidebar.nav.skills", "Skills"),
+      "skills",
+      { kind: "open-skills" },
+    ),
+  ];
   return [
-    ...HOST_ROWS,
+    ...hostRows,
     ...panelEntries
       .filter((entry) => !entry.chrome.hideFromNavigation)
       .map((entry): SidebarNavigationRow => {

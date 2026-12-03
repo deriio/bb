@@ -1,3 +1,5 @@
+import { t } from "@bb/i18n";
+import { useTranslation } from "@bb/i18n/react";
 import { Button } from "@bb/shared-ui/button";
 import { Icon } from "@bb/shared-ui/icon";
 import { ProviderRequirementBanner } from "./ProviderRequirementBanner";
@@ -17,15 +19,30 @@ function versionRequirementCopy(
   minimumSupportedVersion: string | null,
 ): string {
   if (currentVersion !== null && minimumSupportedVersion !== null) {
-    return `Installed ${currentVersion}; version ${minimumSupportedVersion} or newer is required.`;
+    return t(
+      "promptbox.banner.providerCli.installedCurrentAndMin",
+      "Installed {current}; version {min} or newer is required.",
+      { current: currentVersion, min: minimumSupportedVersion },
+    );
   }
   if (currentVersion !== null) {
-    return `Installed ${currentVersion}; a newer version is required.`;
+    return t(
+      "promptbox.banner.providerCli.installedCurrent",
+      "Installed {current}; a newer version is required.",
+      { current: currentVersion },
+    );
   }
   if (minimumSupportedVersion !== null) {
-    return `Version ${minimumSupportedVersion} or newer is required.`;
+    return t(
+      "promptbox.banner.providerCli.minVersion",
+      "Version {min} or newer is required.",
+      { min: minimumSupportedVersion },
+    );
   }
-  return "A newer version is required.";
+  return t(
+    "promptbox.banner.providerCli.newerRequired",
+    "A newer version is required.",
+  );
 }
 
 export function providerCliBlockedReason({
@@ -35,7 +52,17 @@ export function providerCliBlockedReason({
   displayName: string;
   installed: boolean;
 }): string {
-  return `${installed ? "Update" : "Install"} ${displayName} before starting a thread.`;
+  return installed
+    ? t(
+        "promptbox.banner.providerCli.updateBeforeThread",
+        "Update {name} before starting a thread.",
+        { name: displayName },
+      )
+    : t(
+        "promptbox.banner.providerCli.installBeforeThread",
+        "Install {name} before starting a thread.",
+        { name: displayName },
+      );
 }
 
 export function ProviderCliBanner({
@@ -47,13 +74,22 @@ export function ProviderCliBanner({
   actionRunning,
   onAction,
 }: ProviderCliBannerProps) {
+  const { t } = useTranslation();
   const blockedReason = providerCliBlockedReason({ displayName, installed });
   return (
     <ProviderRequirementBanner
       title={
         installed
-          ? `${displayName} update required`
-          : `${displayName} not installed`
+          ? t(
+              "promptbox.banner.providerCli.updateRequired",
+              "{name} update required",
+              { name: displayName },
+            )
+          : t(
+              "promptbox.banner.providerCli.notInstalled",
+              "{name} not installed",
+              { name: displayName },
+            )
       }
       description={
         installed ? (
@@ -77,10 +113,20 @@ export function ProviderCliBanner({
             {actionRunning ? (
               <>
                 <Icon name="Spinner" className="animate-spin" />
-                {installed ? "Updating…" : "Installing…"}
+                {installed
+                  ? t("promptbox.banner.providerCli.updating", "Updating…")
+                  : t("promptbox.banner.providerCli.installing", "Installing…")}
               </>
+            ) : installed ? (
+              t("promptbox.banner.providerCli.updateAction", "Update {name}", {
+                name: displayName,
+              })
             ) : (
-              `${installed ? "Update" : "Install"} ${displayName}`
+              t(
+                "promptbox.banner.providerCli.installAction",
+                "Install {name}",
+                { name: displayName },
+              )
             )}
           </Button>
         ) : null

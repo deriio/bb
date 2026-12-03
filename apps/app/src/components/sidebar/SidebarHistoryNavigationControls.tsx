@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { useCallback } from "react";
 import type { AppCommandId } from "@bb/domain";
 import { cn } from "@bb/shared-ui/lib/utils";
@@ -76,6 +77,7 @@ export function SidebarHistoryNavigationControls({
   onNavigate,
   className,
 }: SidebarHistoryNavigationControlsProps) {
+  const { t } = useTranslation();
   const { canGoBack, canGoForward, goBack, goForward } =
     useRouteStateHistoryNavigation();
 
@@ -104,14 +106,14 @@ export function SidebarHistoryNavigationControls({
         <SidebarHistoryNavButton
           command="history.back"
           icon="ChevronLeft"
-          label="Go back"
+          label={t("sidebar.history.back", "Go back")}
           disabled={!canGoBack}
           onClick={handleBack}
         />
         <SidebarHistoryNavButton
           command="history.forward"
           icon="ChevronRight"
-          label="Go forward"
+          label={t("sidebar.history.forward", "Go forward")}
           disabled={!canGoForward}
           onClick={handleForward}
         />

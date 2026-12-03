@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { useMemo } from "react";
 import type { PendingInteractionUserQuestionQuestion } from "@bb/domain";
 import { QuestionForm } from "@bb/shared-ui/question-form";
@@ -18,14 +19,19 @@ export function UserQuestionAnswerForm({
   questions,
   threadId,
 }: UserQuestionAnswerFormProps) {
+  const { t } = useTranslation();
   const normalizedQuestions = useMemo(
     () =>
       questions.map((question, index) => ({
         ...question,
-        shortLabel: question.shortLabel ?? `Question ${index + 1}`,
+        shortLabel:
+          question.shortLabel ??
+          t("thread.userQuestion.shortLabel", "Question {index}", {
+            index: index + 1,
+          }),
         options: question.options ?? [],
       })),
-    [questions],
+    [questions, t],
   );
   const resolvePendingInteraction =
     useResolveThreadPendingInteraction(threadId);
@@ -38,7 +44,10 @@ export function UserQuestionAnswerForm({
   const error = resolvePendingInteraction.error
     ? getMutationErrorMessage({
         error: resolvePendingInteraction.error,
-        fallbackMessage: "Failed to submit answer",
+        fallbackMessage: t(
+          "thread.userQuestion.submitFailed",
+          "Failed to submit answer",
+        ),
         lifecycleOperation: "resolve_interaction",
       })
     : null;

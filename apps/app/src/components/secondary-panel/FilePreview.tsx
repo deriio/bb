@@ -1,4 +1,6 @@
 import { SourceLoadingSkeleton } from "@/components/code/code-loading-skeletons";
+import { t, tp } from "@bb/i18n";
+import { useTranslation } from "@bb/i18n/react";
 import {
   type CSSProperties,
   type ReactNode,
@@ -273,25 +275,28 @@ function getFilePreviewToggleKind(
 function getToggleAriaLabel(kind: FilePreviewToggleKind): string {
   switch (kind) {
     case "csv":
-      return "CSV view mode";
+      return t("panels.filePreview.toggleCsvAriaLabel", "CSV view mode");
     case "html":
-      return "HTML view mode";
+      return t("panels.filePreview.toggleHtmlAriaLabel", "HTML view mode");
     case "markdown":
-      return "Markdown view mode";
+      return t(
+        "panels.filePreview.toggleMarkdownAriaLabel",
+        "Markdown view mode",
+      );
   }
 }
 
 function getFileContentsCopyLabel(kind: FilePreviewToggleKind | null): string {
   if (kind === "csv") {
-    return "Copy CSV";
+    return t("panels.filePreview.copyCsv", "Copy CSV");
   }
   if (kind === "markdown") {
-    return "Copy markdown";
+    return t("panels.filePreview.copyMarkdown", "Copy markdown");
   }
   if (kind === "html") {
-    return "Copy HTML source";
+    return t("panels.filePreview.copyHtmlSource", "Copy HTML source");
   }
-  return "Copy file contents";
+  return t("panels.filePreview.copyFileContents", "Copy file contents");
 }
 
 function getFilePreviewLineRange(
@@ -437,17 +442,44 @@ export function getCsvTruncationNote(
   preview: CsvPreviewData,
   dataRowCount: number,
 ): string | null {
-  const limits: string[] = [];
-  if (preview.truncatedRows) {
-    limits.push(`${dataRowCount.toLocaleString()} rows`);
+  const rows = preview.truncatedRows
+    ? tp(
+        "panels.filePreview.csvRows",
+        dataRowCount,
+        { one: "{count} row", other: "{count} rows" },
+        { count: dataRowCount.toLocaleString() },
+      )
+    : null;
+  const columns = preview.truncatedColumns
+    ? tp(
+        "panels.filePreview.csvColumns",
+        preview.columnCount,
+        { one: "{count} column", other: "{count} columns" },
+        { count: preview.columnCount.toLocaleString() },
+      )
+    : null;
+  if (rows !== null && columns !== null) {
+    return t(
+      "panels.filePreview.csvTruncatedBoth",
+      "Showing the first {rows} and {columns}.",
+      { rows, columns },
+    );
   }
-  if (preview.truncatedColumns) {
-    limits.push(`${preview.columnCount.toLocaleString()} columns`);
+  if (rows !== null) {
+    return t(
+      "panels.filePreview.csvTruncatedRows",
+      "Showing the first {rows}.",
+      { rows },
+    );
   }
-  if (limits.length === 0) {
-    return null;
+  if (columns !== null) {
+    return t(
+      "panels.filePreview.csvTruncatedColumns",
+      "Showing the first {columns}.",
+      { columns },
+    );
   }
-  return `Showing the first ${limits.join(" and ")}.`;
+  return null;
 }
 
 export function FilePreview({
@@ -630,19 +662,32 @@ function FilePreviewBody({
   markdownLinkRouting,
   onSelectionAddToChat,
 }: FilePreviewBodyProps) {
+  const { t } = useTranslation();
   if (state.kind === "loading") {
     return <SourceLoadingSkeleton />;
   }
   if (state.kind === "empty") {
-    return <FilePreviewMessage message="Empty file." />;
+    return (
+      <FilePreviewMessage
+        message={t("panels.filePreview.emptyFile", "Empty file.")}
+      />
+    );
   }
   if (state.kind === "not-found") {
-    return <FilePreviewMessage message="File not found." role="alert" />;
+    return (
+      <FilePreviewMessage
+        message={t("panels.filePreview.fileNotFound", "File not found.")}
+        role="alert"
+      />
+    );
   }
   if (state.kind === "error") {
     return (
       <FilePreviewMessage
-        message={state.message ?? "Failed to load file"}
+        message={
+          state.message ??
+          t("panels.filePreview.failedToLoadFile", "Failed to load file")
+        }
         role="alert"
       />
     );
@@ -713,6 +758,7 @@ function FilePreviewHeader({
   viewMode,
   onViewModeChange,
 }: FilePreviewHeaderProps) {
+  const { t } = useTranslation();
   const openShortcut = useAppCommandShortcut("workspace.openPreferred");
   const { ref: headerRef, width } = useElementWidth();
   const isCompactViewport = useIsCompactViewport();
@@ -752,14 +798,24 @@ function FilePreviewHeader({
                       onClick={onRefresh}
                       disabled={isRefreshing}
                       aria-label={
-                        isRefreshing ? "Refreshing file" : "Refresh file"
+                        isRefreshing
+                          ? t(
+                              "panels.filePreview.refreshingFile",
+                              "Refreshing file",
+                            )
+                          : t("panels.filePreview.refreshFile", "Refresh file")
                       }
                     >
                       <Icon name="RotateCcw" aria-hidden />
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent side="bottom">
-                    {isRefreshing ? "Refreshing file" : "Refresh file"}
+                    {isRefreshing
+                      ? t(
+                          "panels.filePreview.refreshingFile",
+                          "Refreshing file",
+                        )
+                      : t("panels.filePreview.refreshFile", "Refresh file")}
                   </TooltipContent>
                 </Tooltip>
               ) : null}
@@ -772,12 +828,14 @@ function FilePreviewHeader({
                       size="icon"
                       className={FILE_PREVIEW_HEADER_ICON_BUTTON_CLASS}
                       onClick={() => void saveFile(download)}
-                      aria-label="Download"
+                      aria-label={t("panels.filePreview.download", "Download")}
                     >
                       <Icon name="Download" aria-hidden />
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent side="bottom">Download</TooltipContent>
+                  <TooltipContent side="bottom">
+                    {t("panels.filePreview.download", "Download")}
+                  </TooltipContent>
                 </Tooltip>
               ) : null}
               {rawContents === null ? null : (
@@ -813,13 +871,16 @@ function FilePreviewHeader({
                   onClick={() => {
                     openUrlInExternalBrowser(toAbsolutePreviewUrl(externalUrl));
                   }}
-                  aria-label="Open in external browser"
+                  aria-label={t(
+                    "panels.browser.openExternal",
+                    "Open in external browser",
+                  )}
                 >
                   <Icon name="Globe" aria-hidden />
                 </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom">
-                Open in external browser
+                {t("panels.browser.openExternal", "Open in external browser")}
               </TooltipContent>
             </Tooltip>
           )}
@@ -832,16 +893,27 @@ function FilePreviewHeader({
                     className={FILE_PREVIEW_HEADER_ICON_BUTTON_CLASS}
                     label={
                       openShortcut
-                        ? `Open in editor (${openShortcut.label})`
-                        : "Open in editor"
+                        ? t(
+                            "panels.filePreview.openInEditorShortcut",
+                            "Open in editor ({shortcut})",
+                            { shortcut: openShortcut.label },
+                          )
+                        : t(
+                            "panels.filePreview.openInEditor",
+                            "Open in editor",
+                          )
                     }
                     aria-keyshortcuts={openShortcut?.ariaKeyshortcuts}
                   />
                 </TooltipTrigger>
                 <TooltipContent side="bottom">
                   {openShortcut
-                    ? `Open in editor (${openShortcut.label})`
-                    : "Open in editor"}
+                    ? t(
+                        "panels.filePreview.openInEditorShortcut",
+                        "Open in editor ({shortcut})",
+                        { shortcut: openShortcut.label },
+                      )
+                    : t("panels.filePreview.openInEditor", "Open in editor")}
                 </TooltipContent>
               </Tooltip>
               <AppCommandShortcutHint shortcut={openShortcut} />
@@ -873,7 +945,7 @@ function FilePreviewHeader({
                 onClick={() => onViewModeChange("preview")}
                 aria-pressed={viewMode === "preview"}
               >
-                Preview
+                {t("panels.filePreview.previewTab", "Preview")}
               </Button>
               <Button
                 type="button"
@@ -886,7 +958,7 @@ function FilePreviewHeader({
                 onClick={() => onViewModeChange("source")}
                 aria-pressed={viewMode === "source"}
               >
-                Raw
+                {t("panels.filePreview.rawTab", "Raw")}
               </Button>
             </div>
           ) : null}
@@ -900,14 +972,20 @@ function FilePreviewHeader({
                     FILE_PREVIEW_HEADER_ICON_BUTTON_CLASS,
                     "shrink-0 max-md:pointer-coarse:size-10",
                   )}
-                  aria-label="File actions"
+                  aria-label={t(
+                    "panels.filePreview.fileActions",
+                    "File actions",
+                  )}
                 >
                   <Icon name="MoreHorizontal" aria-hidden />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 align="end"
-                mobileTitle="File actions"
+                mobileTitle={t(
+                  "panels.filePreview.fileActions",
+                  "File actions",
+                )}
                 className="max-md:pointer-coarse:[&_[role=menuitem]]:min-h-11 max-md:pointer-coarse:[&_[role=menuitem]]:text-sm max-md:pointer-coarse:[&_[role=menuitemcheckbox]]:min-h-11 max-md:pointer-coarse:[&_[role=menuitemcheckbox]]:text-sm"
               >
                 <DropdownMenuLabel className="max-w-80 break-all font-mono">
@@ -917,19 +995,32 @@ function FilePreviewHeader({
                 <DropdownMenuItem
                   onSelect={() => {
                     void copyToClipboardWithToast(copyPath ?? path, {
-                      successMessage: "File path copied",
-                      errorMessage: "Failed to copy file path",
+                      successMessage: t(
+                        "panels.filePreview.filePathCopied",
+                        "File path copied",
+                      ),
+                      errorMessage: t(
+                        "panels.filePreview.copyFilePathFailed",
+                        "Failed to copy file path",
+                      ),
                     });
                   }}
                 >
-                  <Icon name="Copy" aria-hidden /> Copy file path
+                  <Icon name="Copy" aria-hidden />{" "}
+                  {t("panels.filePreview.copyFilePath", "Copy file path")}
                 </DropdownMenuItem>
                 {rawContents !== null ? (
                   <DropdownMenuItem
                     onSelect={() => {
                       void copyToClipboardWithToast(rawContents, {
-                        successMessage: "Copied to clipboard",
-                        errorMessage: "Failed to copy file contents",
+                        successMessage: t(
+                          "panels.filePreview.copiedToClipboard",
+                          "Copied to clipboard",
+                        ),
+                        errorMessage: t(
+                          "panels.filePreview.copyContentsFailed",
+                          "Failed to copy file contents",
+                        ),
                       });
                     }}
                   >
@@ -938,7 +1029,8 @@ function FilePreviewHeader({
                 ) : null}
                 {download !== null ? (
                   <DropdownMenuItem onSelect={() => void saveFile(download)}>
-                    <Icon name="Download" aria-hidden /> Download
+                    <Icon name="Download" aria-hidden />{" "}
+                    {t("panels.filePreview.download", "Download")}
                   </DropdownMenuItem>
                 ) : null}
                 {onRefresh ? (
@@ -947,12 +1039,18 @@ function FilePreviewHeader({
                     onSelect={onRefresh}
                   >
                     <Icon name="RotateCcw" aria-hidden />{" "}
-                    {isRefreshing ? "Refreshing file" : "Refresh file"}
+                    {isRefreshing
+                      ? t(
+                          "panels.filePreview.refreshingFile",
+                          "Refreshing file",
+                        )
+                      : t("panels.filePreview.refreshFile", "Refresh file")}
                   </DropdownMenuItem>
                 ) : null}
                 {onOpenInEditor ? (
                   <DropdownMenuItem onSelect={() => onOpenInEditor(path)}>
-                    <Icon name="ExternalLink" aria-hidden /> Open in editor
+                    <Icon name="ExternalLink" aria-hidden />{" "}
+                    {t("panels.filePreview.openInEditor", "Open in editor")}
                   </DropdownMenuItem>
                 ) : null}
                 {showLineOverflowToggle ? (
@@ -966,7 +1064,7 @@ function FilePreviewHeader({
                       }
                     >
                       <Icon name="TextWrap" aria-hidden />
-                      {LINE_WRAP_LABEL}
+                      {t("panels.filePreview.wrapLines", LINE_WRAP_LABEL)}
                     </DropdownMenuCheckboxItem>
                   </>
                 ) : null}
@@ -984,9 +1082,11 @@ function FilePreviewLineWrapButton({
   lineOverflowMode,
   onLineOverflowModeChange,
 }: FilePreviewLineWrapButtonProps) {
+  const { t } = useTranslation();
   if (!showLineOverflowToggle) {
     return null;
   }
+  const wrapLinesLabel = t("panels.filePreview.wrapLines", LINE_WRAP_LABEL);
 
   return (
     <TooltipProvider delayDuration={300}>
@@ -1000,7 +1100,7 @@ function FilePreviewLineWrapButton({
               FILE_PREVIEW_HEADER_ICON_BUTTON_CLASS,
               "text-muted-foreground",
             )}
-            aria-label={LINE_WRAP_LABEL}
+            aria-label={wrapLinesLabel}
             aria-pressed={lineOverflowMode === "wrap"}
             onClick={() => {
               onLineOverflowModeChange(
@@ -1011,7 +1111,7 @@ function FilePreviewLineWrapButton({
             <Icon name="TextWrap" />
           </Button>
         </TooltipTrigger>
-        <TooltipContent side="bottom">{LINE_WRAP_LABEL}</TooltipContent>
+        <TooltipContent side="bottom">{wrapLinesLabel}</TooltipContent>
       </Tooltip>
     </TooltipProvider>
   );
@@ -1085,6 +1185,7 @@ function MarkdownFilePreview({
 }
 
 function CsvFilePreview({ file, onSelectionAddToChat }: CsvFilePreviewProps) {
+  const { t } = useTranslation();
   const preview = useMemo(
     () => buildCsvPreviewData(file.contents),
     [file.contents],
@@ -1126,7 +1227,11 @@ function CsvFilePreview({ file, onSelectionAddToChat }: CsvFilePreviewProps) {
         >
           <table
             className="min-w-full table-fixed border-separate border-spacing-0 font-mono text-xs leading-5"
-            aria-label={`${file.name} CSV preview`}
+            aria-label={t(
+              "panels.filePreview.csvAriaLabel",
+              "{fileName} CSV preview",
+              { fileName: file.name },
+            )}
             style={{ width: tableWidth }}
           >
             <colgroup>
@@ -1151,7 +1256,12 @@ function CsvFilePreview({ file, onSelectionAddToChat }: CsvFilePreviewProps) {
                     title={column.label}
                   >
                     <span className="block max-w-full truncate">
-                      {column.label || `Column ${column.index + 1}`}
+                      {column.label ||
+                        t(
+                          "panels.filePreview.csvColumnFallback",
+                          "Column {index}",
+                          { index: column.index + 1 },
+                        )}
                     </span>
                   </th>
                 ))}
@@ -1214,6 +1324,7 @@ function CsvFilePreview({ file, onSelectionAddToChat }: CsvFilePreviewProps) {
 }
 
 function FilePreviewImage({ url, alt }: FilePreviewImageProps) {
+  const { t } = useTranslation();
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const imageTabLightbox = useImageTabLightbox();
 
@@ -1228,7 +1339,11 @@ function FilePreviewImage({ url, alt }: FilePreviewImageProps) {
       <button
         type="button"
         className="block w-full cursor-zoom-in"
-        aria-label={`Open ${alt} in full screen preview`}
+        aria-label={t(
+          "panels.filePreview.openImageFullscreen",
+          "Open {alt} in full screen preview",
+          { alt },
+        )}
         onClick={() => {
           if (imageTabLightbox) {
             imageTabLightbox.open({ alt, src: url });
@@ -1266,6 +1381,7 @@ function FilePreviewVideo({ url, title }: FilePreviewVideoProps) {
 }
 
 function FilePreviewIcon({ loading }: { loading: boolean }) {
+  const { t } = useTranslation();
   const [showLoading, setShowLoading] = useState(false);
   if (!loading && showLoading) {
     setShowLoading(false);
@@ -1296,7 +1412,7 @@ function FilePreviewIcon({ loading }: { loading: boolean }) {
       />
       {spinning ? (
         <span role="status" className="sr-only">
-          Loading preview…
+          {t("panels.filePreview.loadingPreviewStatus", "Loading preview…")}
         </span>
       ) : null}
     </span>
@@ -1313,11 +1429,15 @@ function IframeFilePreview({
   loadState: IframeLoadState;
   onLoadStateChange: (state: IframeLoadState) => void;
 }) {
+  const { t } = useTranslation();
   if (loadState === "error") {
     return (
       <div className="min-h-0 flex-1 overflow-hidden">
         <FilePreviewMessage
-          message="Failed to load HTML preview."
+          message={t(
+            "panels.filePreview.htmlPreviewError",
+            "Failed to load HTML preview.",
+          )}
           role="alert"
         />
       </div>
@@ -1339,6 +1459,7 @@ function IframeFilePreview({
 }
 
 function UnsupportedFilePreview({ file }: UnsupportedFilePreviewProps) {
+  const { t } = useTranslation();
   return (
     <div className="flex flex-col items-center gap-4 px-6 py-12 text-center">
       <div className="flex size-12 items-center justify-center rounded-lg bg-surface-raised text-muted-foreground">
@@ -1354,8 +1475,14 @@ function UnsupportedFilePreview({ file }: UnsupportedFilePreviewProps) {
       </div>
       <p className="text-sm text-muted-foreground">
         {file.reason === "too-large"
-          ? "This file is too large to preview."
-          : "This file type can't be previewed."}
+          ? t(
+              "panels.filePreview.tooLargeToPreview",
+              "This file is too large to preview.",
+            )
+          : t(
+              "panels.filePreview.cannotPreviewType",
+              "This file type can't be previewed.",
+            )}
       </p>
       <Button asChild variant="outline" size="sm">
         <a
@@ -1367,7 +1494,7 @@ function UnsupportedFilePreview({ file }: UnsupportedFilePreviewProps) {
           }}
         >
           <Icon name="Download" aria-hidden />
-          Download
+          {t("panels.filePreview.download", "Download")}
         </a>
       </Button>
     </div>

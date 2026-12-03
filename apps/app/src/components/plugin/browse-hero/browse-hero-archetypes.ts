@@ -1,3 +1,4 @@
+import type { TranslatorFn } from "@bb/i18n/react";
 import type { IconName } from "@bb/shared-ui/icon";
 import type { ShowcaseArchetype } from "@/components/showcase-hero/showcase-archetype";
 import { CREATE_PLUGIN_PROMPT } from "@bb/client-core";
@@ -71,6 +72,61 @@ export const BROWSE_ARCHETYPES: readonly ShowcaseArchetype[] =
     id: archetype.title.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
   }));
 
+export function getBrowseArchetypes(
+  t: TranslatorFn,
+): readonly ShowcaseArchetype[] {
+  return [
+    {
+      ...ARCHETYPE_SOURCE[0],
+      id: "kanban-board",
+      noun: t("pluginsUi.browseHero.archetype.kanban.noun", ARCHETYPE_SOURCE[0].noun),
+      title: t("pluginsUi.browseHero.archetype.kanban.title", ARCHETYPE_SOURCE[0].title),
+      hook: t("pluginsUi.browseHero.archetype.kanban.hook", ARCHETYPE_SOURCE[0].hook),
+      brief: t("pluginsUi.browseHero.archetype.kanban.brief", ARCHETYPE_SOURCE[0].brief),
+    },
+    {
+      ...ARCHETYPE_SOURCE[1],
+      id: "live-dashboard",
+      noun: t("pluginsUi.browseHero.archetype.dashboard.noun", ARCHETYPE_SOURCE[1].noun),
+      title: t("pluginsUi.browseHero.archetype.dashboard.title", ARCHETYPE_SOURCE[1].title),
+      hook: t("pluginsUi.browseHero.archetype.dashboard.hook", ARCHETYPE_SOURCE[1].hook),
+      brief: t("pluginsUi.browseHero.archetype.dashboard.brief", ARCHETYPE_SOURCE[1].brief),
+    },
+    {
+      ...ARCHETYPE_SOURCE[2],
+      id: "chief-of-staff",
+      noun: t("pluginsUi.browseHero.archetype.chiefOfStaff.noun", ARCHETYPE_SOURCE[2].noun),
+      title: t("pluginsUi.browseHero.archetype.chiefOfStaff.title", ARCHETYPE_SOURCE[2].title),
+      hook: t("pluginsUi.browseHero.archetype.chiefOfStaff.hook", ARCHETYPE_SOURCE[2].hook),
+      brief: t("pluginsUi.browseHero.archetype.chiefOfStaff.brief", ARCHETYPE_SOURCE[2].brief),
+    },
+    {
+      ...ARCHETYPE_SOURCE[3],
+      id: "video-editor",
+      noun: t("pluginsUi.browseHero.archetype.videoEditor.noun", ARCHETYPE_SOURCE[3].noun),
+      title: t("pluginsUi.browseHero.archetype.videoEditor.title", ARCHETYPE_SOURCE[3].title),
+      hook: t("pluginsUi.browseHero.archetype.videoEditor.hook", ARCHETYPE_SOURCE[3].hook),
+      brief: t("pluginsUi.browseHero.archetype.videoEditor.brief", ARCHETYPE_SOURCE[3].brief),
+    },
+    {
+      ...ARCHETYPE_SOURCE[4],
+      id: "prototyping-lab",
+      noun: t("pluginsUi.browseHero.archetype.prototypingLab.noun", ARCHETYPE_SOURCE[4].noun),
+      title: t("pluginsUi.browseHero.archetype.prototypingLab.title", ARCHETYPE_SOURCE[4].title),
+      hook: t("pluginsUi.browseHero.archetype.prototypingLab.hook", ARCHETYPE_SOURCE[4].hook),
+      brief: t("pluginsUi.browseHero.archetype.prototypingLab.brief", ARCHETYPE_SOURCE[4].brief),
+    },
+    {
+      ...ARCHETYPE_SOURCE[5],
+      id: "support-inbox",
+      noun: t("pluginsUi.browseHero.archetype.supportInbox.noun", ARCHETYPE_SOURCE[5].noun),
+      title: t("pluginsUi.browseHero.archetype.supportInbox.title", ARCHETYPE_SOURCE[5].title),
+      hook: t("pluginsUi.browseHero.archetype.supportInbox.hook", ARCHETYPE_SOURCE[5].hook),
+      brief: t("pluginsUi.browseHero.archetype.supportInbox.brief", ARCHETYPE_SOURCE[5].brief),
+    },
+  ];
+}
+
 export function briefPrompt({ brief }: { brief: string }): string {
   return `${CREATE_PLUGIN_PROMPT}${brief}.`;
 }
@@ -125,6 +181,43 @@ export const UTILITY_EXAMPLES: readonly UtilityExample[] = [
     brief: "connects Linear issues to the prompt box as searchable @-mentions",
   },
 ];
+
+export function getUtilityExamples(
+  t: TranslatorFn,
+): readonly UtilityExample[] {
+  return [
+    {
+      ...UTILITY_EXAMPLES[0],
+      label: t("pluginsUi.browseHero.utility.panel.label", UTILITY_EXAMPLES[0].label),
+      brief: t("pluginsUi.browseHero.utility.panel.brief", UTILITY_EXAMPLES[0].brief),
+    },
+    {
+      ...UTILITY_EXAMPLES[1],
+      label: t("pluginsUi.browseHero.utility.homepageSection.label", UTILITY_EXAMPLES[1].label),
+      brief: t("pluginsUi.browseHero.utility.homepageSection.brief", UTILITY_EXAMPLES[1].brief),
+    },
+    {
+      ...UTILITY_EXAMPLES[2],
+      label: t("pluginsUi.browseHero.utility.fileOpener.label", UTILITY_EXAMPLES[2].label),
+      brief: t("pluginsUi.browseHero.utility.fileOpener.brief", UTILITY_EXAMPLES[2].brief),
+    },
+    {
+      ...UTILITY_EXAMPLES[3],
+      label: t("pluginsUi.browseHero.utility.cliCommand.label", UTILITY_EXAMPLES[3].label),
+      brief: t("pluginsUi.browseHero.utility.cliCommand.brief", UTILITY_EXAMPLES[3].brief),
+    },
+    {
+      ...UTILITY_EXAMPLES[4],
+      label: t("pluginsUi.browseHero.utility.backgroundService.label", UTILITY_EXAMPLES[4].label),
+      brief: t("pluginsUi.browseHero.utility.backgroundService.brief", UTILITY_EXAMPLES[4].brief),
+    },
+    {
+      ...UTILITY_EXAMPLES[5],
+      label: t("pluginsUi.browseHero.utility.promptMentions.label", UTILITY_EXAMPLES[5].label),
+      brief: t("pluginsUi.browseHero.utility.promptMentions.brief", UTILITY_EXAMPLES[5].brief),
+    },
+  ];
+}
 
 const COMPOSER_REQUEST_NONCE_KEY = "__bbBrowseComposerRequestNonce";
 export function nextComposerRequestNonce(): number {

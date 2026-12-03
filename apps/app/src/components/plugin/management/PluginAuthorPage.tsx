@@ -1,5 +1,6 @@
 import { usePluginCollectionParams } from "./usePluginCollectionParams";
 import { useMemo } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import { Link } from "react-router-dom";
 import { Icon } from "@bb/shared-ui/icon";
 import {
@@ -69,6 +70,7 @@ export function PluginAuthorPage({
   onUninstall?: (entry: PluginCatalogSearchEntry) => void;
   onOpenPlugin: (pluginId: string, trigger: HTMLButtonElement) => void;
 }) {
+  const { t, tp } = useTranslation();
   const {
     searchParams,
     query,
@@ -147,7 +149,7 @@ export function PluginAuthorPage({
             className="-ml-1 inline-flex items-center gap-1 rounded-sm px-1 text-xs text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           >
             <Icon name="ChevronLeft" className="size-3" aria-hidden />
-            Browse plugins
+            {t("pluginsUi.browse.backLink", "Browse plugins")}
           </Link>
           {author === null ? null : (
             <div className="flex items-center gap-3">
@@ -162,7 +164,10 @@ export function PluginAuthorPage({
                   <span>{authorName}</span>
                   <span className="rounded-md bg-muted px-2 py-1 text-2xs font-medium tabular-nums text-subtle-foreground">
                     {entries.length.toLocaleString()}{" "}
-                    {entries.length === 1 ? "plugin" : "plugins"}
+                    {tp("pluginsUi.browse.pluginWord", entries.length, {
+                      one: "plugin",
+                      other: "plugins",
+                    })}
                   </span>
                 </h1>
                 {author.url === null ? null : (
@@ -181,7 +186,12 @@ export function PluginAuthorPage({
                     ) : null}
                     {formatUrlLabel(author.url)}
                     <Icon name="ExternalLink" className="size-3" aria-hidden />
-                    <span className="sr-only">Opens in a new tab</span>
+                    <span className="sr-only">
+                      {t(
+                        "pluginsUi.authorPage.opensInNewTab",
+                        "Opens in a new tab",
+                      )}
+                    </span>
                   </a>
                 )}
               </div>
@@ -190,15 +200,24 @@ export function PluginAuthorPage({
         </div>
 
         {catalogQuery.isPending ? (
-          <ResourceListState state="loading" message="Loading author" />
+          <ResourceListState
+            state="loading"
+            message={t("pluginsUi.authorPage.loadingAuthor", "Loading author")}
+          />
         ) : catalogQuery.isError && entries.length === 0 ? (
           <ResourceListState
             state="error"
-            message="The author catalog is not available."
+            message={t(
+              "pluginsUi.authorPage.catalogUnavailable",
+              "The author catalog is not available.",
+            )}
             onRetry={() => void catalogQuery.refetch()}
           />
         ) : author === null ? (
-          <ResourceListState state="empty" message="Author not found." />
+          <ResourceListState
+            state="empty"
+            message={t("pluginsUi.authorPage.notFound", "Author not found.")}
+          />
         ) : (
           <section className="space-y-6">
             <PluginCollectionToolbar
@@ -212,15 +231,24 @@ export function PluginAuthorPage({
             />
             {catalogQuery.isError || searchQuery.isError ? (
               <p className="text-xs text-warning-text" role="status">
-                The latest search failed. The page shows saved catalog results.
+                {t(
+                  "pluginsUi.authorPage.searchStaleWarning",
+                  "The latest search failed. The page shows saved catalog results.",
+                )}
               </p>
             ) : null}
             {searchPending ? (
-              <ResourceListState state="loading" message="Loading plugins" />
+              <ResourceListState
+                state="loading"
+                message={t("pluginsUi.overview.loading", "Loading plugins")}
+              />
             ) : visibleEntries.length === 0 ? (
               <ResourceListState
                 state="empty"
-                message="No plugins match these filters."
+                message={t(
+                  "pluginsUi.overview.emptyFiltered",
+                  "No plugins match these filters.",
+                )}
               />
             ) : (
               <PluginCatalogGrid

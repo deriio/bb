@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import { File } from "expo-file-system";
 import { useCallback, useRef } from "react";
 import { Platform, Share } from "react-native";
@@ -18,7 +19,9 @@ export function useShellFileSaver(): (event: FileDownloadEvent) => void {
   return useCallback((event: FileDownloadEvent) => {
     const { filePath, error } = event.nativeEvent;
     if (error) {
-      toast.error("Couldn't save the file", { description: error });
+      toast.error(t("mobile.fileSaver.saveError", "Couldn't save the file"), {
+        description: error,
+      });
       return;
     }
     if (!filePath) return;
@@ -26,7 +29,12 @@ export function useShellFileSaver(): (event: FileDownloadEvent) => void {
       const file = new File(filePath);
       try {
         if (presenting.current) {
-          throw new Error("Another file is already being saved");
+          throw new Error(
+            t(
+              "mobile.fileSaver.alreadySaving",
+              "Another file is already being saved",
+            ),
+          );
         }
         presenting.current = true;
         try {
@@ -39,7 +47,7 @@ export function useShellFileSaver(): (event: FileDownloadEvent) => void {
       }
     };
     void present().catch((failure: unknown) => {
-      toast.error("Couldn't save the file", {
+      toast.error(t("mobile.fileSaver.saveError", "Couldn't save the file"), {
         description: describeError(failure),
       });
     });

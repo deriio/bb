@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import type { BbDesktopBrowserApi } from "@bb/desktop-contract";
 import {
-  DESKTOP_BROWSER_IMPORT_FAILURE_COPY,
   isRetryableDesktopBrowserImportReason,
   type DesktopBrowserImportOutcome,
   type DesktopBrowserImportSource,
@@ -20,6 +20,7 @@ import { BrowserSourceIcon } from "./BrowserSourceIcon";
 import {
   canCloseDialog,
   failedDialogStep,
+  formatBrowserImportFailure,
   formatCookieCount,
   initialDialogStep,
   preferredSourceProfileDirectory,
@@ -50,6 +51,7 @@ export function BrowserImportDialog({
   onClose,
   onImported,
 }: BrowserImportDialogProps) {
+  const { t } = useTranslation();
   const [source, setSource] = useState(initialSource);
   const [step, setStep] = useState<BrowserImportDialogStep>(() =>
     initialDialogStep(initialSource),
@@ -150,64 +152,104 @@ export function BrowserImportDialog({
         {step.step === "fullDiskAccess" ? (
           <>
             <DialogHeader>
-              {title(`Allow Full Disk Access for ${source.name}`)}
+              {title(
+                t(
+                  "settings.browser.dialog.fdaTitle",
+                  "Allow Full Disk Access for {name}",
+                  { name: source.name },
+                ),
+              )}
               <DialogDescription>
-                {source.name} keeps its cookies in a protected folder. Turn on
-                Full Disk Access for BB in System Settings → Privacy &amp;
-                Security, then come back. You can turn it off again after the
-                import.
+                {t(
+                  "settings.browser.dialog.fdaDescription",
+                  "{name} keeps its cookies in a protected folder. Turn on Full Disk Access for BB in System Settings → Privacy & Security, then come back. You can turn it off again after the import.",
+                  { name: source.name },
+                )}
               </DialogDescription>
             </DialogHeader>
             {step.checked ? (
               <p className="text-xs text-destructive-text">
-                Full Disk Access is still off. macOS may require quitting and
-                reopening BB before the grant applies.
+                {t(
+                  "settings.browser.dialog.fdaStillOff",
+                  "Full Disk Access is still off. macOS may require quitting and reopening BB before the grant applies.",
+                )}
               </p>
             ) : null}
             <DialogFooter>
               <Button variant="outline" onClick={onClose}>
-                Cancel
+                {t("settings.browser.dialog.cancel", "Cancel")}
               </Button>
               {desktopBrowser.openFullDiskAccessSettings ? (
                 <Button
                   variant="outline"
                   onClick={() => desktopBrowser.openFullDiskAccessSettings?.()}
                 >
-                  Open System Settings
+                  {t(
+                    "settings.browser.dialog.openSystemSettings",
+                    "Open System Settings",
+                  )}
                 </Button>
               ) : null}
-              <Button onClick={recheck}>I've turned it on</Button>
+              <Button onClick={recheck}>
+                {t("settings.browser.dialog.turnedOn", "I've turned it on")}
+              </Button>
             </DialogFooter>
           </>
         ) : step.step === "checking" ? (
           <DialogHeader>
-            {title(`Checking ${source.name}…`)}
-            <DialogDescription>This only takes a moment.</DialogDescription>
+            {title(
+              t(
+                "settings.browser.dialog.checkingTitle",
+                "Checking {name}…",
+                { name: source.name },
+              ),
+            )}
+            <DialogDescription>
+              {t(
+                "settings.browser.dialog.checkingDescription",
+                "This only takes a moment.",
+              )}
+            </DialogDescription>
           </DialogHeader>
         ) : step.step === "importing" ? (
           <DialogHeader>
-            {title(`Importing from ${source.name}…`)}
+            {title(
+              t(
+                "settings.browser.dialog.importingTitle",
+                "Importing from {name}…",
+                { name: source.name },
+              ),
+            )}
             <DialogDescription>
-              Reading and decrypting cookies. macOS may ask for Keychain access.
+              {t(
+                "settings.browser.dialog.importingDescription",
+                "Reading and decrypting cookies. macOS may ask for Keychain access.",
+              )}
             </DialogDescription>
           </DialogHeader>
         ) : step.step === "blocked" ? (
           <>
             <DialogHeader>
-              {title(`Can't import from ${source.name}`)}
+              {title(
+                t(
+                  "settings.browser.dialog.blockedTitle",
+                  "Can't import from {name}",
+                  { name: source.name },
+                ),
+              )}
               <DialogDescription>
-                {DESKTOP_BROWSER_IMPORT_FAILURE_COPY[step.reason]}
+                {formatBrowserImportFailure(step.reason)}
               </DialogDescription>
             </DialogHeader>
             <DialogFooter>
               <Button variant="outline" onClick={onClose}>
-                Close
+                {t("settings.browser.dialog.close", "Close")}
               </Button>
               {isRetryableDesktopBrowserImportReason(step.reason) ? (
                 <Button onClick={recheck}>
                   {step.reason === "browserRunning"
-                    ? "I've quit it"
-                    : "Try again"}
+                    ? t("settings.browser.dialog.iveQuit", "I've quit it")
+                    : t("settings.browser.dialog.tryAgain", "Try again")}
                 </Button>
               ) : null}
             </DialogFooter>
@@ -215,14 +257,24 @@ export function BrowserImportDialog({
         ) : (
           <>
             <DialogHeader>
-              {title(`Import from ${source.name}`)}
+              {title(
+                t("settings.browser.dialog.importTitle", "Import from {name}", {
+                  name: source.name,
+                }),
+              )}
               <DialogDescription>
-                Which profile's cookies should be copied into the BB browser?
+                {t(
+                  "settings.browser.dialog.importDescription",
+                  "Which profile's cookies should be copied into the BB browser?",
+                )}
               </DialogDescription>
             </DialogHeader>
             <div
               role="radiogroup"
-              aria-label="Source profile"
+              aria-label={t(
+                "settings.browser.dialog.sourceProfileAria",
+                "Source profile",
+              )}
               className="flex flex-col gap-1.5"
             >
               {source.profiles.map((profile) => {
@@ -265,20 +317,29 @@ export function BrowserImportDialog({
               })}
             </div>
             <p className="text-xs text-subtle-foreground">
-              {source.name} must stay closed during the import. macOS may ask
-              for Keychain access to its encryption key; choose Allow.
+              {t(
+                "settings.browser.dialog.keepClosedNote",
+                "{name} must stay closed during the import. macOS may ask for Keychain access to its encryption key; choose Allow.",
+                { name: source.name },
+              )}
             </p>
             <DialogFooter>
               <Button variant="outline" onClick={onClose}>
-                Cancel
+                {t("settings.browser.dialog.cancel", "Cancel")}
               </Button>
               <Button
                 onClick={runImport}
                 disabled={sourceProfileDirectory === null}
               >
                 {selectedProfile?.cookieCount !== undefined
-                  ? `Import ${formatCookieCount(selectedProfile.cookieCount)}`
-                  : "Import"}
+                  ? t(
+                      "settings.browser.dialog.importButtonCount",
+                      "Import {cookies}",
+                      {
+                        cookies: formatCookieCount(selectedProfile.cookieCount),
+                      },
+                    )
+                  : t("settings.browser.dialog.importButton", "Import")}
               </Button>
             </DialogFooter>
           </>

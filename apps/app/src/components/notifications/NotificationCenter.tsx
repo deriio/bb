@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import { Icon, type IconName } from "@bb/shared-ui/icon";
 import { Popover, PopoverAnchor, PopoverContent } from "@bb/shared-ui/popover";
 import {
@@ -39,6 +40,7 @@ function NotificationCopyButton({
 }: {
   bodyRef: { current: HTMLDivElement | null };
 }) {
+  const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -52,7 +54,7 @@ function NotificationCopyButton({
   return (
     <button
       type="button"
-      aria-label="Copy notification"
+      aria-label={t("notif.copy", "Copy notification")}
       className={ROW_ACTION_CLASS}
       onClick={() => {
         const text = bodyRef.current?.textContent ?? "";
@@ -72,6 +74,7 @@ function NotificationCopyButton({
 }
 
 function NotificationRow({ focused, notification, now }: NotificationRowProps) {
+  const { t } = useTranslation();
   const rowRef = useRef<HTMLLIElement | null>(null);
   const bodyRef = useRef<HTMLDivElement | null>(null);
 
@@ -112,7 +115,7 @@ function NotificationRow({ focused, notification, now }: NotificationRowProps) {
         <NotificationCopyButton bodyRef={bodyRef} />
         <button
           type="button"
-          aria-label="Dismiss notification"
+          aria-label={t("notif.dismiss", "Dismiss notification")}
           className={ROW_ACTION_CLASS}
           onClick={() => {
             dismissNotification(notification.id);
@@ -152,6 +155,7 @@ function HeaderAction({ disabled, icon, label, onClick }: HeaderActionProps) {
 }
 
 export function NotificationCenter() {
+  const { t } = useTranslation();
   const { open, focusedId } = useNotificationCenterState();
   const notifications = useNotifications();
   const [renderClock, setRenderClock] = useState(() => ({
@@ -203,25 +207,27 @@ export function NotificationCenter() {
         onOpenAutoFocus={(event) => {
           event.preventDefault();
         }}
-        mobileTitle="Notifications"
-        aria-label="Notifications"
+        mobileTitle={t("notif.title", "Notifications")}
+        aria-label={t("notif.title", "Notifications")}
         data-testid="notification-center"
         className="w-96 max-w-[calc(100vw-2rem)] p-0"
         mobileClassName="p-0"
       >
         <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
-          <div className="text-sm font-medium leading-5">Notifications</div>
+          <div className="text-sm font-medium leading-5">
+            {t("notif.title", "Notifications")}
+          </div>
           <TooltipProvider delayDuration={300} disableHoverableContent>
             <div className="flex items-center gap-0.5">
               <HeaderAction
                 icon="Trash2"
-                label="Clear all"
+                label={t("notif.clearAll", "Clear all")}
                 disabled={notifications.length === 0}
                 onClick={clearNotifications}
               />
               <HeaderAction
                 icon="X"
-                label="Hide notifications"
+                label={t("notif.hide", "Hide notifications")}
                 disabled={false}
                 onClick={closeNotificationCenter}
               />
@@ -230,7 +236,7 @@ export function NotificationCenter() {
         </div>
         {notifications.length === 0 ? (
           <div className="px-3 py-8 text-center text-xs leading-5 text-muted-foreground">
-            No notifications yet.
+            {t("notif.empty", "No notifications yet.")}
           </div>
         ) : (
           <ul className="max-h-[min(60vh,26rem)] divide-y divide-border overflow-y-auto">

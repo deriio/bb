@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import type { PluginNavPanelSlot } from "@/lib/plugin-slots";
 import { getPluginPanelRoutePath } from "@/lib/route-paths";
 import type { PaletteAction } from "./palette-action";
@@ -15,7 +16,7 @@ export function buildPluginPagePaletteActions(
     .map((panel) => ({
       id: `plugin-page:${panel.pluginId}/${panel.id}`,
       bucket: "Plugins" as const,
-      group: "Plugin pages",
+      group: t("appLib.palette.group.pluginPages", "Plugin pages"),
       title: panel.title,
       shortcut: null,
       run: () =>

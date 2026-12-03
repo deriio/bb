@@ -1,4 +1,6 @@
 import { Fragment } from "react";
+import { t } from "@bb/i18n";
+import { useTranslation } from "@bb/i18n/react";
 import type { ThreadSessionOption } from "@bb/domain";
 import type { ThreadTimelineSessionOption } from "@bb/server-contract";
 import { Button } from "@bb/shared-ui/button";
@@ -21,7 +23,6 @@ import {
   OPTION_TRIGGER_CONTENT_CLASS_NAME,
 } from "@bb/shared-ui/option-display";
 
-const SESSION_OPTIONS_MENU_LABEL = "Agent options";
 const SESSION_OPTION_MODE_CATEGORY = "mode";
 
 export type SessionOptionChoice = string | boolean;
@@ -59,8 +60,18 @@ export function buildSessionOptionMenuSections(
     const items: SessionOptionMenuItem[] =
       option.type === "boolean"
         ? [
-            { key: "true", label: "On", description: null, value: true },
-            { key: "false", label: "Off", description: null, value: false },
+            {
+              key: "true",
+              label: t("pickers.sessionOptions.on", "On"),
+              description: null,
+              value: true,
+            },
+            {
+              key: "false",
+              label: t("pickers.sessionOptions.off", "Off"),
+              description: null,
+              value: false,
+            },
           ].map((item) => ({ ...item, selected: item.value === effective }))
         : option.values.map((value) => ({
             key: value.id,
@@ -172,7 +183,7 @@ export function sessionOptionsTriggerLabel(
   }
   const only = sections.length === 1 ? sections[0] : undefined;
   return only === undefined
-    ? "Options"
+    ? t("pickers.sessionOptions.optionsLabel", "Options")
     : `${only.label}: ${only.selectedLabel}`;
 }
 
@@ -189,9 +200,11 @@ export function SessionOptionsMenu({
   onChange,
   disabled,
 }: SessionOptionsMenuProps) {
+  const { t } = useTranslation();
   if (options.length === 0) {
     return null;
   }
+  const menuLabel = t("pickers.sessionOptions.menuLabel", "Agent options");
   const sections = buildSessionOptionMenuSections(options, choices);
   const triggerLabel = sessionOptionsTriggerLabel(sections);
   const trigger = (
@@ -199,7 +212,7 @@ export function SessionOptionsMenu({
       type="button"
       variant="ghost"
       size="sm"
-      aria-label={SESSION_OPTIONS_MENU_LABEL}
+      aria-label={menuLabel}
       disabled={disabled}
       className={cn(
         OPTION_BASE_CLASS_NAME,
@@ -234,7 +247,7 @@ export function SessionOptionsMenu({
       <DropdownMenuContent
         align="end"
         className={OPTION_MENU_CONTENT_CLASS_NAME}
-        mobileTitle={SESSION_OPTIONS_MENU_LABEL}
+        mobileTitle={menuLabel}
       >
         {sections.map((section) => (
           <Fragment key={section.id}>
@@ -242,7 +255,10 @@ export function SessionOptionsMenu({
               {section.label}
               {section.appliesOnNextTurn ? (
                 <span className="ml-1.5 font-normal text-muted-foreground">
-                  from the next turn
+                  {t(
+                    "pickers.sessionOptions.fromNextTurn",
+                    "from the next turn",
+                  )}
                 </span>
               ) : null}
             </DropdownMenuLabel>

@@ -24,12 +24,19 @@ import type {
   TimelineWebFetchWorkRow,
   TimelineWebSearchWorkRow,
 } from "@bb/server-contract";
+import { t, tp } from "@bb/i18n";
 import { assertNever } from "./assert-never.js";
-import { OWNERSHIP_CHANGE_VERBS } from "./family-a-verbs.js";
+import {
+  OWNERSHIP_CHANGE_VERBS,
+  getOwnershipChangeVerb,
+  getOwnershipParentFallback,
+  type OwnershipChangeAction,
+} from "./family-a-verbs.js";
 import {
   formatFileChangePath,
   getFileChangeAction,
-  getFileChangeActionInfinitive,
+  getFileChangeActionFailedTitle,
+  getFileChangeActionInterruptedTitle,
   getFileChangeActionPastTense,
   getFileChangeActionPresentTense,
 } from "./file-change-summary.js";
@@ -297,6 +304,19 @@ function diffStatsDecoration(
   return { kind: "diff-stats", added, removed };
 }
 
+function formatStatusDecorationLabel(
+  status: TimelineStatusDecorationStatus,
+): string {
+  switch (status) {
+    case "denied":
+      return t("threadView.decoration.status.denied", "denied");
+    case "error":
+      return t("threadView.decoration.status.error", "error");
+    case "interrupted":
+      return t("threadView.decoration.status.interrupted", "interrupted");
+  }
+}
+
 export function formatTimelineDecorationText(
   d: TimelineTitleDecoration,
 ): string {
@@ -305,17 +325,29 @@ export function formatTimelineDecorationText(
       if (d.completedAt === null) return "";
       return `(${durationToCompactString(d.completedAt - d.startedAt)})`;
     }
-    case "status":
+    case "status": {
+      const statusLabel = formatStatusDecorationLabel(d.status);
       return d.durationMs !== null
-        ? `(${durationToCompactString(d.durationMs)}, ${d.status})`
-        : `(${d.status})`;
+        ? `(${durationToCompactString(d.durationMs)}, ${statusLabel})`
+        : `(${statusLabel})`;
+    }
     case "summary-status": {
       const parts: string[] = [];
       if (d.errorCount > 0) {
-        parts.push(`${d.errorCount} error${d.errorCount > 1 ? "s" : ""}`);
+        parts.push(
+          tp("threadView.decoration.summaryErrors", d.errorCount, {
+            one: "{count} error",
+            other: "{count} errors",
+          }),
+        );
       }
       if (d.interruptedCount > 0) {
-        parts.push(`${d.interruptedCount} interrupted`);
+        parts.push(
+          tp("threadView.decoration.summaryInterrupted", d.interruptedCount, {
+            one: "{count} interrupted",
+            other: "{count} interrupted",
+          }),
+        );
       }
       return parts.length === 0 ? "" : `(${parts.join(", ")})`;
     }
@@ -338,11 +370,11 @@ function renderTitlePlain(
 ): string {
   const segmentsText = segments
     .map((s) => s.plainText ?? s.text)
-    .filter((t) => t.length > 0)
+    .filter((text) => text.length > 0)
     .join(" ");
   const decorationsText = decorations
     .map(formatTimelineDecorationText)
-    .filter((t) => t.length > 0)
+    .filter((text) => text.length > 0)
     .join(" ");
   if (decorationsText.length === 0) return segmentsText;
   if (segmentsText.length === 0) return decorationsText;
@@ -496,8 +528,15 @@ function mapExecutionTitle(row: TimelineExecutionWorkRow): TimelineTitle {
     case "waiting":
       return makeTitle({
         segments: [
-          segment("Waiting for approval", { shimmer: true }),
-          segment(isCommand ? "to run" : "to use"),
+          segment(
+            t("threadView.execution.waitingForApproval", "Waiting for approval"),
+            { shimmer: true },
+          ),
+          segment(
+            isCommand
+              ? t("threadView.execution.toRun", "to run")
+              : t("threadView.execution.toUse", "to use"),
+          ),
           segment(content, { em: true, truncate: true }),
         ],
         decorations: badges,
@@ -505,7 +544,9 @@ function mapExecutionTitle(row: TimelineExecutionWorkRow): TimelineTitle {
     case "denied":
       return makeTitle({
         segments: [
-          segment("Permission denied:"),
+          segment(
+            t("threadView.execution.permissionDenied", "Permission denied:"),
+          ),
           segment(content, { em: true, truncate: true }),
         ],
         decorations: [
@@ -516,7 +557,12 @@ function mapExecutionTitle(row: TimelineExecutionWorkRow): TimelineTitle {
     case "pending":
       return makeTitle({
         segments: [
-          segment(isCommand ? "Running" : "Running tool:", { shimmer: true }),
+          segment(
+            isCommand
+              ? t("threadView.execution.runningCommand", "Running")
+              : t("threadView.execution.runningTool", "Running tool:"),
+            { shimmer: true },
+          ),
           segment(content, { em: true, truncate: true }),
         ],
         decorations: [
@@ -527,7 +573,11 @@ function mapExecutionTitle(row: TimelineExecutionWorkRow): TimelineTitle {
     case "completed":
       return makeTitle({
         segments: [
-          segment(isCommand ? "Ran" : "Ran tool"),
+          segment(
+            isCommand
+              ? t("threadView.execution.ranCommand", "Ran")
+              : t("threadView.execution.ranTool", "Ran tool"),
+          ),
           segment(content, { em: true, truncate: true }),
         ],
         decorations: [
@@ -538,7 +588,11 @@ function mapExecutionTitle(row: TimelineExecutionWorkRow): TimelineTitle {
     case "error":
       return makeTitle({
         segments: [
-          segment(isCommand ? "Ran" : "Ran tool"),
+          segment(
+            isCommand
+              ? t("threadView.execution.ranCommand", "Ran")
+              : t("threadView.execution.ranTool", "Ran tool"),
+          ),
           segment(content, { em: true, truncate: true }),
         ],
         decorations: [
@@ -552,7 +606,11 @@ function mapExecutionTitle(row: TimelineExecutionWorkRow): TimelineTitle {
     case "interrupted":
       return makeTitle({
         segments: [
-          segment(isCommand ? "Ran" : "Ran tool"),
+          segment(
+            isCommand
+              ? t("threadView.execution.ranCommand", "Ran")
+              : t("threadView.execution.ranTool", "Ran tool"),
+          ),
           segment(content, { em: true, truncate: true }),
         ],
         decorations: [
@@ -610,7 +668,9 @@ function mapSingleExplorationIntentTitle(
       : plainDetail.content;
     return makeTitle({
       segments: [
-        segment("Permission denied:"),
+        segment(
+          t("threadView.execution.permissionDenied", "Permission denied:"),
+        ),
         segment(verbContent, {
           em: true,
           truncate: true,
@@ -629,8 +689,11 @@ function mapSingleExplorationIntentTitle(
       : plainDetail.content;
     return makeTitle({
       segments: [
-        segment("Waiting for approval", { shimmer: true }),
-        segment("to use"),
+        segment(
+          t("threadView.execution.waitingForApproval", "Waiting for approval"),
+          { shimmer: true },
+        ),
+        segment(t("threadView.execution.toUse", "to use")),
         segment(verbContent, {
           em: true,
           truncate: true,
@@ -694,8 +757,11 @@ function mapFileChangeTitle(row: TimelineFileChangeWorkRow): TimelineTitle {
     case "waiting":
       return makeTitle({
         segments: [
-          segment("Waiting for approval", { shimmer: true }),
-          segment("to edit"),
+          segment(
+            t("threadView.execution.waitingForApproval", "Waiting for approval"),
+            { shimmer: true },
+          ),
+          segment(t("threadView.fileChange.toEdit", "to edit")),
           pathSegment,
         ],
         decorations: filterNull([diffStatsDecoration(row.change)]),
@@ -703,7 +769,12 @@ function mapFileChangeTitle(row: TimelineFileChangeWorkRow): TimelineTitle {
       });
     case "denied":
       return makeTitle({
-        segments: [segment("Permission denied:"), pathSegment],
+        segments: [
+          segment(
+            t("threadView.execution.permissionDenied", "Permission denied:"),
+          ),
+          pathSegment,
+        ],
         decorations: filterNull([diffStatsDecoration(row.change)]),
         action: titleAction,
       });
@@ -725,7 +796,7 @@ function mapFileChangeTitle(row: TimelineFileChangeWorkRow): TimelineTitle {
     case "error":
       return makeTitle({
         segments: [
-          segment(`Failed to ${getFileChangeActionInfinitive(action)}`),
+          segment(getFileChangeActionFailedTitle(action)),
           pathSegment,
         ],
         decorations: [statusDecoration("error", null)],
@@ -734,9 +805,7 @@ function mapFileChangeTitle(row: TimelineFileChangeWorkRow): TimelineTitle {
     case "interrupted":
       return makeTitle({
         segments: [
-          segment(
-            `Interrupted while ${getFileChangeActionPresentTense(action).toLowerCase()}`,
-          ),
+          segment(getFileChangeActionInterruptedTitle(action)),
           pathSegment,
         ],
         action: titleAction,
@@ -757,7 +826,9 @@ function mapWebSearchTitle(row: TimelineWebSearchWorkRow): TimelineTitle {
       em: false,
     });
   }
-  const query = row.queries.join(", ") || "web search";
+  const query =
+    row.queries.join(", ") ||
+    t("threadView.webSearch.fallbackQuery", "web search");
   const querySegment = segment(query, {
     em: false,
     truncate: true,
@@ -766,20 +837,28 @@ function mapWebSearchTitle(row: TimelineWebSearchWorkRow): TimelineTitle {
     case "pending":
       return makeTitle({
         segments: [
-          segment("Running web search:", { shimmer: true }),
+          segment(t("threadView.webSearch.pending", "Running web search:"), {
+            shimmer: true,
+          }),
           querySegment,
         ],
       });
     case "completed":
       return makeTitle({
-        segments: [segment("Ran web search:"), querySegment],
+        segments: [
+          segment(t("threadView.webSearch.completed", "Ran web search:")),
+          querySegment,
+        ],
         decorations: filterNull([
           durationDecoration(row.startedAt, row.completedAt),
         ]),
       });
     case "error":
       return makeTitle({
-        segments: [segment("Ran web search:"), querySegment],
+        segments: [
+          segment(t("threadView.webSearch.completed", "Ran web search:")),
+          querySegment,
+        ],
         decorations: [
           statusDecoration(
             "error",
@@ -789,7 +868,12 @@ function mapWebSearchTitle(row: TimelineWebSearchWorkRow): TimelineTitle {
       });
     case "interrupted":
       return makeTitle({
-        segments: [segment("Interrupted web search:"), querySegment],
+        segments: [
+          segment(
+            t("threadView.webSearch.interrupted", "Interrupted web search:"),
+          ),
+          querySegment,
+        ],
         decorations: [
           statusDecoration(
             "interrupted",
@@ -817,18 +901,29 @@ function mapWebFetchTitle(row: TimelineWebFetchWorkRow): TimelineTitle {
   switch (row.status) {
     case "pending":
       return makeTitle({
-        segments: [segment("Fetching:", { shimmer: true }), urlSegment],
+        segments: [
+          segment(t("threadView.webFetch.pending", "Fetching:"), {
+            shimmer: true,
+          }),
+          urlSegment,
+        ],
       });
     case "completed":
       return makeTitle({
-        segments: [segment("Fetched:"), urlSegment],
+        segments: [
+          segment(t("threadView.webFetch.completed", "Fetched:")),
+          urlSegment,
+        ],
         decorations: filterNull([
           durationDecoration(row.startedAt, row.completedAt),
         ]),
       });
     case "error":
       return makeTitle({
-        segments: [segment("Fetched:"), urlSegment],
+        segments: [
+          segment(t("threadView.webFetch.completed", "Fetched:")),
+          urlSegment,
+        ],
         decorations: [
           statusDecoration(
             "error",
@@ -838,7 +933,10 @@ function mapWebFetchTitle(row: TimelineWebFetchWorkRow): TimelineTitle {
       });
     case "interrupted":
       return makeTitle({
-        segments: [segment("Interrupted fetch:"), urlSegment],
+        segments: [
+          segment(t("threadView.webFetch.interrupted", "Interrupted fetch:")),
+          urlSegment,
+        ],
         decorations: [
           statusDecoration(
             "interrupted",
@@ -851,14 +949,19 @@ function mapWebFetchTitle(row: TimelineWebFetchWorkRow): TimelineTitle {
   }
 }
 
-const IMAGE_VIEW_PRESENTATION: TimelineRowPresentation = {
-  label: { pending: "Viewing image", completed: "Viewed image" },
-  icon: { glyph: "Eye" },
-};
+function getImageViewPresentation(): TimelineRowPresentation {
+  return {
+    label: {
+      pending: t("threadView.imageView.pending", "Viewing image"),
+      completed: t("threadView.imageView.completed", "Viewed image"),
+    },
+    icon: { glyph: "Eye" },
+  };
+}
 
 function mapImageViewTitle(row: TimelineImageViewWorkRow): TimelineTitle {
   return presentedTitle({
-    presentation: row.presentation ?? IMAGE_VIEW_PRESENTATION,
+    presentation: row.presentation ?? getImageViewPresentation(),
     status: row.status,
     startedAt: row.startedAt,
     completedAt: row.completedAt,
@@ -881,13 +984,16 @@ function mapImageGenerationTitle(
   const label = (() => {
     switch (row.status) {
       case "pending":
-        return "Generating image";
+        return t("threadView.imageGeneration.pending", "Generating image");
       case "completed":
-        return "Generated image";
+        return t("threadView.imageGeneration.completed", "Generated image");
       case "error":
-        return "Image generation failed";
+        return t("threadView.imageGeneration.error", "Image generation failed");
       case "interrupted":
-        return "Interrupted image generation";
+        return t(
+          "threadView.imageGeneration.interrupted",
+          "Interrupted image generation",
+        );
       default:
         return assertNever(row.status);
     }
@@ -909,13 +1015,25 @@ function delegationVerbForStatus(status: TimelineRowStatus): {
 } {
   switch (status) {
     case "pending":
-      return { text: "Running subagent:", shimmer: true };
+      return {
+        text: t("threadView.delegation.pending", "Running subagent:"),
+        shimmer: true,
+      };
     case "completed":
-      return { text: "Ran subagent:", shimmer: false };
+      return {
+        text: t("threadView.delegation.completed", "Ran subagent:"),
+        shimmer: false,
+      };
     case "error":
-      return { text: "Failed subagent:", shimmer: false };
+      return {
+        text: t("threadView.delegation.error", "Failed subagent:"),
+        shimmer: false,
+      };
     case "interrupted":
-      return { text: "Interrupted subagent:", shimmer: false };
+      return {
+        text: t("threadView.delegation.interrupted", "Interrupted subagent:"),
+        shimmer: false,
+      };
     default:
       return assertNever(status);
   }
@@ -956,13 +1074,25 @@ function workflowVerbForStatus(status: TimelineRowStatus): {
 } {
   switch (status) {
     case "pending":
-      return { text: "Running workflow:", shimmer: true };
+      return {
+        text: t("threadView.workflow.pending", "Running workflow:"),
+        shimmer: true,
+      };
     case "completed":
-      return { text: "Ran workflow:", shimmer: false };
+      return {
+        text: t("threadView.workflow.completed", "Ran workflow:"),
+        shimmer: false,
+      };
     case "error":
-      return { text: "Failed workflow:", shimmer: false };
+      return {
+        text: t("threadView.workflow.error", "Failed workflow:"),
+        shimmer: false,
+      };
     case "interrupted":
-      return { text: "Interrupted workflow:", shimmer: false };
+      return {
+        text: t("threadView.workflow.interrupted", "Interrupted workflow:"),
+        shimmer: false,
+      };
     default:
       return assertNever(status);
   }
@@ -978,7 +1108,15 @@ function formatWorkflowAgentProgress(
   const done = agents.filter((agent) =>
     isSettledWorkflowAgentState(agent.state),
   ).length;
-  return `(${done}/${agents.length} agents)`;
+  return tp(
+    "threadView.workflow.agentProgress",
+    agents.length,
+    {
+      one: "({done}/{count} agent)",
+      other: "({done}/{count} agents)",
+    },
+    { done },
+  );
 }
 
 function backgroundCommandVerbForStatus(status: TimelineRowStatus): {
@@ -987,13 +1125,37 @@ function backgroundCommandVerbForStatus(status: TimelineRowStatus): {
 } {
   switch (status) {
     case "pending":
-      return { text: "Running background command:", shimmer: true };
+      return {
+        text: t(
+          "threadView.backgroundCommand.pending",
+          "Running background command:",
+        ),
+        shimmer: true,
+      };
     case "completed":
-      return { text: "Ran background command:", shimmer: false };
+      return {
+        text: t(
+          "threadView.backgroundCommand.completed",
+          "Ran background command:",
+        ),
+        shimmer: false,
+      };
     case "error":
-      return { text: "Background command failed:", shimmer: false };
+      return {
+        text: t(
+          "threadView.backgroundCommand.error",
+          "Background command failed:",
+        ),
+        shimmer: false,
+      };
     case "interrupted":
-      return { text: "Background command interrupted:", shimmer: false };
+      return {
+        text: t(
+          "threadView.backgroundCommand.interrupted",
+          "Background command interrupted:",
+        ),
+        shimmer: false,
+      };
     default:
       return assertNever(status);
   }
@@ -1005,13 +1167,37 @@ function backgroundAgentVerbForStatus(status: TimelineRowStatus): {
 } {
   switch (status) {
     case "pending":
-      return { text: "Running background agent:", shimmer: true };
+      return {
+        text: t(
+          "threadView.backgroundAgent.pending",
+          "Running background agent:",
+        ),
+        shimmer: true,
+      };
     case "completed":
-      return { text: "Ran background agent:", shimmer: false };
+      return {
+        text: t(
+          "threadView.backgroundAgent.completed",
+          "Ran background agent:",
+        ),
+        shimmer: false,
+      };
     case "error":
-      return { text: "Background agent failed:", shimmer: false };
+      return {
+        text: t(
+          "threadView.backgroundAgent.error",
+          "Background agent failed:",
+        ),
+        shimmer: false,
+      };
     case "interrupted":
-      return { text: "Background agent interrupted:", shimmer: false };
+      return {
+        text: t(
+          "threadView.backgroundAgent.interrupted",
+          "Background agent interrupted:",
+        ),
+        shimmer: false,
+      };
     default:
       return assertNever(status);
   }
@@ -1079,15 +1265,29 @@ function mapFileEditApprovalTitle(
     case "waiting":
       return makeTitle({
         segments: [
-          segment("Waiting for approval to edit", { shimmer: true }),
-          segment("files", { em: true, truncate: true }),
+          segment(
+            t(
+              "threadView.fileEditApproval.waiting",
+              "Waiting for approval to edit",
+            ),
+            { shimmer: true },
+          ),
+          segment(t("threadView.fileEditApproval.files", "files"), {
+            em: true,
+            truncate: true,
+          }),
         ],
       });
     case "denied":
       return makeTitle({
         segments: [
-          segment("Permission denied:"),
-          segment("file changes", { em: true, truncate: true }),
+          segment(
+            t("threadView.execution.permissionDenied", "Permission denied:"),
+          ),
+          segment(t("threadView.fileEditApproval.fileChanges", "file changes"), {
+            em: true,
+            truncate: true,
+          }),
         ],
       });
     default:
@@ -1110,11 +1310,22 @@ function mapPermissionGrantApprovalTitle(
       const segments =
         toolName !== null
           ? [
-              segment("Waiting for permission", { shimmer: true }),
-              segment("to use"),
+              segment(
+                t("threadView.permission.waiting", "Waiting for permission"),
+                { shimmer: true },
+              ),
+              segment(t("threadView.execution.toUse", "to use")),
               segment(toolName, { em: true, truncate: true }),
             ]
-          : [segment("Waiting for permissions", { shimmer: true })];
+          : [
+              segment(
+                t(
+                  "threadView.permission.waitingMultiple",
+                  "Waiting for permissions",
+                ),
+                { shimmer: true },
+              ),
+            ];
       return makeTitle({
         segments,
       });
@@ -1123,36 +1334,58 @@ function mapPermissionGrantApprovalTitle(
       const segments =
         toolName !== null
           ? [
-              segment("Delivering permission", { shimmer: true }),
-              segment("to use"),
+              segment(
+                t(
+                  "threadView.permission.delivering",
+                  "Delivering permission",
+                ),
+                { shimmer: true },
+              ),
+              segment(t("threadView.execution.toUse", "to use")),
               segment(toolName, { em: true, truncate: true }),
             ]
-          : [segment("Delivering permissions", { shimmer: true })];
+          : [
+              segment(
+                t(
+                  "threadView.permission.deliveringMultiple",
+                  "Delivering permissions",
+                ),
+                { shimmer: true },
+              ),
+            ];
       return makeTitle({
         segments,
       });
     }
     case "granted": {
-      const scopeText =
-        row.grantScope === "turn"
-          ? "for this turn"
-          : row.grantScope === "session"
-            ? "for this session"
-            : null;
       const prefix =
-        scopeText !== null
-          ? `Permission granted ${scopeText}:`
-          : "Permission granted:";
+        row.grantScope === "turn"
+          ? t(
+              "threadView.permission.grantedTurnColon",
+              "Permission granted for this turn:",
+            )
+          : row.grantScope === "session"
+            ? t(
+                "threadView.permission.grantedSessionColon",
+                "Permission granted for this session:",
+              )
+            : t("threadView.permission.grantedColon", "Permission granted:");
+      const standalone =
+        row.grantScope === "turn"
+          ? t(
+              "threadView.permission.grantedTurn",
+              "Permission granted for this turn",
+            )
+          : row.grantScope === "session"
+            ? t(
+                "threadView.permission.grantedSession",
+                "Permission granted for this session",
+              )
+            : t("threadView.permission.granted", "Permission granted");
       const segments =
         toolName !== null
           ? [segment(prefix), segment(toolName, { em: true, truncate: true })]
-          : [
-              segment(
-                scopeText !== null
-                  ? `Permission granted ${scopeText}`
-                  : "Permission granted",
-              ),
-            ];
+          : [segment(standalone)];
       return makeTitle({
         segments,
       });
@@ -1162,17 +1395,32 @@ function mapPermissionGrantApprovalTitle(
         segments:
           toolName !== null
             ? [
-                segment("Permission denied:"),
+                segment(
+                  t(
+                    "threadView.execution.permissionDenied",
+                    "Permission denied:",
+                  ),
+                ),
                 segment(toolName, { em: true, truncate: true }),
               ]
-            : [segment("Permission denied")],
+            : [segment(t("threadView.permission.denied", "Permission denied"))],
       });
     case "interrupted":
       return makeTitle({
         segments: filterNull([
           toolName !== null
-            ? segment("Permission grant interrupted:")
-            : segment("Permission grant interrupted"),
+            ? segment(
+                t(
+                  "threadView.permission.interruptedColon",
+                  "Permission grant interrupted:",
+                ),
+              )
+            : segment(
+                t(
+                  "threadView.permission.interrupted",
+                  "Permission grant interrupted",
+                ),
+              ),
           toolName !== null
             ? segment(toolName, { em: true, truncate: true })
             : null,
@@ -1226,24 +1474,49 @@ function mapQuestionTitle(row: TimelineQuestionViewWorkRow): TimelineTitle {
   const question = singleQuestion(row);
   const subject = question
     ? segment(question.prompt, { em: true, truncate: true })
-    : segment(`${row.questions.length} questions`, { em: true });
+    : segment(
+        tp("threadView.question.count", row.questions.length, {
+          one: "{count} question",
+          other: "{count} questions",
+        }),
+        { em: true },
+      );
 
   switch (row.lifecycle) {
     case "pending":
       return makeTitle({
         segments: [
-          segment(question ? "Waiting for answer" : "Waiting for answers to", {
-            shimmer: true,
-          }),
+          segment(
+            question
+              ? t("threadView.question.waitingSingle", "Waiting for answer")
+              : t(
+                  "threadView.question.waitingMultiple",
+                  "Waiting for answers to",
+                ),
+            {
+              shimmer: true,
+            },
+          ),
           subject,
         ],
       });
     case "resolving":
       return makeTitle({
         segments: [
-          segment(question ? "Delivering answer" : "Delivering answers to", {
-            shimmer: true,
-          }),
+          segment(
+            question
+              ? t(
+                  "threadView.question.deliveringSingle",
+                  "Delivering answer",
+                )
+              : t(
+                  "threadView.question.deliveringMultiple",
+                  "Delivering answers to",
+                ),
+            {
+              shimmer: true,
+            },
+          ),
           subject,
         ],
       });
@@ -1253,7 +1526,7 @@ function mapQuestionTitle(row: TimelineQuestionViewWorkRow): TimelineTitle {
         : null;
       return makeTitle({
         segments: filterNull([
-          segment("Answered"),
+          segment(t("threadView.question.answered", "Answered")),
           subject,
           answerSummary
             ? segment(`— ${answerSummary}`, { truncate: true })
@@ -1263,7 +1536,10 @@ function mapQuestionTitle(row: TimelineQuestionViewWorkRow): TimelineTitle {
     }
     case "interrupted":
       return makeTitle({
-        segments: [segment("Asked"), subject],
+        segments: [
+          segment(t("threadView.question.asked", "Asked")),
+          subject,
+        ],
         decorations: [statusDecoration("interrupted", null)],
       });
     default:
@@ -1311,9 +1587,14 @@ function mapFileReadTitle(row: TimelineFileReadWorkRow): TimelineTitle {
     mapSingleExplorationIntentTitle(row) ??
     makeTitle({
       segments: [
-        segment(row.status === "pending" ? "Reading" : "Read", {
-          shimmer: row.status === "pending",
-        }),
+        segment(
+          row.status === "pending"
+            ? t("threadView.intent.reading", "Reading")
+            : t("threadView.intent.read", "Read"),
+          {
+            shimmer: row.status === "pending",
+          },
+        ),
         segment(row.path, { em: true, truncate: true }),
       ],
     })
@@ -1321,18 +1602,29 @@ function mapFileReadTitle(row: TimelineFileReadWorkRow): TimelineTitle {
 }
 
 function searchContent(row: TimelineSearchWorkRow): string {
-  const root = row.path ? ` in ${row.path}` : "";
   switch (row.mode) {
     case "content":
-      return `for ${row.query}${root}`;
-    case "path":
-      return `matching ${row.query}${root}`;
-    case "list":
       return row.path
-        ? `in ${row.path}`
-        : row.query.length > 0
-          ? `in ${row.query}`
-          : "";
+        ? t("threadView.search.forIn", "for {query} in {path}", {
+            query: row.query,
+            path: row.path,
+          })
+        : t("threadView.search.for", "for {query}", { query: row.query });
+    case "path":
+      return row.path
+        ? t("threadView.search.matchingIn", "matching {query} in {path}", {
+            query: row.query,
+            path: row.path,
+          })
+        : t("threadView.search.matching", "matching {query}", {
+            query: row.query,
+          });
+    case "list": {
+      const targetPath = row.path ?? (row.query.length > 0 ? row.query : null);
+      return targetPath
+        ? t("threadView.search.inPath", "in {path}", { path: targetPath })
+        : "";
+    }
     default:
       return assertNever(row.mode);
   }
@@ -1353,9 +1645,14 @@ function mapSearchTitle(row: TimelineSearchWorkRow): TimelineTitle {
     mapSingleExplorationIntentTitle(row) ??
     makeTitle({
       segments: [
-        segment(row.status === "pending" ? "Searching" : "Searched", {
-          shimmer: row.status === "pending",
-        }),
+        segment(
+          row.status === "pending"
+            ? t("threadView.intent.searching", "Searching")
+            : t("threadView.intent.searched", "Searched"),
+          {
+            shimmer: row.status === "pending",
+          },
+        ),
         segment(searchContent(row), { truncate: true }),
       ],
     })
@@ -1384,12 +1681,29 @@ function mapPlanStepsTitle(row: TimelinePlanStepsWorkRow): TimelineTitle {
   ).length;
   return makeTitle({
     segments: [
-      segment(row.status === "pending" ? "Updating plan" : "Updated plan", {
-        shimmer: row.status === "pending",
-      }),
-      segment(content ?? `${completedSteps}/${row.steps.length} steps done`, {
-        truncate: true,
-      }),
+      segment(
+        row.status === "pending"
+          ? t("threadView.plan.updating", "Updating plan")
+          : t("threadView.plan.updated", "Updated plan"),
+        {
+          shimmer: row.status === "pending",
+        },
+      ),
+      segment(
+        content ??
+          tp(
+            "threadView.plan.stepsDone",
+            row.steps.length,
+            {
+              one: "{completed}/{count} step done",
+              other: "{completed}/{count} steps done",
+            },
+            { completed: completedSteps },
+          ),
+        {
+          truncate: true,
+        },
+      ),
     ],
     decorations: filterNull([
       durationDecoration(row.startedAt, row.completedAt),
@@ -1506,16 +1820,26 @@ function mapTurnTitle(row: TimelineViewTurnRow): TimelineTitle {
     !isPending && row.completedAt !== null && durationDeco !== null;
   if (hasCapturedDuration) {
     return makeTitle({
-      segments: [segment("Worked for", { shimmer: false, accent: "subtle" })],
+      segments: [
+        segment(t("threadView.turn.workedFor", "Worked for"), {
+          shimmer: false,
+          accent: "subtle",
+        }),
+      ],
       decorations: [durationDeco],
     });
   }
   return makeTitle({
     segments: [
-      segment(isPending ? "Working" : "Worked", {
-        shimmer: isPending,
-        accent: isPending ? undefined : "subtle",
-      }),
+      segment(
+        isPending
+          ? t("threadView.summary.working", "Working")
+          : t("threadView.summary.worked", "Worked"),
+        {
+          shimmer: isPending,
+          accent: isPending ? undefined : "subtle",
+        },
+      ),
     ],
     decorations: isPending && durationDeco !== null ? [durationDeco] : [],
   });
@@ -1537,11 +1861,12 @@ function parentChangeThreadSegment(
 }
 
 function parentChangeParentSegment(
+  action: OwnershipChangeAction,
   threadId: string | null,
   title: string | null,
 ): TimelineTitleSegment {
   if (threadId === null) {
-    return segment("parent");
+    return segment(getOwnershipParentFallback(action));
   }
   return segment(title ?? threadId, {
     em: true,
@@ -1551,18 +1876,32 @@ function parentChangeParentSegment(
 }
 
 function parentChangeThreadName(row: TimelineParentChangeSystemRow): string {
-  const verb = OWNERSHIP_CHANGE_VERBS[row.parentChange.action];
+  const action = row.parentChange.action;
   const parentTitle =
-    row.parentChange.action === "release"
+    action === "release"
       ? row.parentChange.previousParentThreadTitle
       : row.parentChange.nextParentThreadTitle;
-  const parent =
+  const trimmedParent =
     parentTitle !== null && parentTitle.trim().length > 0
       ? parentTitle.trim()
-      : "parent";
-  const suffix = ` ${verb} ${parent}`;
-  if (row.title.endsWith(suffix) && row.title.length > suffix.length) {
-    return row.title.slice(0, row.title.length - suffix.length);
+      : null;
+  const localizedSuffix = ` ${getOwnershipChangeVerb(action)} ${
+    trimmedParent ?? getOwnershipParentFallback(action)
+  }`;
+  if (
+    row.title.endsWith(localizedSuffix) &&
+    row.title.length > localizedSuffix.length
+  ) {
+    return row.title.slice(0, row.title.length - localizedSuffix.length);
+  }
+  const englishSuffix = ` ${OWNERSHIP_CHANGE_VERBS[action]} ${
+    trimmedParent ?? "parent"
+  }`;
+  if (
+    row.title.endsWith(englishSuffix) &&
+    row.title.length > englishSuffix.length
+  ) {
+    return row.title.slice(0, row.title.length - englishSuffix.length);
   }
   return row.threadId;
 }
@@ -1572,7 +1911,7 @@ function mapParentChangeSystemTitle(
 ): TimelineTitle {
   const assignment = row.parentChange;
   const shimmer = row.status === "pending";
-  const verb = OWNERSHIP_CHANGE_VERBS[assignment.action];
+  const verb = getOwnershipChangeVerb(assignment.action);
   const threadSegment = parentChangeThreadSegment(
     row,
     parentChangeThreadName(row),
@@ -1581,10 +1920,12 @@ function mapParentChangeSystemTitle(
   const parentSegment =
     assignment.action === "release"
       ? parentChangeParentSegment(
+          assignment.action,
           assignment.previousParentThreadId,
           assignment.previousParentThreadTitle,
         )
       : parentChangeParentSegment(
+          assignment.action,
           assignment.nextParentThreadId,
           assignment.nextParentThreadTitle,
         );
@@ -1626,8 +1967,8 @@ function mapSystemTitle(row: TimelineSystemViewRow): TimelineTitle {
     row.systemKind === "operation" && row.operationKind === "compaction";
   const titleText = isReasoning
     ? row.status === "pending"
-      ? "Thinking…"
-      : "Thought"
+      ? t("threadView.reasoning.thinking", "Thinking…")
+      : t("threadView.reasoning.thought", "Thought")
     : isCompaction && row.status === "pending"
       ? `${row.title}…`
       : row.title;
@@ -1648,7 +1989,12 @@ function mapSystemTitle(row: TimelineSystemViewRow): TimelineTitle {
 function mapConversationTitle(row: TimelineConversationViewRow): TimelineTitle {
   return makeTitle({
     segments: [
-      segment(row.role === "user" ? "User" : "Assistant", { em: false }),
+      segment(
+        row.role === "user"
+          ? t("threadView.role.user", "User")
+          : t("threadView.role.assistant", "Assistant"),
+        { em: false },
+      ),
     ],
   });
 }

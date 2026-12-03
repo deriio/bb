@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import { createCoreComposerActions } from "@/lib/plugin-composer-handle";
 import {
   readPendingAttachmentUploads,
@@ -388,22 +389,50 @@ export function resolveNewThreadBlocker({
   const pending = (message: string) => ({ message, reason: null });
   if (isSubmitting) return pending("Starting thread...");
   if (isCopyingAttachments) {
-    return pending("Moving attachments to the selected project...");
+    return pending(
+      t(
+        "promptbox.newThread.movingAttachments",
+        "Moving attachments to the selected project...",
+      ),
+    );
   }
-  if (isUploading) return pending("Uploading attachments...");
+  if (isUploading) {
+    return pending(
+      t(
+        "promptbox.newThread.uploadingAttachments",
+        "Uploading attachments...",
+      ),
+    );
+  }
   if (projectDefaultsUnavailable) {
     return projectDefaultsStatus === "error"
       ? {
-          message: "Could not load the project's execution defaults.",
+          message: t(
+            "promptbox.newThread.defaultsLoadFailed",
+            "Could not load the project's execution defaults.",
+          ),
           reason: "project_setup",
         }
-      : pending("Loading the project's execution defaults...");
+      : pending(
+          t(
+            "promptbox.newThread.defaultsLoading",
+            "Loading the project's execution defaults...",
+          ),
+        );
   }
   if (!selectedProviderId) {
-    return { message: "Select a provider.", reason: "provider_selection" };
+    return {
+      message: t("promptbox.newThread.selectProvider", "Select a provider."),
+      reason: "provider_selection",
+    };
   }
   if (isLoadingModels) {
-    return pending("Loading models from the selected machine...");
+    return pending(
+      t(
+        "promptbox.newThread.loadingModelsFromMachine",
+        "Loading models from the selected machine...",
+      ),
+    );
   }
 
   const fatalModelLoadError =
@@ -425,14 +454,26 @@ export function resolveNewThreadBlocker({
     };
   }
   if (!selectedThreadModel) {
-    return { message: "Select a model.", reason: "model_selection" };
+    return {
+      message: t("promptbox.newThread.selectModel", "Select a model."),
+      reason: "model_selection",
+    };
   }
   const setupMessage =
     environmentSetupRequiredReason ||
     environmentProviderInputsBlocker ||
-    (submissionEnvironmentUnavailable ? "Select an environment." : null);
+    (submissionEnvironmentUnavailable
+      ? t("promptbox.newThread.selectEnvironment", "Select an environment.")
+      : null);
   if (setupMessage) return { message: setupMessage, reason: "project_setup" };
-  if (promptInputEmpty) return pending("Enter a prompt or attach a file.");
+  if (promptInputEmpty) {
+    return pending(
+      t(
+        "promptbox.newThread.enterPromptOrAttach",
+        "Enter a prompt or attach a file.",
+      ),
+    );
+  }
   return null;
 }
 
@@ -658,7 +699,10 @@ async function uploadNewThreadAttachments({
           setAttachmentError(
             getMutationErrorMessage({
               error,
-              fallbackMessage: "Attachment upload failed",
+              fallbackMessage: t(
+                "promptbox.newThread.attachmentUploadFailed",
+                "Attachment upload failed",
+              ),
             }),
           );
         }
@@ -707,8 +751,10 @@ async function moveDraftToProject({
         setAttachmentError(
           getMutationErrorMessage({
             error,
-            fallbackMessage:
+            fallbackMessage: t(
+              "promptbox.newThread.attachmentMoveFailed",
               "Attachments could not be moved to the selected project",
+            ),
           }),
         );
         return "refused";
@@ -2227,13 +2273,20 @@ export function NewThreadComposer({
                         )
                       }
                     >
-                      Set up machine access
+                      {t(
+                        "promptbox.newThread.setupMachineAccess",
+                        "Set up machine access",
+                      )}
                     </Button>
                   }
                 />
               ) : setupRequiredProvider === null ? null : (
                 <ProviderRequirementBanner
-                  title={`${setupRequiredProvider.displayName} needs configuration`}
+                  title={t(
+                    "promptbox.newThread.providerNeedsConfig",
+                    "{name} needs configuration",
+                    { name: setupRequiredProvider.displayName },
+                  )}
                   description={environmentSetupRequiredReason}
                   action={
                     <Button
@@ -2248,7 +2301,11 @@ export function NewThreadComposer({
                         )
                       }
                     >
-                      Configure {setupRequiredProvider.displayName}
+                      {t(
+                        "promptbox.newThread.configureProvider",
+                        "Configure {name}",
+                        { name: setupRequiredProvider.displayName },
+                      )}
                     </Button>
                   }
                 />

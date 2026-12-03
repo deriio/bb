@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { ExpandableText } from "../expandable-text";
 import type { ReactNode, Ref } from "react";
 import { Button, type ButtonProps } from "../button";
@@ -296,9 +297,10 @@ export function ResourceShelfSeeAllAction({
   className,
   ...props
 }: Omit<ButtonProps, "children" | "size" | "variant">) {
+  const { t } = useTranslation();
   return (
     <ResourceShelfAction className={className} {...props}>
-      See all
+      {t("sharedUi.resource.seeAll", "See all")}
     </ResourceShelfAction>
   );
 }
@@ -448,17 +450,23 @@ export function ResourceTemplateBrowseCard({
   description: ReactNode;
   onUse: () => void;
 }) {
+  const { t } = useTranslation();
+  const useTemplateLabel = t(
+    "sharedUi.resource.useTemplateWithTitle",
+    "Use template: {title}",
+    { title },
+  );
   return (
     <ResourceBrowseCard
       title={title}
       description={description}
       descriptionLines={3}
-      openLabel={`Use template: ${title}`}
+      openLabel={useTemplateLabel}
       pointerOnlyOpen
       headerAction={
         <ResourceActionButton
-          label={`Use template: ${title}`}
-          tooltipLabel="Use template"
+          label={useTemplateLabel}
+          tooltipLabel={t("sharedUi.resource.useTemplate", "Use template")}
           icon="MessageCirclePlus"
           className="size-7 hover:bg-state-hover focus-visible:bg-state-hover"
           onClick={onUse}

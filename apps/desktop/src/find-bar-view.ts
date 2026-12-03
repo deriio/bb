@@ -1,4 +1,6 @@
 import { BB_DESKTOP_MAX_FIND_TEXT_LENGTH } from "@bb/desktop-contract";
+import { getLocale, t } from "@bb/i18n";
+import { escapeHtmlText } from "@bb/text-utils";
 
 export const FIND_BAR_VIEW_WIDTH = 344;
 export const FIND_BAR_VIEW_HEIGHT = 48;
@@ -12,15 +14,27 @@ const CLOSE_ICON =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 
 function renderFindBarView(): string {
+  const placeholder = escapeHtmlText(
+    t("desktop.findBar.placeholder", "Find in window"),
+  );
+  const previousMatch = escapeHtmlText(
+    t("desktop.findBar.previousMatch", "Previous match"),
+  );
+  const nextMatch = escapeHtmlText(
+    t("desktop.findBar.nextMatch", "Next match"),
+  );
+  const closeLabel = escapeHtmlText(
+    t("desktop.findBar.close", "Close find bar"),
+  );
   return `<!doctype html>
-<html lang="en">
+<html lang="${getLocale()}">
 <head>
   <meta charset="utf-8" />
   <meta
     http-equiv="Content-Security-Policy"
     content="default-src 'none'; style-src 'unsafe-inline'; img-src data:"
   />
-  <title>Find in window</title>
+  <title>${placeholder}</title>
   <style>
     :root {
       color-scheme: light dark;
@@ -123,26 +137,26 @@ function renderFindBarView(): string {
   </style>
 </head>
 <body>
-  <div class="bar" role="search" aria-label="Find in window">
+  <div class="bar" role="search" aria-label="${placeholder}">
     <div class="field">
       <input
         id="bb-find-input"
         type="text"
-        placeholder="Find in window"
-        aria-label="Find in window"
+        placeholder="${placeholder}"
+        aria-label="${placeholder}"
         autocomplete="off"
         spellcheck="false"
         maxlength="${BB_DESKTOP_MAX_FIND_TEXT_LENGTH}"
       />
       <span id="bb-find-count" class="count" role="status" aria-live="polite"></span>
     </div>
-    <button type="button" data-step="previous" aria-label="Previous match" disabled>
+    <button type="button" data-step="previous" aria-label="${previousMatch}" disabled>
       ${CHEVRON_UP_ICON}
     </button>
-    <button type="button" data-step="next" aria-label="Next match" disabled>
+    <button type="button" data-step="next" aria-label="${nextMatch}" disabled>
       ${CHEVRON_DOWN_ICON}
     </button>
-    <button type="button" data-action="close" aria-label="Close find bar">
+    <button type="button" data-action="close" aria-label="${closeLabel}">
       ${CLOSE_ICON}
     </button>
   </div>

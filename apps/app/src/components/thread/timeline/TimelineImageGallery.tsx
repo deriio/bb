@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import {
   useCallback,
   useEffect,
@@ -183,8 +184,11 @@ export function TimelineImageGallery({ children }: { children: ReactNode }) {
       </div>
       <ImageLightbox
         imageSrc={selected?.src ?? null}
-        imageAlt={selected?.alt ?? "Image"}
-        title="Timeline image preview"
+        imageAlt={selected?.alt ?? t("thread.timeline.image", "Image")}
+        title={t(
+          "thread.timeline.imagePreviewTitle",
+          "Timeline image preview",
+        )}
         hasMultipleImages={gallery !== null && gallery.images.length > 1}
         previousDisabled={gallery?.index === 0}
         nextDisabled={

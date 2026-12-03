@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { HEADER_SEAM_CLASS } from "@/components/layout/AppPageHeader";
 import {
   useIsSidebarFramed,
@@ -35,6 +36,7 @@ export function RouteLoadingSkeleton({
   isBoundedPane,
   variant = "default",
 }: RouteLoadingSkeletonProps) {
+  const { t } = useTranslation();
   const isRootCompose = variant === "root-compose";
   const isCompactViewport = useIsCompactViewport();
   const isSidebarFramed = useIsSidebarFramed();
@@ -55,7 +57,7 @@ export function RouteLoadingSkeleton({
       )}
       role="status"
       aria-busy="true"
-      aria-label="Loading"
+      aria-label={t("pluginsUi.ui.routeLoading", "Loading")}
       data-testid="route-loading-skeleton"
     >
       {!isRootCompose ? (

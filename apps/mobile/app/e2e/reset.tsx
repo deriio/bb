@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { Redirect, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
@@ -5,6 +6,7 @@ import { e2eModeEnabled, resetLocalState } from "@/app-shell";
 import { Spinner, Text } from "@/ui";
 
 export default function E2eResetRoute() {
+  const { t } = useTranslation();
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
 
@@ -34,7 +36,9 @@ export default function E2eResetRoute() {
       ) : (
         <>
           <Spinner />
-          <Text variant="caption">Resetting local state…</Text>
+          <Text variant="caption">
+            {t("mobile.e2e.resetting", "Resetting local state…")}
+          </Text>
         </>
       )}
     </View>

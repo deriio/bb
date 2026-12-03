@@ -1,8 +1,10 @@
+import { useMemo } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import { TooltipProvider } from "@bb/shared-ui/tooltip";
 import { ShowcaseExampleCard } from "@/components/showcase-hero/ShowcaseArchetypeCards";
 import {
-  BROWSE_ARCHETYPES,
-  UTILITY_EXAMPLES,
+  getBrowseArchetypes,
+  getUtilityExamples,
   briefPrompt,
 } from "./browse-hero-archetypes";
 
@@ -11,14 +13,17 @@ export function BrowseArchetypeCards({
 }: {
   onCreate: (prompt: string) => void;
 }) {
+  const { t } = useTranslation();
+  const archetypes = useMemo(() => getBrowseArchetypes(t), [t]);
+  const utilityExamples = useMemo(() => getUtilityExamples(t), [t]);
   return (
     <TooltipProvider delayDuration={250}>
       <section>
         <h3 className="text-xs font-medium text-subtle-foreground">
-          Start from an example
+          {t("pluginsUi.browseHero.startFromExample", "Start from an example")}
         </h3>
         <div className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-2">
-          {BROWSE_ARCHETYPES.map((archetype) => (
+          {archetypes.map((archetype) => (
             <ShowcaseExampleCard
               key={archetype.id}
               icon={archetype.icon}
@@ -30,10 +35,13 @@ export function BrowseArchetypeCards({
           ))}
         </div>
         <h4 className="mt-5 text-2xs font-medium text-subtle-foreground">
-          Explore plugin capabilities
+          {t(
+            "pluginsUi.browseHero.exploreCapabilities",
+            "Explore plugin capabilities",
+          )}
         </h4>
         <div className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-2">
-          {UTILITY_EXAMPLES.map((example) => (
+          {utilityExamples.map((example) => (
             <ShowcaseExampleCard
               key={example.id}
               icon={example.icon}

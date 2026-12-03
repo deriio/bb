@@ -1,13 +1,14 @@
 import type { MouseEvent as ReactMouseEvent } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import { useLocation } from "react-router-dom";
 import {
   SectionSidebar,
   SectionSidebarRow,
 } from "@/components/sidebar/SectionSidebar";
 import {
-  PLUGIN_PAGES,
+  getPluginPages,
+  getSkillPages,
   resolveToolsActivePage,
-  SKILL_PAGES,
   type ToolsSectionId,
 } from "./tools-navigation";
 
@@ -22,14 +23,19 @@ export function ResourceSidebar({
   isResizing: boolean;
   onResizeMouseDown: (event: ReactMouseEvent<HTMLDivElement>) => void;
 }) {
+  const { t } = useTranslation();
   const location = useLocation();
   const activePage = resolveToolsActivePage(location.pathname, location.search);
-  const pages = workspace === "plugins" ? PLUGIN_PAGES : SKILL_PAGES;
+  const pages = workspace === "plugins" ? getPluginPages() : getSkillPages();
 
   return (
     <SectionSidebar
       backTo={backTo}
-      title={workspace === "plugins" ? "Plugins" : "Skills"}
+      title={
+        workspace === "plugins"
+          ? t("tools.nav.plugins", "Plugins")
+          : t("tools.nav.skills", "Skills")
+      }
       isResizing={isResizing}
       onResizeMouseDown={onResizeMouseDown}
       testIdPrefix={workspace}

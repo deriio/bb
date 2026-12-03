@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { Stack, useRouter } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
@@ -26,6 +27,7 @@ import {
 const IS_IOS = process.env.EXPO_OS === "ios";
 
 export function ServersScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const { tokens } = useTheme();
   const { profiles, activeProfile, setActiveProfile, removeProfile } =
@@ -39,7 +41,7 @@ export function ServersScreen() {
   const activate = (profile: ServerProfile) => {
     if (profile.id === activeProfile?.id) return;
     setActiveProfile(profile.id).catch((error: unknown) => {
-      toast.error("Could not switch server", {
+      toast.error(t("mobile.servers.switchError", "Could not switch server"), {
         description: describeError(error),
       });
     });
@@ -47,22 +49,39 @@ export function ServersScreen() {
 
   const remove = (profile: ServerProfile) => {
     removeProfile(profile.id)
-      .then(() => toast.success(`Removed ${profile.label}`))
+      .then(() =>
+        toast.success(
+          t("mobile.servers.removedToast", "Removed {label}", {
+            label: profile.label,
+          }),
+        ),
+      )
       .catch((error: unknown) => {
-        toast.error("Could not remove server", {
-          description: describeError(error),
-        });
+        toast.error(
+          t("mobile.servers.removeError", "Could not remove server"),
+          {
+            description: describeError(error),
+          },
+        );
       });
   };
 
   const confirmRemove = (profile: ServerProfile) =>
     confirmDestructive({
-      title: `Remove ${profile.label}?`,
+      title: t("mobile.servers.removeConfirmTitle", "Remove {label}?", {
+        label: profile.label,
+      }),
       message:
         profile.mode === "connect"
-          ? "The app forgets this server and its device credential. The phone stays listed under Devices in the getbb.app dashboard until you remove it there."
-          : "The app forgets this server. Nothing on the server changes.",
-      actionLabel: "Remove",
+          ? t(
+              "mobile.servers.removeConfirmConnect",
+              "The app forgets this server and its device credential. The phone stays listed under Devices in the getbb.app dashboard until you remove it there.",
+            )
+          : t(
+              "mobile.servers.removeConfirmDirect",
+              "The app forgets this server. Nothing on the server changes.",
+            ),
+      actionLabel: t("mobile.common.remove", "Remove"),
       onConfirm: () => remove(profile),
     });
 
@@ -71,7 +90,7 @@ export function ServersScreen() {
       ? [
           {
             key: "activate",
-            label: "Use this server",
+            label: t("mobile.servers.useThis", "Use this server"),
             icon: "Check" as const,
             disabled: profile.id === activeProfile?.id,
             onPress: () => activate(profile),
@@ -82,7 +101,7 @@ export function ServersScreen() {
       ? [
           {
             key: "reauth",
-            label: "Sign in again",
+            label: t("mobile.banner.signInAgain", "Sign in again"),
             icon: "Lock" as const,
             onPress: () => {
               router.push(connectEnrollHref({ profileId: profile.id }));
@@ -92,7 +111,7 @@ export function ServersScreen() {
       : []),
     {
       key: "remove",
-      label: "Remove",
+      label: t("mobile.common.remove", "Remove"),
       icon: "Trash2",
       destructive: true,
       dismissOnPress: IS_IOS,
@@ -109,13 +128,17 @@ export function ServersScreen() {
     menu.present();
   };
 
+  const addServerLabel = t("mobile.nav.addServer", "Add server");
+  const connectLabel = t("mobile.nav.connect", "bb connect");
+  const directLabel = t("mobile.servers.modeDirect", "Direct");
+
   return (
     <>
       {IS_IOS ? (
         <Stack.Toolbar placement="right">
           <Stack.Toolbar.Button
             icon="plus"
-            accessibilityLabel="Add server"
+            accessibilityLabel={addServerLabel}
             onPress={addServer}
           />
         </Stack.Toolbar>
@@ -125,7 +148,7 @@ export function ServersScreen() {
             headerRight: () => (
               <HeaderIconButton
                 icon="Plus"
-                accessibilityLabel="Add server"
+                accessibilityLabel={addServerLabel}
                 onPress={addServer}
                 testID="servers-add"
               />
@@ -135,9 +158,14 @@ export function ServersScreen() {
       )}
       <GroupedScreen testID="servers-screen">
         {profiles.length === 0 ? (
-          <SettingsSection footnote="No servers saved yet. Pair through getbb.app or enter a direct URL.">
+          <SettingsSection
+            footnote={t(
+              "mobile.servers.emptyFootnote",
+              "No servers saved yet. Pair through getbb.app or enter a direct URL.",
+            )}
+          >
             <GroupedRow
-              title="Add server"
+              title={addServerLabel}
               leading="Plus"
               leadingTone="primary"
               onPress={addServer}
@@ -145,78 +173,98 @@ export function ServersScreen() {
           </SettingsSection>
         ) : (
           <SettingsSection
-            title="Saved servers"
+            title={t("mobile.servers.savedTitle", "Saved servers")}
             separatorInset={ICON_ROW_SEPARATOR_INSET}
             footnote={
               IS_IOS
-                ? "Tap a server to make it active."
-                : "Tap a server to make it active. Long-press for more."
+                ? t(
+                    "mobile.servers.footnoteIos",
+                    "Tap a server to make it active.",
+                  )
+                : t(
+                    "mobile.servers.footnoteAndroid",
+                    "Tap a server to make it active. Long-press for more.",
+                  )
             }
           >
-            {profiles.map((profile) => (
-              <GroupedRow
-                key={profile.id}
-                title={profile.label}
-                subtitle={
-                  IS_IOS
-                    ? profile.mode === "connect"
-                      ? `@${profile.handle} · ${profile.serverUrl}`
+            {profiles.map((profile) => {
+              const modeLabel =
+                profile.mode === "connect" ? connectLabel : directLabel;
+              return (
+                <GroupedRow
+                  key={profile.id}
+                  title={profile.label}
+                  subtitle={
+                    IS_IOS
+                      ? profile.mode === "connect"
+                        ? `@${profile.handle} · ${profile.serverUrl}`
+                        : profile.serverUrl
                       : profile.serverUrl
-                    : profile.serverUrl
-                        .replace(/^https?:\/\//, "")
-                        .replace(/\/$/, "")
-                }
-                leading={profile.mode === "connect" ? "Globe" : "Laptop"}
-                value={
-                  IS_IOS
-                    ? profile.mode === "connect"
-                      ? "bb connect"
-                      : "Direct"
-                    : undefined
-                }
-                selected={profile.id === activeProfile?.id}
-                accessibilityLabel={`${profile.label}, ${profile.mode === "connect" ? "bb connect" : "Direct"}, ${profile.serverUrl}`}
-                trailing={
-                  IS_IOS ? (
-                    profile.id === activeProfile?.id ? (
-                      "checkmark"
-                    ) : undefined
-                  ) : (
-                    <View className="h-6 w-6 items-center justify-center">
-                      {profile.id === activeProfile?.id ? (
-                        <Icon
-                          name="CircleCheckFilled"
-                          size={20}
-                          color={tokens.success}
-                        />
-                      ) : null}
-                    </View>
-                  )
-                }
-                onPress={() => activate(profile)}
-                onLongPress={() => openMenu(profile)}
-                testID={`server-row-${profile.id}`}
-              />
-            ))}
+                          .replace(/^https?:\/\//, "")
+                          .replace(/\/$/, "")
+                  }
+                  leading={profile.mode === "connect" ? "Globe" : "Laptop"}
+                  value={IS_IOS ? modeLabel : undefined}
+                  selected={profile.id === activeProfile?.id}
+                  accessibilityLabel={`${profile.label}, ${modeLabel}, ${profile.serverUrl}`}
+                  trailing={
+                    IS_IOS ? (
+                      profile.id === activeProfile?.id ? (
+                        "checkmark"
+                      ) : undefined
+                    ) : (
+                      <View className="h-6 w-6 items-center justify-center">
+                        {profile.id === activeProfile?.id ? (
+                          <Icon
+                            name="CircleCheckFilled"
+                            size={20}
+                            color={tokens.success}
+                          />
+                        ) : null}
+                      </View>
+                    )
+                  }
+                  onPress={() => activate(profile)}
+                  onLongPress={() => openMenu(profile)}
+                  testID={`server-row-${profile.id}`}
+                />
+              );
+            })}
           </SettingsSection>
         )}
       </GroupedScreen>
 
       <ActionSheet
         controller={menu}
-        cancelLabel={IS_IOS || confirmingRemoval ? "Cancel" : null}
+        cancelLabel={
+          IS_IOS || confirmingRemoval
+            ? t("mobile.common.cancel", "Cancel")
+            : null
+        }
         status={
           !IS_IOS && !confirmingRemoval && target?.id === activeProfile?.id
-            ? "Current"
+            ? t("mobile.servers.current", "Current")
             : undefined
         }
         presentation={confirmingRemoval ? "prompt" : "menu"}
-        title={confirmingRemoval ? `Remove ${target?.label}?` : target?.label}
+        title={
+          confirmingRemoval
+            ? t("mobile.servers.removeConfirmTitle", "Remove {label}?", {
+                label: target?.label ?? "",
+              })
+            : target?.label
+        }
         message={
           confirmingRemoval
             ? target?.mode === "connect"
-              ? "This removes the server and its device credential from this phone. Remove the phone separately in getbb.app → Devices."
-              : "This removes the server from this phone. Nothing on the server changes."
+              ? t(
+                  "mobile.servers.removePromptConnect",
+                  "This removes the server and its device credential from this phone. Remove the phone separately in getbb.app → Devices.",
+                )
+              : t(
+                  "mobile.servers.removePromptDirect",
+                  "This removes the server from this phone. Nothing on the server changes.",
+                )
             : target?.serverUrl
         }
         actions={
@@ -225,7 +273,7 @@ export function ServersScreen() {
               ? [
                   {
                     key: "confirm-remove",
-                    label: "Remove server",
+                    label: t("mobile.servers.removeServer", "Remove server"),
                     icon: "Trash2",
                     destructive: true,
                     onPress: () => remove(target),

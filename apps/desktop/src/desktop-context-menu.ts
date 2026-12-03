@@ -1,3 +1,4 @@
+import { getLocale, t } from "@bb/i18n";
 import {
   clipboard,
   Menu,
@@ -101,6 +102,14 @@ function getSpellcheckContextFromParams(
   };
 }
 
+function editRoleMenuItem(
+  role: NonNullable<MenuItemConstructorOptions["role"]>,
+  enabled: boolean,
+  label: string,
+): MenuItemConstructorOptions {
+  return getLocale() === "en" ? { role, enabled } : { role, enabled, label };
+}
+
 export function buildDesktopContextMenuTemplate({
   params,
   webContents,
@@ -121,12 +130,19 @@ export function buildDesktopContextMenuTemplate({
       }
     } else {
       template.push({
-        label: "No Spelling Suggestions",
+        label: t(
+          "desktop.contextMenu.noSpellingSuggestions",
+          "No Spelling Suggestions",
+        ),
         enabled: false,
       });
     }
     template.push({
-      label: `Add "${spellcheckContext.misspelledWord}" to Dictionary`,
+      label: t(
+        "desktop.contextMenu.addToDictionary",
+        'Add "{word}" to Dictionary',
+        { word: spellcheckContext.misspelledWord },
+      ),
       click: () => {
         webContents.session.addWordToSpellCheckerDictionary(
           spellcheckContext.misspelledWord,
@@ -138,7 +154,7 @@ export function buildDesktopContextMenuTemplate({
 
   if (isWebLink(params, allowSameOriginLinks)) {
     template.push({
-      label: "Open in Browser",
+      label: t("desktop.contextMenu.openInBrowser", "Open in Browser"),
       click: () => {
         void shell.openExternal(params.linkURL);
       },
@@ -146,7 +162,7 @@ export function buildDesktopContextMenuTemplate({
   }
   if (params.linkURL.length > 0) {
     template.push({
-      label: "Copy Link",
+      label: t("desktop.contextMenu.copyLink", "Copy Link"),
       click: () => {
         void copyLink(params.linkURL);
       },
@@ -157,14 +173,14 @@ export function buildDesktopContextMenuTemplate({
   if (params.mediaType === "image" && params.srcURL.length > 0) {
     template.push(
       {
-        label: "Copy Image",
+        label: t("desktop.contextMenu.copyImage", "Copy Image"),
         enabled: params.hasImageContents,
         click: () => {
           webContents.copyImageAt(params.x, params.y);
         },
       },
       {
-        label: "Save Image As…",
+        label: t("desktop.contextMenu.saveImageAs", "Save Image As…"),
         click: () => {
           webContents.downloadURL(params.srcURL);
         },
@@ -176,24 +192,42 @@ export function buildDesktopContextMenuTemplate({
   if (params.isEditable) {
     const { editFlags } = params;
     template.push(
-      { role: "undo", enabled: editFlags.canUndo },
-      { role: "redo", enabled: editFlags.canRedo },
+      editRoleMenuItem("undo", editFlags.canUndo, t("desktop.menu.undo", "Undo")),
+      editRoleMenuItem("redo", editFlags.canRedo, t("desktop.menu.redo", "Redo")),
       { type: "separator" },
-      { role: "cut", enabled: editFlags.canCut },
-      { role: "copy", enabled: editFlags.canCopy },
-      { role: "paste", enabled: editFlags.canPaste },
-      { role: "delete", enabled: editFlags.canDelete },
+      editRoleMenuItem("cut", editFlags.canCut, t("desktop.menu.cut", "Cut")),
+      editRoleMenuItem("copy", editFlags.canCopy, t("desktop.menu.copy", "Copy")),
+      editRoleMenuItem(
+        "paste",
+        editFlags.canPaste,
+        t("desktop.menu.paste", "Paste"),
+      ),
+      editRoleMenuItem(
+        "delete",
+        editFlags.canDelete,
+        t("desktop.contextMenu.delete", "Delete"),
+      ),
       { type: "separator" },
-      { role: "selectAll", enabled: editFlags.canSelectAll },
+      editRoleMenuItem(
+        "selectAll",
+        editFlags.canSelectAll,
+        t("desktop.menu.selectAll", "Select All"),
+      ),
     );
     return trimTrailingSeparator(template);
   }
 
   if (params.selectionText.length > 0 && params.editFlags.canCopy) {
-    template.push({ role: "copy", enabled: true });
+    template.push(editRoleMenuItem("copy", true, t("desktop.menu.copy", "Copy")));
   }
   if (params.editFlags.canSelectAll) {
-    template.push({ role: "selectAll", enabled: true });
+    template.push(
+      editRoleMenuItem(
+        "selectAll",
+        true,
+        t("desktop.menu.selectAll", "Select All"),
+      ),
+    );
   }
 
   return trimTrailingSeparator(template);

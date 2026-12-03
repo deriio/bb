@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import type { Host } from "@bb/domain";
 import type { SystemMachineProvider } from "@bb/server-contract";
 import { Button } from "@bb/shared-ui/button";
@@ -14,14 +15,26 @@ export function machineLifecycleAction(
   machineProvider: SystemMachineProvider | null,
 ): MachineLifecycleAction | null {
   if (machineProvider?.supportsSuspend && host.lifecycle.phase === "active")
-    return { icon: "Pause", label: "Suspend", kind: "suspend" };
+    return {
+      icon: "Pause",
+      label: t("machines.lifecycle.suspend", "Suspend"),
+      kind: "suspend",
+    };
   if (machineProvider?.supportsSuspend && host.lifecycle.phase === "suspended")
-    return { icon: "Play", label: "Resume", kind: "resume" };
+    return {
+      icon: "Play",
+      label: t("machines.lifecycle.resume", "Resume"),
+      kind: "resume",
+    };
   if (
     host.lifecycle.phase === "removing" &&
     host.lifecycle.teardown?.status === "failed"
   )
-    return { icon: "RotateCcw", label: "Retry cleanup", kind: "retry-cleanup" };
+    return {
+      icon: "RotateCcw",
+      label: t("machines.lifecycle.retryCleanup", "Retry cleanup"),
+      kind: "retry-cleanup",
+    };
   return null;
 }
 

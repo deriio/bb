@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import type {
   ExperimentalFileLocation,
   ExperimentalFileOpenOptions,
@@ -69,7 +70,10 @@ export function resolveThreadLocalFileLink({
   const path = normalizeAbsoluteFilePath({ path: link.path });
   if (!path) {
     return {
-      description: THREAD_LOCAL_FILE_LINK_INVALID_PATH_DESCRIPTION,
+      description: t(
+        "appLib.localFileLinks.invalidPath",
+        THREAD_LOCAL_FILE_LINK_INVALID_PATH_DESCRIPTION,
+      ),
       kind: "error",
     };
   }
@@ -128,7 +132,10 @@ export function resolveThreadLocalFileLink({
 
   if (hostId === null) {
     return {
-      description: THREAD_LOCAL_FILE_LINK_UNAVAILABLE_DESCRIPTION,
+      description: t(
+        "appLib.localFileLinks.unavailable",
+        THREAD_LOCAL_FILE_LINK_UNAVAILABLE_DESCRIPTION,
+      ),
       kind: "error",
     };
   }

@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode, Ref } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import { SourceLoadingSkeleton } from "@/components/code/code-loading-skeletons";
 import {
   COARSE_POINTER_COMPACT_ICON_SIZE_SHRINK_CLASS,
@@ -42,8 +43,9 @@ export function FilePreviewPath({
   path: string;
   copyPath: string | null;
 }) {
+  const { t } = useTranslation();
   const copyTarget = copyPath ?? path;
-  const label = "Copy file path";
+  const label = t("panels.filePreview.copyFilePath", "Copy file path");
   const className = cn(
     "min-w-0 font-mono font-medium leading-5 text-file-accent",
     COARSE_POINTER_TEXT_SM_CLASS,
@@ -62,8 +64,14 @@ export function FilePreviewPath({
             aria-label={label}
             onClick={() => {
               void copyToClipboardWithToast(copyTarget, {
-                successMessage: "File path copied",
-                errorMessage: "Failed to copy file path",
+                successMessage: t(
+                  "panels.filePreview.filePathCopied",
+                  "File path copied",
+                ),
+                errorMessage: t(
+                  "panels.filePreview.copyFilePathFailed",
+                  "Failed to copy file path",
+                ),
               });
             }}
           >
@@ -85,10 +93,14 @@ export function FilePreviewLoading({
   copyPath: string | null;
   showHeader?: boolean;
 }) {
+  const { t } = useTranslation();
   return (
     <div
       role="status"
-      aria-label="Loading file preview"
+      aria-label={t(
+        "panels.filePreview.loadingAriaLabel",
+        "Loading file preview",
+      )}
       className="@container/page min-h-full"
       style={FILE_PREVIEW_WRAPPER_STYLE}
     >

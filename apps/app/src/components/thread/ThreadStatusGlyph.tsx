@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { Icon, type IconName } from "@bb/shared-ui/icon";
 import { cn } from "@bb/shared-ui/lib/utils";
 import type {
@@ -110,6 +111,7 @@ export function ThreadStatusGlyph({
   hideIdleDraftLabel = false,
   size = "default",
 }: PluginThreadStatusGlyphProps) {
+  const { t } = useTranslation();
   const iconSizeClass =
     size === "compact" ? "size-3.5" : SIDEBAR_STATUS_ICON_CLASS;
   if (archived) {
@@ -117,7 +119,7 @@ export function ThreadStatusGlyph({
       <Icon
         name="Archive"
         className={iconSizeClass}
-        aria-label="Archived thread"
+        aria-label={t("thread.status.archived", "Archived thread")}
       />
     );
   }

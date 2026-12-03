@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import {
   createContext,
   createElement,
@@ -436,19 +437,33 @@ export function useScrollToSearchedMessage(
           handledKeyRef.current = targetLocationKey;
           setSettledLocationKey(targetLocationKey);
           if (reportsMissingTarget) {
-            appToast.message("Failed to load message", {
-              description: "Please try opening the link again.",
-            });
+            appToast.message(
+              t(
+                "thread.timeline.scrollSearch.loadFailed",
+                "Failed to load message",
+              ),
+              {
+                description: t(
+                  "thread.timeline.scrollSearch.loadFailedDesc",
+                  "Please try opening the link again.",
+                ),
+              },
+            );
           }
         });
         return;
       }
       if (targetIsNotFound) {
         handledKeyRef.current = targetLocationKey;
-        appToast.message("Message not found", {
-          description:
-            "It may have been removed by an edit or hidden by a context clear.",
-        });
+        appToast.message(
+          t("thread.timeline.scrollSearch.notFound", "Message not found"),
+          {
+            description: t(
+              "thread.timeline.scrollSearch.notFoundDesc",
+              "It may have been removed by an edit or hidden by a context clear.",
+            ),
+          },
+        );
       }
       return;
     }

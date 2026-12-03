@@ -1,3 +1,5 @@
+import { useMemo } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import type { IconName } from "@bb/shared-ui/icon";
 import { PLUGINS_BROWSE_DESCRIPTION } from "@/components/plugin/plugins-collection-copy";
 import { CREATE_PLUGIN_PROMPT } from "@bb/client-core";
@@ -6,7 +8,7 @@ import {
   type ShowcaseHeroComposerConfig,
   type ShowcaseHeroCopy,
 } from "@/components/showcase-hero/ShowcaseHeroCarousel";
-import { BROWSE_ARCHETYPES } from "./browse-hero-archetypes";
+import { getBrowseArchetypes } from "./browse-hero-archetypes";
 import { MINI_APP_SCENES } from "./MiniAppScenes";
 
 const PLUGIN_RAIL: readonly IconName[] = [
@@ -14,22 +16,6 @@ const PLUGIN_RAIL: readonly IconName[] = [
   "Folder",
   "ListTodo",
 ];
-
-const PLUGIN_HERO_COPY: ShowcaseHeroCopy = {
-  ariaLabel: "What you can build with bb plugins",
-  headlineLead: "Turn bb into",
-  composingNoun: "whatever you need",
-  description: PLUGINS_BROWSE_DESCRIPTION,
-  tablistLabel: "Plugin examples",
-  frameTitlePrefix: "bb — ",
-  frameBadge: "Plugin",
-};
-
-const PLUGIN_HERO_COMPOSER: ShowcaseHeroComposerConfig = {
-  promptPrefix: CREATE_PLUGIN_PROMPT,
-  placeholder: "Describe the plugin you want to build…",
-  draftKey: "plugins-browse-hero",
-};
 
 interface BrowseHeroCarouselProps {
   initialIndex?: number;
@@ -48,12 +34,46 @@ export function BrowseHeroCarousel({
   openRequest = null,
   onComposingChange,
 }: BrowseHeroCarouselProps) {
+  const { t } = useTranslation();
+  const archetypes = useMemo(() => getBrowseArchetypes(t), [t]);
+  const copy = useMemo<ShowcaseHeroCopy>(
+    () => ({
+      ariaLabel: t(
+        "pluginsUi.browseHero.ariaLabel",
+        "What you can build with bb plugins",
+      ),
+      headlineLead: t("pluginsUi.browseHero.headlineLead", "Turn bb into"),
+      composingNoun: t(
+        "pluginsUi.browseHero.composingNoun",
+        "whatever you need",
+      ),
+      description: t(
+        "pluginsUi.collection.browseDescription",
+        PLUGINS_BROWSE_DESCRIPTION,
+      ),
+      tablistLabel: t("pluginsUi.browseHero.tablistLabel", "Plugin examples"),
+      frameTitlePrefix: "bb — ",
+      frameBadge: t("pluginsUi.browseHero.frameBadge", "Plugin"),
+    }),
+    [t],
+  );
+  const composer = useMemo<ShowcaseHeroComposerConfig>(
+    () => ({
+      promptPrefix: CREATE_PLUGIN_PROMPT,
+      placeholder: t(
+        "pluginsUi.browseHero.composerPlaceholder",
+        "Describe the plugin you want to build…",
+      ),
+      draftKey: "plugins-browse-hero",
+    }),
+    [t],
+  );
   return (
     <ShowcaseHeroCarousel
-      archetypes={BROWSE_ARCHETYPES}
+      archetypes={archetypes}
       scenes={MINI_APP_SCENES}
-      copy={PLUGIN_HERO_COPY}
-      composer={PLUGIN_HERO_COMPOSER}
+      copy={copy}
+      composer={composer}
       rail={PLUGIN_RAIL}
       initialIndex={initialIndex}
       autoplay={autoplay}

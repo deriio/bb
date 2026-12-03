@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import { t } from "@bb/i18n";
 import { z } from "zod";
 import { useCopiedFeedback } from "@bb/shared-ui/copy-button";
 import { appToast } from "@/components/ui/app-toast";
@@ -200,8 +201,8 @@ async function copyTextAndImageToClipboard(
 export async function copyToClipboardWithToast(
   text: string,
   {
-    successMessage = "Copied",
-    errorMessage = "Failed to copy",
+    successMessage = t("appLib.clipboard.copied", "Copied"),
+    errorMessage = t("appLib.clipboard.failed", "Failed to copy"),
     imageUrl,
   }: CopyToClipboardOptions = {},
 ): Promise<boolean> {
@@ -213,7 +214,12 @@ export async function copyToClipboardWithToast(
     return true;
   }
   if (imageUrl && text && (await copyToClipboard({ text }))) {
-    appToast.success("Copied text; image could not be copied");
+    appToast.success(
+      t(
+        "appLib.clipboard.copiedTextOnly",
+        "Copied text; image could not be copied",
+      ),
+    );
     return true;
   }
   if (errorMessage) appToast.error(errorMessage);
@@ -227,7 +233,7 @@ export interface ClipboardCopyOptions extends CopyToClipboardOptions {
 export function useClipboardCopy({
   text,
   successMessage = null,
-  errorMessage = "Failed to copy",
+  errorMessage = t("appLib.clipboard.failed", "Failed to copy"),
   imageUrl,
 }: ClipboardCopyOptions) {
   const { copied, markCopied } = useCopiedFeedback();

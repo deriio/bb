@@ -1,3 +1,4 @@
+import { t, tp } from "@bb/i18n";
 import type {
   Event,
   RenderProcessGoneDetails,
@@ -16,16 +17,44 @@ const UNRECOVERABLE_REASONS: ReadonlySet<RendererGoneReason> = new Set([
   "integrity-failure",
 ]);
 
-const REASON_DESCRIPTIONS: Record<RendererGoneReason, string> = {
-  "abnormal-exit": "exited unexpectedly",
-  "clean-exit": "exited unexpectedly",
-  crashed: "crashed",
-  "integrity-failure": "failed a code integrity check",
-  killed: "was stopped by the system",
-  "launch-failed": "could not start",
-  "memory-eviction": "was closed to free memory",
-  oom: "ran out of memory",
-};
+function describeRendererGoneReason(reason: RendererGoneReason): string {
+  switch (reason) {
+    case "abnormal-exit":
+      return t(
+        "desktop.crash.causeUnexpectedExit",
+        "Its page exited unexpectedly",
+      );
+    case "clean-exit":
+      return t(
+        "desktop.crash.causeUnexpectedExit",
+        "Its page exited unexpectedly",
+      );
+    case "crashed":
+      return t("desktop.crash.causeCrashed", "Its page crashed");
+    case "integrity-failure":
+      return t(
+        "desktop.crash.causeIntegrityFailure",
+        "Its page failed a code integrity check",
+      );
+    case "killed":
+      return t(
+        "desktop.crash.causeKilled",
+        "Its page was stopped by the system",
+      );
+    case "launch-failed":
+      return t(
+        "desktop.crash.causeLaunchFailed",
+        "Its page could not start",
+      );
+    case "memory-eviction":
+      return t(
+        "desktop.crash.causeMemoryEviction",
+        "Its page was closed to free memory",
+      );
+    case "oom":
+      return t("desktop.crash.causeOom", "Its page ran out of memory");
+  }
+}
 
 export interface RecoverableWebContents {
   getURL(): string;
@@ -76,17 +105,31 @@ function crashPageUrl(
   reason: RendererGoneReason,
   automaticReloads: number,
 ): string {
-  const cause = `Its page ${REASON_DESCRIPTIONS[reason]}`;
+  const cause = describeRendererGoneReason(reason);
   const details =
     automaticReloads === 0
-      ? `${cause}.`
-      : `${cause} again after bb reloaded it ${automaticReloads === 1 ? "once" : `${automaticReloads} times`}.`;
+      ? t("desktop.crash.detailsSingle", "{cause}.", { cause })
+      : automaticReloads === 1
+        ? t(
+            "desktop.crash.detailsReloadedOnce",
+            "{cause} again after bb reloaded it once.",
+            { cause },
+          )
+        : tp(
+            "desktop.crash.detailsReloadedMany",
+            automaticReloads,
+            {
+              one: "{cause} again after bb reloaded it {count} time.",
+              other: "{cause} again after bb reloaded it {count} times.",
+            },
+            { cause },
+          );
   return createLocalViewUrl({
     viewModel: {
       details,
       kind: "renderer-crash",
       reloadHref: CRASH_PAGE_RELOAD_URL,
-      title: "This window stopped working",
+      title: t("desktop.crash.title", "This window stopped working"),
     },
   });
 }

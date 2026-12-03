@@ -1,6 +1,7 @@
 import { spawnHostProcess as spawn } from "@bb/process-utils";
 import { mkdir, open, readFile, stat } from "node:fs/promises";
 import { dirname } from "node:path";
+import { t } from "@bb/i18n";
 import type {
   DesktopServerMove,
   ServerMovedNotice,
@@ -54,11 +55,23 @@ async function fileSize(path: string): Promise<number> {
 
 function describeInstallerExit(exit: InstallerExit): string {
   if (exit.error !== null) {
-    return `The installer could not start: ${exit.error.message}.`;
+    return t(
+      "desktop.machineService.installerStartError",
+      "The installer could not start: {message}.",
+      { message: exit.error.message },
+    );
   }
   return exit.signal === null
-    ? `The installer exited with code ${String(exit.code)}.`
-    : `The installer stopped with ${exit.signal}.`;
+    ? t(
+        "desktop.machineService.installerExitCode",
+        "The installer exited with code {code}.",
+        { code: String(exit.code) },
+      )
+    : t(
+        "desktop.machineService.installerExitSignal",
+        "The installer stopped with {signal}.",
+        { signal: exit.signal },
+      );
 }
 
 async function readInstallerFailure(args: {
@@ -122,8 +135,16 @@ export function formatMachineServiceFailureNotice(args: {
   reason: string;
 }): ServerMovedNotice {
   return {
-    detail: `bb couldn't install the background service that keeps this computer connected and up to date: ${args.reason} bb tries again the next time it opens. The installer log is ${args.logPath}.`,
-    message: `This computer stays connected to ${args.move.toHostName} only while bb is open`,
+    detail: t(
+      "desktop.machineService.failureDetail",
+      "bb couldn't install the background service that keeps this computer connected and up to date: {reason} bb tries again the next time it opens. The installer log is {logPath}.",
+      { reason: args.reason, logPath: args.logPath },
+    ),
+    message: t(
+      "desktop.machineService.failureMessage",
+      "This computer stays connected to {hostName} only while bb is open",
+      { hostName: args.move.toHostName },
+    ),
   };
 }
 

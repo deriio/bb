@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { t } from "@bb/i18n";
+import { useTranslation } from "@bb/i18n/react";
 import type { ReactNode } from "react";
 import type { SkillProvider, SkillSummary } from "@bb/server-contract";
 import {
@@ -49,11 +51,6 @@ const RESOURCE_SKILL_SOURCE_FILTERS: readonly ResourceSkillSourceFilter[] = [
   "user",
 ];
 
-const SOURCE_FILTER_OPTIONS = RESOURCE_SKILL_SOURCE_FILTERS.map((source) => ({
-  id: source,
-  label: skillSourceFilterLabel(source),
-}));
-
 function providerLabel(
   provider: SkillProvider | null,
   providerRoster: ProviderRoster,
@@ -86,7 +83,7 @@ function skillOwnerLabel(
   providerRoster: ProviderRoster,
 ): string {
   return isSharedSkill(skill)
-    ? "Shared"
+    ? t("tools.skillsCollection.shared", "Shared")
     : providerLabel(soleProvider(skill), providerRoster);
 }
 
@@ -119,7 +116,9 @@ function providerFilterLabel(
   providerRoster: ProviderRoster,
 ): string {
   if (filter === "owner:bb") return "bb";
-  if (filter === "owner:shared") return "Shared";
+  if (filter === "owner:shared") {
+    return t("tools.skillsCollection.shared", "Shared");
+  }
   return providerLabel(filterProviderId(filter), providerRoster);
 }
 
@@ -132,11 +131,11 @@ function skillSourceFilterId(skill: SkillSummary): ResourceSkillSourceFilter {
 function skillSourceFilterLabel(source: ResourceSkillSourceFilter): string {
   switch (source) {
     case "bb-official":
-      return "BB Official";
+      return t("tools.skillsCollection.source.bbOfficial", "BB Official");
     case "included":
-      return "Included in plugin";
+      return t("tools.skillsCollection.source.included", "Included in plugin");
     case "user":
-      return "User";
+      return t("tools.skillsCollection.source.user", "User");
   }
 }
 
@@ -279,8 +278,22 @@ function includedPluginDescription(
   providerRoster: ProviderRoster,
 ): string {
   return isSharedSkill(skill)
-    ? `${providerPluginDisplayName(skill)} plugin, read by ${sharedProvidersLabel(skill, providerRoster)}`
-    : `${providerPluginDisplayName(skill)} (${providerLabel(soleProvider(skill), providerRoster)} plugin)`;
+    ? t(
+        "tools.skillsCollection.sharedPluginDesc",
+        "{plugin} plugin, read by {providers}",
+        {
+          plugin: providerPluginDisplayName(skill),
+          providers: sharedProvidersLabel(skill, providerRoster),
+        },
+      )
+    : t(
+        "tools.skillsCollection.singlePluginDesc",
+        "{plugin} ({provider} plugin)",
+        {
+          plugin: providerPluginDisplayName(skill),
+          provider: providerLabel(soleProvider(skill), providerRoster),
+        },
+      );
 }
 
 function IncludedPluginTooltip({
@@ -290,17 +303,20 @@ function IncludedPluginTooltip({
   skill: SkillSummary;
   providerRoster: ProviderRoster;
 }) {
+  const { t } = useTranslation();
   const shared = isSharedSkill(skill);
   const provider = soleProvider(skill);
   return (
     <SkillProvenanceTooltip
-      prefix="Included with"
+      prefix={t("tools.skillsCollection.includedWith", "Included with")}
       providerId={provider}
       provider={provider === null ? undefined : providerRoster.get(provider)}
       name={
         shared
           ? `${includedPluginDescription(skill, providerRoster)}.`
-          : `${providerPluginDisplayName(skill)} plugin.`
+          : t("tools.skillsCollection.pluginSuffix", "{name} plugin.", {
+              name: providerPluginDisplayName(skill),
+            })
       }
       shared={shared}
     />
@@ -311,28 +327,24 @@ function skillMutationDisabledReason(
   skill: SkillSummary,
   providerRoster: ProviderRoster,
 ): string {
-  if (skill.scope === "bb-builtin") return "Built-in skill";
-  if (skill.scope === "plugin") return "Bundled with plugin";
-  if (isSharedSkill(skill)) return "Read-only shared skill";
-  return `Bundled with ${providerLabel(soleProvider(skill), providerRoster)}`;
+  if (skill.scope === "bb-builtin") {
+    return t("tools.skillsCollection.disabled.builtin", "Built-in skill");
+  }
+  if (skill.scope === "plugin") {
+    return t("tools.skillsCollection.disabled.plugin", "Bundled with plugin");
+  }
+  if (isSharedSkill(skill)) {
+    return t(
+      "tools.skillsCollection.disabled.shared",
+      "Read-only shared skill",
+    );
+  }
+  return t(
+    "tools.skillsCollection.disabled.provider",
+    "Bundled with {provider}",
+    { provider: providerLabel(soleProvider(skill), providerRoster) },
+  );
 }
-
-const SKILLS_BROWSE_DESCRIPTION = (
-  <>
-    Trending agent skills from{" "}
-    <a
-      href="https://skills.sh"
-      target="_blank"
-      rel="noreferrer"
-      className="rounded-sm underline underline-offset-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-    >
-      skills.sh
-    </a>
-    . Install one and every agent you use in bb can run it.
-  </>
-);
-const SKILLS_LIBRARY_DESCRIPTION =
-  "The skills on this bb host — yours, your providers', and those bundled with plugins. They work with every agent you use in bb.";
 
 const PREFETCH_HOVER_INTENT_MS = 150;
 
@@ -347,6 +359,7 @@ function SkillRow({
   onSelect: () => void;
   onPrefetch?: (skill: SkillSummary) => void;
 }) {
+  const { t } = useTranslation();
   const description = skillDescription(skill, providerRoster);
   const prefetchTimer = useRef<number | null>(null);
   const cancelScheduledPrefetch = () => {
@@ -374,17 +387,26 @@ function SkillRow({
         title={skill.name}
         titleMeta={
           skill.scope === "bb-builtin" ? (
-            <ProvenancePill label="BB Official" />
+            <ProvenancePill
+              label={t("tools.skillsCollection.source.bbOfficial", "BB Official")}
+            />
           ) : skill.scope === "plugin" ? (
             <ProvenancePill
-              label="Included"
+              label={t("tools.skillsCollection.includedBadge", "Included")}
               tooltip={
                 <IncludedPluginTooltip
                   skill={skill}
                   providerRoster={providerRoster}
                 />
               }
-              accessibleLabel={`${skill.name} is included with ${includedPluginDescription(skill, providerRoster)}`}
+              accessibleLabel={t(
+                "tools.skillsCollection.includedAriaLabel",
+                "{name} is included with {desc}",
+                {
+                  name: skill.name,
+                  desc: includedPluginDescription(skill, providerRoster),
+                },
+              )}
             />
           ) : undefined
         }
@@ -427,6 +449,15 @@ export function SkillsOverview({
   onQueryChange = () => {},
   onRetry,
 }: SkillsOverviewProps) {
+  const { t } = useTranslation();
+  const sourceFilterOptions = useMemo(
+    () =>
+      RESOURCE_SKILL_SOURCE_FILTERS.map((source) => ({
+        id: source,
+        label: skillSourceFilterLabel(source),
+      })),
+    [],
+  );
   const [providerFilters, setProviderFilters] = useState<
     ResourceProviderFilter[]
   >([]);
@@ -573,22 +604,39 @@ export function SkillsOverview({
   const libraryBody = hasError ? (
     <ResourceListState
       state="error"
-      message="Couldn't load skills."
+      message={t("tools.skillsCollection.loadError", "Couldn't load skills.")}
       onRetry={onRetry}
     />
   ) : isLoading ? (
-    <ResourceListState state="loading" message="Loading skills" />
+    <ResourceListState
+      state="loading"
+      message={t("tools.skillsCollection.loading", "Loading skills")}
+    />
   ) : visibleSkills.length === 0 ? (
     <ResourceListState
       state="empty"
       message={
         normalizedQuery === ""
           ? skills.length === 0
-            ? "No skills in your library."
-            : "No skills match these filters."
+            ? t(
+                "tools.skillsCollection.emptyLibrary",
+                "No skills in your library.",
+              )
+            : t(
+                "tools.skillsCollection.emptyFiltered",
+                "No skills match these filters.",
+              )
           : sourceFilters.length > 0 || providerFilters.length > 0
-            ? `No skills match "${query}" with these filters.`
-            : `No skills match "${query}"`
+            ? t(
+                "tools.skillsCollection.emptyQueryFiltered",
+                'No skills match "{query}" with these filters.',
+                { query },
+              )
+            : t(
+                "tools.skillsCollection.emptyQuery",
+                'No skills match "{query}"',
+                { query },
+              )
       }
     />
   ) : (
@@ -616,9 +664,31 @@ export function SkillsOverview({
     <ResourceCollectionPage
       id="skills-collection"
       description={
-        activeMode === "browse"
-          ? SKILLS_BROWSE_DESCRIPTION
-          : SKILLS_LIBRARY_DESCRIPTION
+        activeMode === "browse" ? (
+          <>
+            {t(
+              "tools.skillsCollection.browseDescriptionPrefix",
+              "Trending agent skills from ",
+            )}
+            <a
+              href="https://skills.sh"
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-sm underline underline-offset-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            >
+              skills.sh
+            </a>
+            {t(
+              "tools.skillsCollection.browseDescriptionSuffix",
+              ". Install one and every agent you use in bb can run it.",
+            )}
+          </>
+        ) : (
+          t(
+            "tools.skillsCollection.libraryDescription",
+            "The skills on this bb host — yours, your providers', and those bundled with plugins. They work with every agent you use in bb.",
+          )
+        )
       }
       bandClassName={TOOLS_PAGE_BAND_CLASSES}
     >
@@ -632,12 +702,18 @@ export function SkillsOverview({
           toolbar={
             <ResourceToolbar
               searchValue={query}
-              searchPlaceholder="Search skills"
+              searchPlaceholder={t(
+                "tools.skillsBrowse.searchPlaceholder",
+                "Search skills",
+              )}
               onSearchChange={onQueryChange}
               action={
                 <CreateWithTemplatesButton
                   kind="skill"
-                  label="New bb skill"
+                  label={t(
+                    "tools.skillsCollection.newSkillButton",
+                    "New bb skill",
+                  )}
                   onCreate={onCreateSkill}
                 />
               }
@@ -648,8 +724,8 @@ export function SkillsOverview({
                     groups={[
                       {
                         id: "type",
-                        label: "Type",
-                        options: SOURCE_FILTER_OPTIONS,
+                        label: t("tools.skillsCollection.filterType", "Type"),
+                        options: sourceFilterOptions,
                         selectedValues: sourceFilters,
                         onChange: (values) =>
                           setSourceFilters(
@@ -658,7 +734,10 @@ export function SkillsOverview({
                       },
                       {
                         id: "provider",
-                        label: "Provider",
+                        label: t(
+                          "tools.skillsCollection.filterProvider",
+                          "Provider",
+                        ),
                         options: providerOptions,
                         selectedValues: providerFilters,
                         onChange: (values) =>
@@ -675,10 +754,19 @@ export function SkillsOverview({
                     options={[
                       {
                         id: "provider",
-                        label: "Provider",
+                        label: t(
+                          "tools.skillsCollection.sortProvider",
+                          "Provider",
+                        ),
                         disabled: providerBucketCount <= 1,
                       },
-                      { id: "alpha", label: "Skill name" },
+                      {
+                        id: "alpha",
+                        label: t(
+                          "tools.skillsCollection.sortName",
+                          "Skill name",
+                        ),
+                      },
                     ]}
                     onChange={handleSortChange}
                   />
@@ -733,6 +821,7 @@ export function SkillDetailDialogView({
   onDelete,
   onOpenInEditor,
 }: SkillDetailDialogViewProps) {
+  const { t } = useTranslation();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const skillId = skill?.id;
   const [confirmingDeleteSkillId, setConfirmingDeleteSkillId] =
@@ -753,23 +842,28 @@ export function SkillDetailDialogView({
     (canEdit || canDelete || canOpenInEditor) &&
     !confirmingDelete ? (
       <ResourceOverflowMenu
-        label={`${skill.name} actions`}
+        label={t("tools.pluginDetail.actionsAriaLabel", "{name} actions", {
+          name: skill.name,
+        })}
         items={[
           {
-            label: "Edit",
+            label: t("tools.pluginDetail.edit", "Edit"),
             icon: "Edit" as const,
             disabled: !canEditSelectedPath,
             disabledReason: !canEdit
               ? disabledReason
               : selectedPath !== "SKILL.md"
-                ? "Only SKILL.md can be edited"
+                ? t(
+                    "tools.skillsCollection.onlySkillMdEditable",
+                    "Only SKILL.md can be edited",
+                  )
                 : undefined,
             onSelect: onEdit,
           },
           ...(canOpenInEditor
             ? [
                 {
-                  label: "Open source",
+                  label: t("tools.pluginDetail.openSource", "Open source"),
                   icon: "ExternalLink" as const,
                   onSelect: onOpenInEditor,
                 },
@@ -777,7 +871,7 @@ export function SkillDetailDialogView({
             : []),
           { kind: "separator" as const },
           {
-            label: "Delete",
+            label: t("tools.skillsCollection.delete", "Delete"),
             icon: "Trash2" as const,
             tone: "destructive" as const,
             disabled: !canDelete,
@@ -795,39 +889,80 @@ export function SkillDetailDialogView({
       titleBadge={
         skill.scope === "bb-builtin"
           ? {
-              label: "BB Official",
-              tooltip: "Ships with bb",
-              accessibleLabel: `${skill.name} is BB Official`,
+              label: t("tools.skillsCollection.source.bbOfficial", "BB Official"),
+              tooltip: t(
+                "tools.skillsCollection.officialTooltip",
+                "Ships with bb",
+              ),
+              accessibleLabel: t(
+                "tools.skillsCollection.officialAriaLabel",
+                "{name} is BB Official",
+                { name: skill.name },
+              ),
             }
           : bundledPluginName !== null
             ? {
-                label: "Included",
+                label: t("tools.skillsCollection.includedBadge", "Included"),
                 tooltip: (
                   <IncludedPluginTooltip
                     skill={skill}
                     providerRoster={providerRoster}
                   />
                 ),
-                accessibleLabel: `${skill.name} is included with ${includedPluginDescription(skill, providerRoster)}`,
+                accessibleLabel: t(
+                  "tools.skillsCollection.includedAriaLabel",
+                  "{name} is included with {desc}",
+                  {
+                    name: skill.name,
+                    desc: includedPluginDescription(skill, providerRoster),
+                  },
+                ),
               }
             : isSharedSkill(skill)
               ? {
-                  label: "Shared",
-                  tooltip: `Read by ${sharedProvidersLabel(skill, providerRoster)}`,
-                  accessibleLabel: `${skill.name} is shared by ${sharedProvidersLabel(skill, providerRoster)}`,
+                  label: t("tools.skillsCollection.shared", "Shared"),
+                  tooltip: t(
+                    "tools.skillsCollection.sharedTooltip",
+                    "Read by {providers}",
+                    { providers: sharedProvidersLabel(skill, providerRoster) },
+                  ),
+                  accessibleLabel: t(
+                    "tools.skillsCollection.sharedAriaLabel",
+                    "{name} is shared by {providers}",
+                    {
+                      name: skill.name,
+                      providers: sharedProvidersLabel(skill, providerRoster),
+                    },
+                  ),
                 }
               : importedProvider !== null
                 ? {
-                    label: "Imported",
+                    label: t(
+                      "tools.skillsCollection.importedBadge",
+                      "Imported",
+                    ),
                     tooltip: (
                       <SkillProvenanceTooltip
-                        prefix="Discovered from"
+                        prefix={t(
+                          "tools.skillsCollection.discoveredFrom",
+                          "Discovered from",
+                        )}
                         providerId={importedProvider}
                         provider={providerRoster.get(importedProvider)}
                         name={providerLabel(importedProvider, providerRoster)}
                       />
                     ),
-                    accessibleLabel: `${skill.name} is imported from ${providerLabel(importedProvider, providerRoster)}`,
+                    accessibleLabel: t(
+                      "tools.skillsCollection.importedAriaLabel",
+                      "{name} is imported from {provider}",
+                      {
+                        name: skill.name,
+                        provider: providerLabel(
+                          importedProvider,
+                          providerRoster,
+                        ),
+                      },
+                    ),
                   }
                 : undefined
       }
@@ -839,7 +974,11 @@ export function SkillDetailDialogView({
         isContentError
           ? {
               kind: "error",
-              message: `Failed to load ${selectedPath}.`,
+              message: t(
+                "tools.skillsCollection.fileLoadError",
+                "Failed to load {path}.",
+                { path: selectedPath },
+              ),
               onRetry,
             }
           : isLoadingContent
@@ -855,9 +994,16 @@ export function SkillDetailDialogView({
           }}
         >
           <ConfirmDeleteDialogContent
-            title="Delete skill?"
-            description={`Delete "${skill.name}" from its current location? This cannot be undone.`}
-            confirmLabel="Delete skill"
+            title={t("tools.skillsCollection.deleteTitle", "Delete skill?")}
+            description={t(
+              "tools.skillsCollection.deleteDescription",
+              'Delete "{name}" from its current location? This cannot be undone.',
+              { name: skill.name },
+            )}
+            confirmLabel={t(
+              "tools.skillsCollection.deleteConfirm",
+              "Delete skill",
+            )}
             pending={isDeleting}
             onConfirm={onDelete}
             onCancel={() => setConfirmingDelete(false)}

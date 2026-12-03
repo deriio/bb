@@ -1,4 +1,5 @@
 import type { KeyboardEvent, RefObject } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import { BB_DESKTOP_BROWSER_MAX_FIND_TEXT_LENGTH } from "@bb/desktop-contract";
 import {
   COARSE_POINTER_HEADER_ICON_BUTTON_CLASS,
@@ -87,6 +88,7 @@ export function BrowserFindBar({
   onClose,
   shortcut,
 }: BrowserFindBarProps) {
+  const { t } = useTranslation();
   const matchLabel = formatBrowserFindMatches(matches);
   const hasMatches = matches !== null && matches.matches > 0;
   const noMatches = matches !== null && matches.matches === 0;
@@ -112,7 +114,7 @@ export function BrowserFindBar({
     <div
       data-testid="browser-find-bar"
       role="search"
-      aria-label="Find in page"
+      aria-label={t("panels.browser.findInPage", "Find in page")}
       className={cn(
         "flex h-9 shrink-0 items-center gap-1 border-b border-border/70 py-1 pl-2 pr-2",
         SECONDARY_PANEL_TOP_CHROME_BACKGROUND_CLASS,
@@ -125,9 +127,15 @@ export function BrowserFindBar({
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="Find in page"
+          placeholder={t("panels.browser.findInPage", "Find in page")}
           aria-label={
-            shortcut ? `Find in page (${shortcut.label})` : "Find in page"
+            shortcut
+              ? t(
+                  "panels.browser.findInPageShortcut",
+                  "Find in page ({shortcut})",
+                  { shortcut: shortcut.label },
+                )
+              : t("panels.browser.findInPage", "Find in page")
           }
           aria-keyshortcuts={shortcut?.ariaKeyshortcuts}
           autoComplete="off"
@@ -154,19 +162,19 @@ export function BrowserFindBar({
       </div>
       <BrowserChromeIconButton
         icon="ChevronUp"
-        label="Previous match"
+        label={t("panels.browser.previousMatch", "Previous match")}
         disabled={!hasMatches}
         onClick={onFindPrevious}
       />
       <BrowserChromeIconButton
         icon="ChevronDown"
-        label="Next match"
+        label={t("panels.browser.nextMatch", "Next match")}
         disabled={!hasMatches}
         onClick={onFindNext}
       />
       <BrowserChromeIconButton
         icon="X"
-        label="Close find bar"
+        label={t("panels.browser.closeFindBar", "Close find bar")}
         onClick={onClose}
       />
     </div>

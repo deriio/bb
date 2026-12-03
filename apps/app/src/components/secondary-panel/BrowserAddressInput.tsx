@@ -1,10 +1,12 @@
 import { useEffect, useRef, type ComponentProps } from "react";
+import { useTranslation } from "@bb/i18n/react";
 
 export function BrowserAddressInput({
   onFocus,
   onBlur,
   ...props
 }: Omit<ComponentProps<"input">, "onMouseDown" | "onMouseMove" | "onMouseUp">) {
+  const { t } = useTranslation();
   const addressClickStartRef = useRef<{ x: number; y: number } | null>(null);
   const didWindowBlurRef = useRef(false);
   useEffect(() => {
@@ -25,7 +27,7 @@ export function BrowserAddressInput({
   return (
     <input
       type="text"
-      placeholder="Enter a URL"
+      placeholder={t("panels.browser.enterUrlPlaceholder", "Enter a URL")}
       autoComplete="off"
       spellCheck={false}
       {...props}

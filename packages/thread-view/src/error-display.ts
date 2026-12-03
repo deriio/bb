@@ -1,4 +1,5 @@
 import type { ProviderErrorCategory } from "@bb/domain";
+import { t } from "@bb/i18n";
 import type { EventProjectionErrorMessage } from "./event-projection-types.js";
 
 interface TimelineErrorDisplay {
@@ -6,31 +7,91 @@ interface TimelineErrorDisplay {
   detail: string | null;
 }
 
-const providerErrorCategoryTitles = {
-  "active-turn-not-steerable": "Turn is not steerable",
-  "bad-request": "Provider rejected request",
-  billing: "Provider billing issue",
-  "budget-exceeded": "Provider budget exceeded",
-  "connection-failed": "Provider connection failed",
-  "context-window-exceeded": "Context window exceeded",
-  internal: "Provider internal error",
-  "max-output-tokens": "Provider output token limit reached",
-  "max-turns": "Maximum turns reached",
-  overloaded: "Provider overloaded",
-  policy: "Provider policy blocked request",
-  "rate-limit": "Provider rate limit reached",
-  sandbox: "Provider sandbox error",
-  "stream-disconnected": "Provider stream disconnected",
-  "structured-output-retries": "Structured output retries exhausted",
-  "thread-rollback-failed": "Thread rollback failed",
-  "too-many-failed-attempts": "Provider failed after too many attempts",
-  unauthorized: "Provider authorization failed",
-  unknown: "Provider error",
-} satisfies Record<ProviderErrorCategory, string>;
+function getProviderErrorCategoryTitle(category: ProviderErrorCategory): string {
+  switch (category) {
+    case "active-turn-not-steerable":
+      return t(
+        "threadView.error.category.activeTurnNotSteerable",
+        "Turn is not steerable",
+      );
+    case "bad-request":
+      return t(
+        "threadView.error.category.badRequest",
+        "Provider rejected request",
+      );
+    case "billing":
+      return t("threadView.error.category.billing", "Provider billing issue");
+    case "budget-exceeded":
+      return t(
+        "threadView.error.category.budgetExceeded",
+        "Provider budget exceeded",
+      );
+    case "connection-failed":
+      return t(
+        "threadView.error.category.connectionFailed",
+        "Provider connection failed",
+      );
+    case "context-window-exceeded":
+      return t(
+        "threadView.error.category.contextWindowExceeded",
+        "Context window exceeded",
+      );
+    case "internal":
+      return t("threadView.error.category.internal", "Provider internal error");
+    case "max-output-tokens":
+      return t(
+        "threadView.error.category.maxOutputTokens",
+        "Provider output token limit reached",
+      );
+    case "max-turns":
+      return t("threadView.error.category.maxTurns", "Maximum turns reached");
+    case "overloaded":
+      return t("threadView.error.category.overloaded", "Provider overloaded");
+    case "policy":
+      return t(
+        "threadView.error.category.policy",
+        "Provider policy blocked request",
+      );
+    case "rate-limit":
+      return t(
+        "threadView.error.category.rateLimit",
+        "Provider rate limit reached",
+      );
+    case "sandbox":
+      return t("threadView.error.category.sandbox", "Provider sandbox error");
+    case "stream-disconnected":
+      return t(
+        "threadView.error.category.streamDisconnected",
+        "Provider stream disconnected",
+      );
+    case "structured-output-retries":
+      return t(
+        "threadView.error.category.structuredOutputRetries",
+        "Structured output retries exhausted",
+      );
+    case "thread-rollback-failed":
+      return t(
+        "threadView.error.category.threadRollbackFailed",
+        "Thread rollback failed",
+      );
+    case "too-many-failed-attempts":
+      return t(
+        "threadView.error.category.tooManyFailedAttempts",
+        "Provider failed after too many attempts",
+      );
+    case "unauthorized":
+      return t(
+        "threadView.error.category.unauthorized",
+        "Provider authorization failed",
+      );
+    case "unknown":
+      return t("threadView.error.category.unknown", "Provider error");
+  }
+}
 
 const MAX_ERROR_TITLE_LENGTH = 80;
 
-const reconnectProgressPattern = /^Reconnecting\.\.\.\s+\d+\/\d+$/u;
+const reconnectProgressPattern = /^Reconnecting\.\.\.\s+(\d+\/\d+)$/u;
 
 interface ReconnectDisplay {
   progress: string;
@@ -44,10 +105,21 @@ function reconnectDisplay(
     return null;
   }
   const [first, ...rest] = message.detail.split("\n");
-  if (first === undefined || !reconnectProgressPattern.test(first.trim())) {
+  if (first === undefined) {
     return null;
   }
-  return { progress: first.trim(), cause: nonEmpty(rest.join("\n")) };
+  const match = reconnectProgressPattern.exec(first.trim());
+  if (!match?.[1]) {
+    return null;
+  }
+  return {
+    progress: t(
+      "threadView.error.reconnectingProgress",
+      "Reconnecting... {progress}",
+      { progress: match[1] },
+    ),
+    cause: nonEmpty(rest.join("\n")),
+  };
 }
 
 export function buildTimelineErrorDisplay(
@@ -76,8 +148,9 @@ function resolveErrorTitleDetail(
     message.providerErrorInfo &&
     message.providerErrorInfo.category !== "unknown"
   ) {
-    const title =
-      providerErrorCategoryTitles[message.providerErrorInfo.category];
+    const title = getProviderErrorCategoryTitle(
+      message.providerErrorInfo.category,
+    );
     return { title, detail: detailBeyondTitle(message.detail, title) };
   }
 
@@ -93,7 +166,9 @@ function resolveErrorTitleDetail(
 }
 
 function genericErrorTitle(rawType: string): string {
-  return rawType === "provider/error" ? "Provider error" : "System error";
+  return rawType === "provider/error"
+    ? t("threadView.error.providerGeneric", "Provider error")
+    : t("threadView.error.systemGeneric", "System error");
 }
 
 function detailBeyondTitle(

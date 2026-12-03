@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { Fragment, useRef, useState } from "react";
 import type { TimelineToolArgs } from "@bb/server-contract";
 import { cn } from "@bb/shared-ui/lib/utils";
@@ -29,6 +30,7 @@ interface CollapsibleHeaderProps {
 }
 
 function CollapsibleHeader({ toolName, argEntries }: CollapsibleHeaderProps) {
+  const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const overflows = useIsOverflowing({
@@ -59,7 +61,7 @@ function CollapsibleHeader({ toolName, argEntries }: CollapsibleHeaderProps) {
           <ConversationMessageInlineOverflowToggle
             buttonBackgroundClassName="bg-card"
             fadeFromClassName="from-card"
-            label="Show more"
+            label={t("thread.timeline.showMore", "Show more")}
             onToggle={() => setExpanded(true)}
           />
         ) : null}
@@ -72,7 +74,7 @@ function CollapsibleHeader({ toolName, argEntries }: CollapsibleHeaderProps) {
             className="text-muted-foreground hover:text-foreground"
             aria-expanded={true}
           >
-            Show less
+            {t("thread.pending.showLess", "Show less")}
           </button>
         </div>
       ) : null}

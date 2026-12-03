@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import {
   createContext,
   useCallback,
@@ -719,6 +720,7 @@ export function ComposerRendererHostProvider({
 }
 
 export function ComposerBox(props: ComposerBoxProps) {
+  const { t } = useTranslation();
   const replacement = useComposerReplacement();
   const bootSettled = usePluginFrontendsSettled();
   const loadFailed = usePluginFrontendLoadFailed();
@@ -733,16 +735,34 @@ export function ComposerBox(props: ComposerBoxProps) {
   }, [pluginId]);
   const handleCrash = useCallback(
     (crashedPluginId: string) => {
-      appToast.error(`${registration?.title ?? "Composer"} crashed`, {
-        description:
-          fallback === null
-            ? `The ${crashedPluginId} plugin's composer stopped working.`
-            : `The ${crashedPluginId} plugin's composer stopped working; showing ${fallback.title} until you reload it.`,
-        action: { label: "Reload", onClick: handleReload },
-        duration: Number.POSITIVE_INFINITY,
-      });
+      appToast.error(
+        t("promptbox.composer.crashedTitle", "{title} crashed", {
+          title:
+            registration?.title ??
+            t("promptbox.composer.defaultTitle", "Composer"),
+        }),
+        {
+          description:
+            fallback === null
+              ? t(
+                  "promptbox.composer.crashedDesc",
+                  "The {pluginId} plugin's composer stopped working.",
+                  { pluginId: crashedPluginId },
+                )
+              : t(
+                  "promptbox.composer.crashedDescFallback",
+                  "The {pluginId} plugin's composer stopped working; showing {fallbackTitle} until you reload it.",
+                  { pluginId: crashedPluginId, fallbackTitle: fallback.title },
+                ),
+          action: {
+            label: t("promptbox.placeholder.reload", "Reload"),
+            onClick: handleReload,
+          },
+          duration: Number.POSITIVE_INFINITY,
+        },
+      );
     },
-    [fallback, handleReload, registration?.title],
+    [fallback, handleReload, registration?.title, t],
   );
 
   if (registration === null) {

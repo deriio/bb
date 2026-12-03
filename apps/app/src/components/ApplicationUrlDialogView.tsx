@@ -1,4 +1,5 @@
 import { useState, useSyncExternalStore } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import { Checkbox } from "@bb/shared-ui/checkbox";
 import { Button } from "@bb/shared-ui/button";
 import {
@@ -16,6 +17,7 @@ import {
 } from "@/lib/application-url";
 
 export function ApplicationUrlDialogView() {
+  const { t } = useTranslation();
   const confirmation = useSyncExternalStore(
     subscribeApplicationUrlConfirmation,
     getApplicationUrlConfirmation,
@@ -34,10 +36,12 @@ export function ApplicationUrlDialogView() {
       <DialogContent>
         <DialogHeader>
           <DialogTitle>
-            Open this {confirmation?.target.scheme} link?
+            {t("appUrl.title", "Open this {scheme} link?", {
+              scheme: confirmation?.target.scheme ?? "",
+            })}
           </DialogTitle>
           <DialogDescription>
-            This will open an application on this device.
+            {t("appUrl.desc", "This will open an application on this device.")}
           </DialogDescription>
         </DialogHeader>
         <p className="break-all text-sm select-text">
@@ -50,8 +54,11 @@ export function ApplicationUrlDialogView() {
               setRememberedConfirmation(checked === true ? confirmation : null)
             }
           />
-          Always allow {confirmation?.target.scheme} links for this BB site on
-          this device
+          {t(
+            "appUrl.remember",
+            "Always allow {scheme} links for this BB site on this device",
+            { scheme: confirmation?.target.scheme ?? "" },
+          )}
         </label>
         <DialogFooter>
           <Button
@@ -61,14 +68,14 @@ export function ApplicationUrlDialogView() {
               resolveApplicationUrlConfirmation("cancel");
             }}
           >
-            Cancel
+            {t("common.cancel", "Cancel")}
           </Button>
           <Button
             onClick={() => {
               resolveApplicationUrlConfirmation(remember ? "always" : "open");
             }}
           >
-            Open
+            {t("common.open", "Open")}
           </Button>
         </DialogFooter>
       </DialogContent>

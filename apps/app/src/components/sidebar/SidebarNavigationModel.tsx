@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import {
   createContext,
   useContext,
@@ -152,11 +153,18 @@ async function disableNavigationPlugin({
 }): Promise<void> {
   try {
     await disable();
-    appToast.success(`${label} disabled`);
+    appToast.success(
+      t("sidebar.nav.pluginDisabled", "{label} disabled", { label }),
+    );
   } catch (error) {
-    appToast.error(`Failed to disable ${label}`, {
-      description: error instanceof Error ? error.message : String(error),
-    });
+    appToast.error(
+      t("sidebar.nav.pluginDisableFailed", "Failed to disable {label}", {
+        label,
+      }),
+      {
+        description: error instanceof Error ? error.message : String(error),
+      },
+    );
     throw error;
   } finally {
     await invalidatePluginList({ queryClient: appQueryClient });

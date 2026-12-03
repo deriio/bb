@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { memo, Suspense, useMemo } from "react";
 import { CORE_PLUGIN_ID } from "@bb/domain";
 import { cn } from "@bb/shared-ui/lib/utils";
@@ -38,6 +39,7 @@ export const MessageMetadata = memo(function MessageMetadata({
 }: MessageMetadataProps & {
   placement: ExperimentalMessageMetadataPlacement;
 }) {
+  const { t } = useTranslation();
   const message = useMemo<ExperimentalMessageMetadataContext>(
     () => ({
       id,
@@ -66,7 +68,7 @@ export const MessageMetadata = memo(function MessageMetadata({
               "has-[>*>*]:mb-1",
             )
       }
-      aria-label="Message metadata"
+      aria-label={t("thread.timeline.messageMetadata", "Message metadata")}
       data-message-action-metadata={placement === "actionRow" ? "" : undefined}
     >
       {contributions.map((slot) =>

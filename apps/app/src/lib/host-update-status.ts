@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import type { Host } from "@bb/domain";
 import { HOST_DAEMON_PROTOCOL_VERSION } from "@bb/host-daemon-contract/protocol";
 
@@ -30,5 +31,12 @@ export function formatHostUpdateStatus(host: Host): string | null {
   if (!hostNeedsUpdate(host)) {
     return null;
   }
-  return `Needs update · daemon protocol ${host.lastRejectedProtocolVersion} · server protocol ${HOST_DAEMON_PROTOCOL_VERSION}`;
+  return t(
+    "appLib.host.needsUpdateStatus",
+    "Needs update · daemon protocol {daemonVersion} · server protocol {serverVersion}",
+    {
+      daemonVersion: String(host.lastRejectedProtocolVersion),
+      serverVersion: HOST_DAEMON_PROTOCOL_VERSION,
+    },
+  );
 }

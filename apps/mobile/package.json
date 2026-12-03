@@ -23,6 +23,7 @@
     "@bb/connect-client": "workspace:*",
     "@bb/core-ui": "workspace:*",
     "@bb/domain": "workspace:*",
+    "@bb/i18n": "workspace:*",
     "@bb/mobile-bridge": "workspace:*",
     "@bb/sdk": "workspace:*",
     "@bb/server-contract": "workspace:*",

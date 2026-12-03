@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import {
   describePushStatus,
@@ -30,6 +31,7 @@ export function usePushRegistration(profile: {
   serverUrl: string;
   mode: "direct" | "connect";
 }): PushRegistration {
+  useTranslation();
   const controller = getPushRegistrationController();
   const notifications = getPushNotificationsModule();
   const storeSnapshot = usePushStoreSnapshot();

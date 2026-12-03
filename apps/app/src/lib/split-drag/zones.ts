@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import type { SplitSide } from "@/lib/split-layout";
 
 export type SplitZone = SplitSide | "center";
@@ -87,20 +88,58 @@ interface ThreadDropInput {
   atMaxPanes: boolean;
 }
 
+function splitZoneLabel(side: SplitSide): string {
+  switch (side) {
+    case "left":
+      return t("appLib.splitDrag.split.left", "Split left");
+    case "right":
+      return t("appLib.splitDrag.split.right", "Split right");
+    case "top":
+      return t("appLib.splitDrag.split.top", "Split top");
+    case "bottom":
+      return t("appLib.splitDrag.split.bottom", "Split bottom");
+  }
+}
+
+function moveZoneLabel(side: SplitSide): string {
+  switch (side) {
+    case "left":
+      return t("appLib.splitDrag.move.left", "Move left");
+    case "right":
+      return t("appLib.splitDrag.move.right", "Move right");
+    case "top":
+      return t("appLib.splitDrag.move.top", "Move top");
+    case "bottom":
+      return t("appLib.splitDrag.move.bottom", "Move bottom");
+  }
+}
+
 export function decideThreadDrop({
   zone,
   threadAlreadyOpen,
   atMaxPanes,
 }: ThreadDropInput): ZoneDecision {
   if (threadAlreadyOpen) {
-    return { zone: "center", label: "Already open — focus pane" };
+    return {
+      zone: "center",
+      label: t(
+        "appLib.splitDrag.alreadyOpenFocusPane",
+        "Already open — focus pane",
+      ),
+    };
   }
   if (atMaxPanes) {
-    return { zone: "center", label: "Replace this chat" };
+    return {
+      zone: "center",
+      label: t("appLib.splitDrag.replaceThisChat", "Replace this chat"),
+    };
   }
   return {
     zone,
-    label: zone === "center" ? "Replace this chat" : `Split ${zone}`,
+    label:
+      zone === "center"
+        ? t("appLib.splitDrag.replaceThisChat", "Replace this chat")
+        : splitZoneLabel(zone),
   };
 }
 
@@ -117,8 +156,8 @@ export function decidePaneDrop({
     return null;
   }
   return zone === "center"
-    ? { zone, label: "Swap chats" }
-    : { zone, label: `Move ${zone}` };
+    ? { zone, label: t("appLib.splitDrag.swapChats", "Swap chats") }
+    : { zone, label: moveZoneLabel(zone) };
 }
 
 interface SidebarSplitDragEngageInput {

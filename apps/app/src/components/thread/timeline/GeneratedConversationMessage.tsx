@@ -1,3 +1,5 @@
+import { t, tp } from "@bb/i18n";
+import { useTranslation } from "@bb/i18n/react";
 import {
   memo,
   useCallback,
@@ -206,22 +208,24 @@ function subjectSegment(
   });
 }
 
-const SYSTEM_MESSAGE_FALLBACK_SEGMENTS: TimelineTitleSegment[] = [
-  timelineTitleSegment({
-    em: false,
-    link: null,
-    shimmer: false,
-    text: "System Message",
-    truncate: true,
-  }),
-];
+function getSystemMessageFallbackSegments(): TimelineTitleSegment[] {
+  return [
+    timelineTitleSegment({
+      em: false,
+      link: null,
+      shimmer: false,
+      text: t("thread.timeline.systemMessage", "System Message"),
+      truncate: true,
+    }),
+  ];
+}
 
 function threadSubjectTitleSegments(
   subject: SystemMessageSubject | null,
   verb: string,
 ): TimelineTitleSegment[] {
   if (subject === null || subject.kind !== "thread") {
-    return SYSTEM_MESSAGE_FALLBACK_SEGMENTS;
+    return getSystemMessageFallbackSegments();
   }
   return [
     subjectSegment(subject.threadName, subject.threadId),
@@ -235,39 +239,74 @@ export function systemMessageTitleSegments(
 ): TimelineTitleSegment[] {
   switch (systemMessageKind) {
     case "ownership-assigned":
-      return threadSubjectTitleSegments(subject, "assigned to you");
+      return threadSubjectTitleSegments(
+        subject,
+        t("thread.timeline.ownershipAssigned", "assigned to you"),
+      );
     case "ownership-removed":
-      return threadSubjectTitleSegments(subject, "unassigned");
+      return threadSubjectTitleSegments(
+        subject,
+        t("thread.timeline.ownershipRemoved", "unassigned"),
+      );
     case "ownership-batch":
       return subject !== null && subject.kind === "thread-batch"
-        ? [verbSegment(`Ownership changed for ${subject.count} threads`)]
-        : SYSTEM_MESSAGE_FALLBACK_SEGMENTS;
+        ? [
+            verbSegment(
+              tp("thread.timeline.ownershipBatch", subject.count, {
+                one: "Ownership changed for {count} thread",
+                other: "Ownership changed for {count} threads",
+              }),
+            ),
+          ]
+        : getSystemMessageFallbackSegments();
     case "child-needs-attention":
-      return threadSubjectTitleSegments(subject, "needs attention");
+      return threadSubjectTitleSegments(
+        subject,
+        t("thread.timeline.childNeedsAttention", "needs attention"),
+      );
     case "child-completed":
-      return threadSubjectTitleSegments(subject, "finished");
+      return threadSubjectTitleSegments(
+        subject,
+        t("thread.timeline.childCompleted", "finished"),
+      );
     case "child-failed":
-      return threadSubjectTitleSegments(subject, "failed");
+      return threadSubjectTitleSegments(
+        subject,
+        t("thread.timeline.childFailed", "failed"),
+      );
     case "child-interrupted":
-      return threadSubjectTitleSegments(subject, "was interrupted");
+      return threadSubjectTitleSegments(
+        subject,
+        t("thread.timeline.childInterrupted", "was interrupted"),
+      );
     case "child-outcome-batch":
       return subject !== null && subject.kind === "thread-batch"
-        ? [verbSegment(`${subject.count} threads updated`)]
-        : SYSTEM_MESSAGE_FALLBACK_SEGMENTS;
+        ? [
+            verbSegment(
+              tp("thread.timeline.childOutcomeBatch", subject.count, {
+                one: "{count} thread updated",
+                other: "{count} threads updated",
+              }),
+            ),
+          ]
+        : getSystemMessageFallbackSegments();
     case "tool-result-delivered":
       return subject !== null && subject.kind === "tool-call"
         ? [
-            verbSegment("Delivered"),
+            verbSegment(t("thread.timeline.delivered", "Delivered")),
             subjectSegment(subject.toolName, null),
-            verbSegment("result"),
+            verbSegment(t("thread.timeline.result", "result")),
           ]
-        : SYSTEM_MESSAGE_FALLBACK_SEGMENTS;
+        : getSystemMessageFallbackSegments();
     case "environment-directory-updated":
       return subject !== null && subject.kind === "directory"
-        ? [verbSegment("Continued in"), subjectSegment(subject.path, null)]
-        : SYSTEM_MESSAGE_FALLBACK_SEGMENTS;
+        ? [
+            verbSegment(t("thread.timeline.continuedIn", "Continued in")),
+            subjectSegment(subject.path, null),
+          ]
+        : getSystemMessageFallbackSegments();
     case "unlabeled":
-      return SYSTEM_MESSAGE_FALLBACK_SEGMENTS;
+      return getSystemMessageFallbackSegments();
   }
 }
 
@@ -280,7 +319,9 @@ export function generatedConversationTitle({
   systemMessageSubject,
 }: GeneratedConversationTitleArgs): TimelineTitle {
   const agentLeadIn =
-    sourceKind === "agent-recipient" ? "Sent to" : "Message from";
+    sourceKind === "agent-recipient"
+      ? t("thread.timeline.sentTo", "Sent to")
+      : t("thread.timeline.messageFrom", "Message from");
   const sideChatAction =
     sourceIsPluginSideChat && sourceThreadId !== null
       ? ({ kind: "open-plugin-side-chat", threadId: sourceThreadId } as const)
@@ -308,7 +349,7 @@ export function generatedConversationTitle({
           }),
         ]
       : sourceKind === "automation"
-        ? [verbSegment("Automation")]
+        ? [verbSegment(t("thread.timeline.automation", "Automation"))]
         : systemMessageTitleSegments(systemMessageKind, systemMessageSubject);
 
   return {
@@ -328,11 +369,11 @@ function generatedConversationEmptyText(
   switch (sourceKind) {
     case "agent":
     case "agent-recipient":
-      return "Sent an agent message";
+      return t("thread.timeline.emptyAgent", "Sent an agent message");
     case "automation":
-      return "Ran an automation";
+      return t("thread.timeline.emptyAutomation", "Ran an automation");
     case "system":
-      return "Sent a BB system message";
+      return t("thread.timeline.emptySystem", "Sent a BB system message");
   }
 }
 
@@ -398,10 +439,12 @@ function GeneratedAgentSourceTitle({
   sourceThreadId,
   title,
 }: GeneratedAgentSourceTitleProps) {
+  const { t } = useTranslation();
   const sourceDisplayName = useThreadTitleDisplayText(sourceName);
   const sourceTitleAction =
     title.action && onTitleAction ? onTitleAction(title.action) : null;
-  const leadIn = title.segments[0]?.text ?? "Message from";
+  const leadIn =
+    title.segments[0]?.text ?? t("thread.timeline.messageFrom", "Message from");
 
   return (
     <span
@@ -453,11 +496,14 @@ function GeneratedAutomationTitle({
   requestLabel,
   timestamp,
 }: GeneratedAutomationTitleProps) {
+  const { t } = useTranslation();
   const [now] = useState(() => new Date());
   return (
     <span className="inline-flex min-w-0 max-w-full items-center gap-1 whitespace-nowrap text-sm leading-5">
       {automationLink === null ? (
-        <span className="shrink-0">Automation</span>
+        <span className="shrink-0">
+          {t("thread.timeline.automation", "Automation")}
+        </span>
       ) : (
         <RouteAnchor
           href={generatePath(AUTOMATION_DETAIL_ROUTE_PATH, {

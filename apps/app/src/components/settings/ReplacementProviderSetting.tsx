@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import {
   AUTOMATIC_REPLACEMENT_PROVIDER,
   BUILT_IN_REPLACEMENT_PROVIDER,
@@ -43,6 +44,7 @@ export function ReplacementProviderSetting({
   value: string;
   onSelect: (value: string) => void;
 }) {
+  const { t } = useTranslation();
   const bbPluginIds = useBbPluginIds();
   const isBundled = (slot: ReplacementProviderSlot) =>
     bbPluginIds.has(slot.pluginId);
@@ -55,21 +57,38 @@ export function ReplacementProviderSetting({
     rule.automatic === "none"
       ? {
           key: AUTOMATIC_REPLACEMENT_PROVIDER,
-          title: "Not chosen",
-          description:
+          title: t(
+            "settings.pluginChoices.replacement.notChosenTitle",
+            "Not chosen",
+          ),
+          description: t(
+            "settings.pluginChoices.replacement.notChosenDescription",
             "Shows a plugin picker in the message, with the directive text, until you pick a plugin.",
+          ),
         }
       : {
           key: AUTOMATIC_REPLACEMENT_PROVIDER,
-          title: "Automatic",
+          title: t(
+            "settings.pluginChoices.replacement.automaticTitle",
+            "Automatic",
+          ),
           description:
             automaticProvider === undefined
-              ? `Chooses ${builtIn?.title ?? "bb"}.`
-              : `Chooses ${automaticProvider.title} (${
-                  isBundled(automaticProvider)
-                    ? "from bb"
-                    : automaticProvider.pluginId
-                }).`,
+              ? t(
+                  "settings.pluginChoices.replacement.chooses",
+                  "Chooses {target}.",
+                  { target: builtIn?.title ?? "bb" },
+                )
+              : t(
+                  "settings.pluginChoices.replacement.choosesWithSource",
+                  "Chooses {title} ({source}).",
+                  {
+                    title: automaticProvider.title,
+                    source: isBundled(automaticProvider)
+                      ? t("settings.pluginChoices.replacement.fromBb", "from bb")
+                      : automaticProvider.pluginId,
+                  },
+                ),
         };
   const sharedTitles = new Set(
     slots
@@ -89,16 +108,34 @@ export function ReplacementProviderSetting({
     isBundled(slot)
       ? {
           key: replacementProviderKey(slot),
-          title: `${titleOf(slot)} (from bb)`,
-          description: slot.description ?? `From the ${slot.pluginId} plugin.`,
+          title: t(
+            "settings.pluginChoices.replacement.titleFromBb",
+            "{title} (from bb)",
+            { title: titleOf(slot) },
+          ),
+          description:
+            slot.description ??
+            t(
+              "settings.pluginChoices.replacement.fromPlugin",
+              "From the {pluginId} plugin.",
+              { pluginId: slot.pluginId },
+            ),
         }
       : {
           key: replacementProviderKey(slot),
           title: titleOf(slot),
           description:
             slot.description === undefined
-              ? `From the ${slot.pluginId} plugin.`
-              : `${slot.pluginId} plugin. ${slot.description}`,
+              ? t(
+                  "settings.pluginChoices.replacement.fromPlugin",
+                  "From the {pluginId} plugin.",
+                  { pluginId: slot.pluginId },
+                )
+              : t(
+                  "settings.pluginChoices.replacement.pluginWithDescription",
+                  "{pluginId} plugin. {description}",
+                  { pluginId: slot.pluginId, description: slot.description },
+                ),
         };
   const options = [
     automaticOption,

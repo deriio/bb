@@ -67,6 +67,7 @@ export interface DesktopFindViewManager {
   close(hostWindow: FindViewHostWindow): void;
   layout(hostWindow: FindViewHostWindow): void;
   releaseWindow(hostWebContentsId: number): void;
+  refreshLocale?(): void;
   destroyAll(): void;
 }
 
@@ -307,6 +308,13 @@ export function createDesktopFindViewManager({
         return;
       }
       destroyEntry(entry);
+    },
+    refreshLocale() {
+      for (const entry of entriesByHostId.values()) {
+        if (!entry.view.webContents.isDestroyed()) {
+          void entry.view.webContents.loadURL(createFindBarViewUrl());
+        }
+      }
     },
     destroyAll() {
       for (const entry of [...entriesByHostId.values()]) {

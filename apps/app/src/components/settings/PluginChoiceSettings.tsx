@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { useAtom, type WritableAtom } from "jotai";
 import type { SetStateAction } from "react";
 import {
@@ -47,6 +48,7 @@ type PickMapAtom = WritableAtom<
 >;
 
 interface SlotChoice {
+  id: string;
   kind: "slot";
   label: string;
   description: string;
@@ -92,6 +94,8 @@ export interface PluginChoices {
 }
 
 export function usePluginChoices(): PluginChoices {
+  const { t } = useTranslation();
+  const bbBuiltIn = t("settings.pluginChoices.builtInName", BB_BUILT_IN);
   const navigations = usePluginSlotKind("experimentalSidebarNavigations");
   const threadLists = usePluginSlotKind("threadLists");
   const composers = usePluginSlotKind("composers");
@@ -105,62 +109,96 @@ export function usePluginChoices(): PluginChoices {
 
   const slots: SlotChoice[] = [
     {
+      id: "navigation",
       kind: "slot",
-      label: "Navigation",
-      description:
+      label: t("settings.pluginChoices.navigation.label", "Navigation"),
+      description: t(
+        "settings.pluginChoices.navigation.description",
         "What draws New thread, Plugins, Skills, and plugin pages in the sidebar.",
+      ),
       claimants: navigations,
       atom: sidebarNavigationProviderAtom,
       rule: PLUGIN_ONLY_RULE,
       builtIn: null,
     },
     {
+      id: "threadList",
       kind: "slot",
-      label: "Sidebar thread list",
-      description: "Which plugin draws your threads in the sidebar.",
+      label: t(
+        "settings.pluginChoices.threadList.label",
+        "Sidebar thread list",
+      ),
+      description: t(
+        "settings.pluginChoices.threadList.description",
+        "Which plugin draws your threads in the sidebar.",
+      ),
       claimants: threadLists,
       atom: threadListProviderAtom,
       rule: PLUGIN_ONLY_RULE,
       builtIn: null,
     },
     {
+      id: "sourceCode",
       kind: "slot",
-      label: "Source code",
-      description: "Source files in the file preview and plugin views.",
+      label: t("settings.pluginChoices.sourceCode.label", "Source code"),
+      description: t(
+        "settings.pluginChoices.sourceCode.description",
+        "Source files in the file preview and plugin views.",
+      ),
       claimants: sourceCodeRenderers,
       atom: sourceCodeRendererProviderAtom,
       rule: REPLACEMENT_RULE,
       builtIn: {
-        title: BB_BUILT_IN,
-        description: "Syntax highlighting and gutters from the bb code theme.",
+        title: bbBuiltIn,
+        description: t(
+          "settings.pluginChoices.sourceCode.builtInDescription",
+          "Syntax highlighting and gutters from the bb code theme.",
+        ),
       },
     },
     {
+      id: "diffs",
       kind: "slot",
-      label: "Diffs",
-      description: "File diffs in threads, the diff panel, and plugin views.",
+      label: t("settings.pluginChoices.diffs.label", "Diffs"),
+      description: t(
+        "settings.pluginChoices.diffs.description",
+        "File diffs in threads, the diff panel, and plugin views.",
+      ),
       claimants: diffRenderers,
       atom: diffRendererProviderAtom,
       rule: REPLACEMENT_RULE,
       builtIn: {
-        title: BB_BUILT_IN,
-        description: "Unified and split diffs from the bb code theme.",
+        title: bbBuiltIn,
+        description: t(
+          "settings.pluginChoices.diffs.builtInDescription",
+          "Unified and split diffs from the bb code theme.",
+        ),
       },
     },
     {
+      id: "composer",
       kind: "slot",
-      label: "Composer",
-      description:
+      label: t("settings.pluginChoices.composer.label", "Composer"),
+      description: t(
+        "settings.pluginChoices.composer.description",
         "The prompt box in threads, the New thread screen, and message editors.",
+      ),
       claimants: composers,
       atom: composerRendererProviderAtom,
       rule: PLUGIN_ONLY_RULE,
       builtIn: null,
     },
     {
+      id: "threadHeaderTitle",
       kind: "slot",
-      label: "Thread header title",
-      description: "The thread title at the top of a thread.",
+      label: t(
+        "settings.pluginChoices.threadHeaderTitle.label",
+        "Thread header title",
+      ),
+      description: t(
+        "settings.pluginChoices.threadHeaderTitle.description",
+        "The thread title at the top of a thread.",
+      ),
       claimants: threadHeaderTitles.map((slot) => ({
         pluginId: slot.pluginId,
         id: slot.id,
@@ -169,14 +207,21 @@ export function usePluginChoices(): PluginChoices {
       atom: threadHeaderTitleProviderAtom,
       rule: REPLACEMENT_RULE,
       builtIn: {
-        title: BB_BUILT_IN,
-        description: "The thread's name, renamed in place.",
+        title: bbBuiltIn,
+        description: t(
+          "settings.pluginChoices.threadHeaderTitle.builtInDescription",
+          "The thread's name, renamed in place.",
+        ),
       },
     },
     {
+      id: "threadOutline",
       kind: "slot",
-      label: "Thread outline",
-      description: "The outline of your messages beside a thread.",
+      label: t("settings.pluginChoices.threadOutline.label", "Thread outline"),
+      description: t(
+        "settings.pluginChoices.threadOutline.description",
+        "The outline of your messages beside a thread.",
+      ),
       claimants: threadRailOutlines.map((slot) => ({
         pluginId: slot.pluginId,
         id: slot.id,
@@ -185,15 +230,21 @@ export function usePluginChoices(): PluginChoices {
       atom: threadRailOutlineProviderAtom,
       rule: REPLACEMENT_RULE,
       builtIn: {
-        title: BB_BUILT_IN,
-        description: "A rail of your messages that jumps to each one.",
+        title: bbBuiltIn,
+        description: t(
+          "settings.pluginChoices.threadOutline.builtInDescription",
+          "A rail of your messages that jumps to each one.",
+        ),
       },
     },
   ];
 
   const fileOpeners: KeyedChoice = {
     kind: "keyed",
-    noun: (keys) => `${keys.map((key) => `.${key}`).join(", ")} files`,
+    noun: (keys) =>
+      t("settings.pluginChoices.fileOpeners.noun", "{extensions} files", {
+        extensions: keys.map((key) => `.${key}`).join(", "),
+      }),
     description: null,
     claimantsByKey: groupByKey(
       fileOpenerSlots,
@@ -202,11 +253,23 @@ export function usePluginChoices(): PluginChoices {
     ),
     atom: fileOpenerPreferenceAtom,
     rule: REPLACEMENT_RULE,
-    builtIn: { title: "Built-in preview", description: "bb's file preview." },
+    builtIn: {
+      title: t(
+        "settings.pluginChoices.fileOpeners.builtInTitle",
+        "Built-in preview",
+      ),
+      description: t(
+        "settings.pluginChoices.fileOpeners.builtInDescription",
+        "bb's file preview.",
+      ),
+    },
   };
   const codeFences: KeyedChoice = {
     kind: "keyed",
-    noun: (keys) => `${keys.join(", ")} code blocks`,
+    noun: (keys) =>
+      t("settings.pluginChoices.codeFences.noun", "{languages} code blocks", {
+        languages: keys.join(", "),
+      }),
     description: null,
     claimantsByKey: groupByKey(
       codeFenceRenderers,
@@ -219,11 +282,20 @@ export function usePluginChoices(): PluginChoices {
     ),
     atom: codeFencePicksAtom,
     rule: REPLACEMENT_RULE,
-    builtIn: { title: BB_BUILT_IN, description: "bb's code block." },
+    builtIn: {
+      title: bbBuiltIn,
+      description: t(
+        "settings.pluginChoices.codeFences.builtInDescription",
+        "bb's code block.",
+      ),
+    },
   };
   const directives: KeyedChoice = {
     kind: "keyed",
-    noun: (keys) => `${keys.map((key) => `::${key}`).join(", ")} directives`,
+    noun: (keys) =>
+      t("settings.pluginChoices.directives.noun", "{directives} directives", {
+        directives: keys.map((key) => `::${key}`).join(", "),
+      }),
     description: null,
     claimantsByKey: groupByKey(
       messageDirectives,
@@ -237,8 +309,14 @@ export function usePluginChoices(): PluginChoices {
     atom: messageDirectivePicksAtom,
     rule: NO_AUTOMATIC_RULE,
     builtIn: {
-      title: "Show as text",
-      description: "Shows the directive's source text.",
+      title: t(
+        "settings.pluginChoices.directives.builtInTitle",
+        "Show as text",
+      ),
+      description: t(
+        "settings.pluginChoices.directives.builtInDescription",
+        "Shows the directive's source text.",
+      ),
     },
   };
 
@@ -264,12 +342,16 @@ export function PluginSlotChoiceRows() {
 }
 
 export function FileOpenerChoicesSection() {
+  const { t } = useTranslation();
   const { fileOpeners } = usePluginChoices();
   if (!hasKeyedChoices(fileOpeners)) return null;
   return (
     <SettingsSection
-      title={FILE_OPENERS_TITLE}
-      description="Automatically use matching plugins, or choose a viewer for each file type. Right-click a file link for a one-off choice."
+      title={t("settings.files.openers.title", FILE_OPENERS_TITLE)}
+      description={t(
+        "settings.files.openers.description",
+        "Automatically use matching plugins, or choose a viewer for each file type. Right-click a file link for a one-off choice.",
+      )}
     >
       <div className="space-y-5">
         <KeyedChoiceRows choice={fileOpeners} />
@@ -279,14 +361,18 @@ export function FileOpenerChoicesSection() {
 }
 
 export function MarkdownRendererChoicesSection() {
+  const { t } = useTranslation();
   const { codeFences, directives } = usePluginChoices();
   if (!hasKeyedChoices(codeFences) && !hasKeyedChoices(directives)) {
     return null;
   }
   return (
     <SettingsSection
-      title={MARKDOWN_SETTINGS_TITLE}
-      description="Choose how code blocks and directives are rendered in Markdown."
+      title={t("settings.pluginChoices.markdown.title", MARKDOWN_SETTINGS_TITLE)}
+      description={t(
+        "settings.pluginChoices.markdown.description",
+        "Choose how code blocks and directives are rendered in Markdown.",
+      )}
     >
       <div className="space-y-5">
         <KeyedChoiceRows choice={codeFences} />
@@ -317,6 +403,7 @@ function claimantSetKey(claimants: readonly ChoiceClaimant[]): string {
 }
 
 function KeyedChoiceRows({ choice }: { choice: KeyedChoice }) {
+  const { t } = useTranslation();
   const [picks, setPicks] = useAtom(choice.atom);
   const groups = new Map<
     string,
@@ -341,7 +428,11 @@ function KeyedChoiceRows({ choice }: { choice: KeyedChoice }) {
         key={group.keys.join(",")}
         label={label}
         description={choice.description}
-        triggerAriaLabel={`Plugin for ${label}`}
+        triggerAriaLabel={t(
+          "settings.pluginChoices.triggerAria",
+          "Plugin for {label}",
+          { label },
+        )}
         builtIn={choice.builtIn}
         rule={
           choice.rule.automatic === "none" && group.claimants.length === 1

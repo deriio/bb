@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import { Button } from "@bb/shared-ui/button";
 import { usePointerCoarse } from "@bb/shared-ui/hooks/use-pointer-coarse";
 import { Icon } from "@bb/shared-ui/icon";
@@ -51,9 +52,14 @@ export function PaletteThreadViewMenu({
   ) => void;
   onCloseAutoFocus: (event: Event) => void;
 }) {
+  const { t } = useTranslation();
   const isPointerCoarse = usePointerCoarse();
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const [sideOffset, setSideOffset] = useState(MENU_GAP_PX);
+  const directionLabel = (dir: PaletteThreadSortDirection) =>
+    dir === "ascending"
+      ? t("commands.threadViewMenu.direction.ascending", "ascending")
+      : t("commands.threadViewMenu.direction.descending", "descending");
   return (
     <DropdownMenu
       modal={false}
@@ -74,9 +80,26 @@ export function PaletteThreadViewMenu({
           variant="ghost"
           size="sm"
           className="w-8 justify-center px-0 text-subtle-foreground"
-          aria-label={`Filter and sort: ${threadLifecycleFilterLabel(lifecycles)}, ${sortLabel(sort)}${
-            sort === "relevance" ? "" : `, ${sortDirection}`
-          }`}
+          aria-label={
+            sort === "relevance"
+              ? t(
+                  "commands.threadViewMenu.triggerAriaLabel",
+                  "Filter and sort: {filter}, {sort}",
+                  {
+                    filter: threadLifecycleFilterLabel(lifecycles),
+                    sort: sortLabel(sort),
+                  },
+                )
+              : t(
+                  "commands.threadViewMenu.triggerAriaLabelWithDir",
+                  "Filter and sort: {filter}, {sort}, {direction}",
+                  {
+                    filter: threadLifecycleFilterLabel(lifecycles),
+                    sort: sortLabel(sort),
+                    direction: directionLabel(sortDirection),
+                  },
+                )
+          }
         >
           <Icon
             name="SlidersHorizontal"
@@ -89,12 +112,14 @@ export function PaletteThreadViewMenu({
         side={isPointerCoarse ? "bottom" : "right"}
         align={isPointerCoarse ? "end" : "start"}
         sideOffset={isPointerCoarse ? undefined : sideOffset}
-        mobileTitle="Filter and sort"
+        mobileTitle={t("commands.threadViewMenu.title", "Filter and sort")}
         onCloseAutoFocus={onCloseAutoFocus}
       >
-        <DropdownMenuGroup aria-label="Filter">
+        <DropdownMenuGroup
+          aria-label={t("commands.threadViewMenu.filter", "Filter")}
+        >
           <DropdownMenuLabel className={MENU_SECTION_LABEL_CLASS}>
-            Filter
+            {t("commands.threadViewMenu.filter", "Filter")}
           </DropdownMenuLabel>
           <ThreadLifecycleFilterItems
             value={lifecycles}
@@ -102,9 +127,11 @@ export function PaletteThreadViewMenu({
           />
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuGroup aria-label="Sort by">
+        <DropdownMenuGroup
+          aria-label={t("commands.threadViewMenu.sortBy", "Sort by")}
+        >
           <DropdownMenuLabel className={MENU_SECTION_LABEL_CLASS}>
-            Sort by
+            {t("commands.threadViewMenu.sortBy", "Sort by")}
           </DropdownMenuLabel>
           {PALETTE_THREAD_SORT_OPTIONS.map((option) => {
             const selected = option.value === sort;
@@ -123,7 +150,15 @@ export function PaletteThreadViewMenu({
                 aria-checked={selected}
                 aria-label={
                   selected && reversible
-                    ? `${option.label}, ${direction}. Sort ${nextDirection}`
+                    ? t(
+                        "commands.threadViewMenu.sortOptionAriaLabel",
+                        "{label}, {direction}. Sort {nextDirection}",
+                        {
+                          label: option.label,
+                          direction: directionLabel(direction),
+                          nextDirection: directionLabel(nextDirection),
+                        },
+                      )
                     : option.label
                 }
                 onSelect={(event) => {

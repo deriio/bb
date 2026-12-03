@@ -6,6 +6,7 @@ import {
   isApprovalPendingInteractionPayload,
   isUserQuestionPendingInteractionPayload,
 } from "@bb/domain";
+import { t } from "@bb/i18n";
 import { assertNever } from "./assert-never.js";
 import { describePendingInteractionToolUse } from "./pending-interaction-tool-use.js";
 
@@ -33,7 +34,10 @@ export function formatPendingInteractionSummary(
   const { interaction } = args;
 
   if (isUserQuestionPendingInteractionPayload(interaction.payload)) {
-    return interaction.payload.questions[0]?.prompt ?? "User answer requested";
+    return (
+      interaction.payload.questions[0]?.prompt ??
+      t("coreUi.pending.userAnswerRequested", "User answer requested")
+    );
   }
 
   if (!isApprovalPendingInteractionPayload(interaction.payload)) {
@@ -48,9 +52,12 @@ export function formatPendingInteractionSummary(
     case "command":
       return interaction.payload.subject.command;
     case "file_change":
-      return "File changes pending approval";
+      return t(
+        "coreUi.pending.fileChangesPending",
+        "File changes pending approval",
+      );
     case "plan":
-      return "Plan ready for review";
+      return t("coreUi.pending.planReady", "Plan ready for review");
     case "tool_use":
       return describePendingInteractionToolUse({
         ...interaction.payload,
@@ -62,5 +69,8 @@ export function formatPendingInteractionSummary(
       return assertNever(interaction.payload.subject);
   }
 
-  return interaction.payload.subject.toolName ?? "Permission request";
+  return (
+    interaction.payload.subject.toolName ??
+    t("coreUi.pending.permissionRequest", "Permission request")
+  );
 }

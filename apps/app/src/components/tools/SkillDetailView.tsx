@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import { Button } from "@bb/shared-ui/button";
 import { Icon } from "@bb/shared-ui/icon";
 import { HOVER_REVEAL_NO_HOVER_VISIBLE_CLASS } from "@bb/shared-ui/hover-reveal";
@@ -51,9 +52,10 @@ interface SkillDetailViewProps {
 }
 
 function SkillPath({ path, href }: { path: string; href?: string }) {
+  const { t } = useTranslation();
   const { copied, copy } = useClipboardCopy({
     text: path,
-    errorMessage: "Failed to copy path.",
+    errorMessage: t("tools.pluginDetail.copyPathFailed", "Failed to copy path."),
   });
   const displayPath = formatHomePathForDisplay(path);
 
@@ -66,7 +68,11 @@ function SkillPath({ path, href }: { path: string; href?: string }) {
               href={href}
               target="_blank"
               rel="noreferrer"
-              aria-label={`Open ${path} in a new tab`}
+              aria-label={t(
+                "tools.skillDetail.openInNewTab",
+                "Open {path} in a new tab",
+                { path },
+              )}
               className="group -ml-1.5 inline-flex max-w-full cursor-pointer items-center gap-1 rounded-md px-1.5 py-1 text-xs text-subtle-foreground transition-colors hover:bg-state-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
               <span className="truncate font-mono">{displayPath}</span>
@@ -79,7 +85,11 @@ function SkillPath({ path, href }: { path: string; href?: string }) {
           ) : (
             <button
               type="button"
-              aria-label={`Copy skill path: ${path}`}
+              aria-label={t(
+                "tools.skillDetail.copySkillPath",
+                "Copy skill path: {path}",
+                { path },
+              )}
               onClick={() => void copy()}
               className="group -ml-1.5 inline-flex max-w-full cursor-pointer items-center gap-1 rounded-md px-1.5 py-1 text-xs text-subtle-foreground transition-colors hover:bg-state-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
@@ -96,7 +106,11 @@ function SkillPath({ path, href }: { path: string; href?: string }) {
           )}
         </TooltipTrigger>
         <TooltipContent>
-          {href ? "Open on skills.sh" : copied ? "Copied" : "Copy path"}
+          {href
+            ? t("tools.skillDetail.openOnSkillsSh", "Open on skills.sh")
+            : copied
+              ? t("tools.pluginDetail.copied", "Copied")
+              : t("tools.pluginDetail.copyPath", "Copy path")}
         </TooltipContent>
       </Tooltip>
     </TooltipProvider>
@@ -232,6 +246,7 @@ export function SkillDetailView({
   footer,
   markdownLinkRouting,
 }: SkillDetailViewProps) {
+  const { t } = useTranslation();
   const directoryPath = getSkillDirectoryPath(path);
   const selectedDisplayPath = formatHomePathForDisplay(selectedPath);
   const selectedFileIsMarkdown = selectedPath.toLowerCase().endsWith(".md");
@@ -254,7 +269,9 @@ export function SkillDetailView({
     >
       <ResourceDetailStack>
         {files.length > 1 ? (
-          <ResourceDetailIncludesSection label="Files">
+          <ResourceDetailIncludesSection
+            label={t("tools.skillDetail.filesLabel", "Files")}
+          >
             <SkillFileList
               files={files}
               selectedPath={selectedPath}
@@ -269,7 +286,9 @@ export function SkillDetailView({
               surface="recessed"
               className="px-3 py-10 text-center text-sm text-muted-foreground"
             >
-              Loading {selectedDisplayPath}…
+              {t("tools.skillDetail.loadingFile", "Loading {path}…", {
+                path: selectedDisplayPath,
+              })}
             </ResourceDetailPanel>
           ) : contentState.kind === "error" ? (
             <ResourceDetailPanel
@@ -294,7 +313,7 @@ export function SkillDetailView({
                 className="mt-3"
                 onClick={contentState.onRetry}
               >
-                Retry
+                {t("tools.skillDetail.retry", "Retry")}
               </Button>
             </ResourceDetailPanel>
           ) : (

@@ -1,4 +1,5 @@
 import { ipcMain, type BrowserWindow } from "electron";
+import { getLocale, t } from "@bb/i18n";
 import { escapeHtmlText } from "@bb/text-utils";
 import {
   createDesktopDialogWindow,
@@ -32,31 +33,55 @@ interface OpenServerUrlDialogArgs {
   preloadPath: string;
 }
 
-const SERVER_URL_DIALOG_TITLES: Record<ServerUrlDialogMode, string> = {
-  add: "Add Server",
-  edit: "Edit Server",
-  rename: "Edit Server",
-};
+function getServerUrlDialogTitle(mode: ServerUrlDialogMode): string {
+  switch (mode) {
+    case "add":
+      return t("desktop.serverDialog.addTitle", "Add Server");
+    case "edit":
+    case "rename":
+      return t("desktop.serverDialog.editTitle", "Edit Server");
+  }
+}
 
-const SERVER_URL_DIALOG_DESCRIPTIONS: Record<ServerUrlDialogMode, string> = {
-  add: "Save another bb server to the Server menu.",
-  edit: "Edit this saved server. Leave the URL empty to remove it.",
-  rename:
-    "Name this bb Connect server. Its address comes from your bb account.",
-};
+function getServerUrlDialogDescription(mode: ServerUrlDialogMode): string {
+  switch (mode) {
+    case "add":
+      return t(
+        "desktop.serverDialog.addDescription",
+        "Save another bb server to the Server menu.",
+      );
+    case "edit":
+      return t(
+        "desktop.serverDialog.editDescription",
+        "Edit this saved server. Leave the URL empty to remove it.",
+      );
+    case "rename":
+      return t(
+        "desktop.serverDialog.renameDescription",
+        "Name this bb Connect server. Its address comes from your bb account.",
+      );
+  }
+}
 
 function renderServerUrlDialogHtml(
   mode: ServerUrlDialogMode,
   initialUrl: string | null,
   initialName: string | null,
 ): string {
-  const title = SERVER_URL_DIALOG_TITLES[mode];
+  const title = getServerUrlDialogTitle(mode);
+  const description = getServerUrlDialogDescription(mode);
+  const namePlaceholder = t(
+    "desktop.serverDialog.namePlaceholder",
+    "Name (optional)",
+  );
+  const cancelLabel = t("desktop.serverDialog.cancel", "Cancel");
+  const saveLabel = t("desktop.serverDialog.save", "Save");
   return `<!doctype html>
-<html>
+<html lang="${getLocale()}">
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
-  <title>${title}</title>
+  <title>${escapeHtmlText(title)}</title>
   <style>
 ${DESKTOP_DIALOG_BASE_CSS}
 
@@ -98,15 +123,15 @@ ${DESKTOP_DIALOG_BASE_CSS}
   </style>
 </head>
 <body>
-  <h1>${title}</h1>
-  <p>${SERVER_URL_DIALOG_DESCRIPTIONS[mode]}</p>
+  <h1>${escapeHtmlText(title)}</h1>
+  <p>${escapeHtmlText(description)}</p>
   <form>
     <input name="url" type="text" placeholder="https://example.com:38886" value="${escapeHtmlText(initialUrl ?? "")}"${mode === "rename" ? " readonly" : ""} autocomplete="off" spellcheck="false">
-    <input name="name" type="text" placeholder="Name (optional)" value="${escapeHtmlText(initialName ?? "")}" maxlength="${MAX_SERVER_NAME_LENGTH}" autocomplete="off" spellcheck="false">
+    <input name="name" type="text" placeholder="${escapeHtmlText(namePlaceholder)}" value="${escapeHtmlText(initialName ?? "")}" maxlength="${MAX_SERVER_NAME_LENGTH}" autocomplete="off" spellcheck="false">
     <div data-error></div>
     <div class="actions">
-      <button type="button" data-cancel>Cancel</button>
-      <button type="submit">Save</button>
+      <button type="button" data-cancel>${escapeHtmlText(cancelLabel)}</button>
+      <button type="submit">${escapeHtmlText(saveLabel)}</button>
     </div>
   </form>
 </body>
@@ -129,7 +154,7 @@ export function openServerUrlDialog(
   const dialogWindow = createDesktopDialogWindow({
     parentWindow: args.parentWindow,
     preloadPath: args.preloadPath,
-    title: SERVER_URL_DIALOG_TITLES[args.mode],
+    title: getServerUrlDialogTitle(args.mode),
     width: 440,
   });
 
@@ -163,11 +188,23 @@ export function openServerUrlDialog(
       BB_DESKTOP_SERVER_URL_DIALOG_SUBMIT_CHANNEL,
       (event, payload): ServerUrlDialogSubmitResponse => {
         if (event.sender.id !== dialogWindow.webContents.id) {
-          return { ok: false, message: "Unexpected sender." };
+          return {
+            ok: false,
+            message: t(
+              "desktop.serverDialog.unexpectedSender",
+              "Unexpected sender.",
+            ),
+          };
         }
         const parsed = serverUrlDialogSubmitRequestSchema.safeParse(payload);
         if (!parsed.success) {
-          return { ok: false, message: "Enter a valid http(s) URL." };
+          return {
+            ok: false,
+            message: t(
+              "desktop.serverDialog.invalidUrl",
+              "Enter a valid http(s) URL.",
+            ),
+          };
         }
         if (args.mode === "rename" && args.initialUrl !== null) {
           finish({
@@ -183,7 +220,13 @@ export function openServerUrlDialog(
         }
         const normalized = normalizeCustomServerUrl(parsed.data.url);
         if (normalized === null) {
-          return { ok: false, message: "Enter a valid http(s) URL." };
+          return {
+            ok: false,
+            message: t(
+              "desktop.serverDialog.invalidUrl",
+              "Enter a valid http(s) URL.",
+            ),
+          };
         }
         finish({
           kind: "set",

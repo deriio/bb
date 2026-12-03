@@ -1,4 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
+import { t } from "@bb/i18n";
 import type { SetStateAction, WritableAtom } from "jotai";
 import { getDefaultStore } from "jotai";
 import {
@@ -246,12 +247,18 @@ async function writeUiPreference<Key extends UiPreferenceKey>(
 function notifySyncFailure(error: unknown): void {
   if (syncFailureNotified) return;
   syncFailureNotified = true;
-  appToast.error("Couldn’t sync UI preferences", {
-    description: getMutationErrorMessage({
-      error,
-      fallbackMessage: "Changes stay on this device.",
-    }),
-  });
+  appToast.error(
+    t("appLib.uiPrefs.syncFailed", "Couldn’t sync UI preferences"),
+    {
+      description: getMutationErrorMessage({
+        error,
+        fallbackMessage: t(
+          "appLib.uiPrefs.changesStayLocal",
+          "Changes stay on this device.",
+        ),
+      }),
+    },
+  );
 }
 
 async function flushUiPreference<Key extends UiPreferenceKey>(

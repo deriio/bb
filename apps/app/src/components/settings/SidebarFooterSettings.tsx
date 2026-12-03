@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { DndContext } from "@dnd-kit/core";
 import {
   SortableContext,
@@ -16,6 +17,7 @@ import {
 import { FooterItemIcon } from "@/components/plugin/PluginSidebarFooterItems";
 
 export function SidebarFooterSettings() {
+  const { t } = useTranslation();
   const preferences = useSidebarFooterPreferences();
   const { dndContextProps, onClickCapture } = useReorderDnd({
     onDragEnd(event) {
@@ -28,8 +30,11 @@ export function SidebarFooterSettings() {
   });
   return (
     <SettingsWithControl
-      label="Sidebar footer"
-      description="Drag to reorder."
+      label={t("settings.appearance.sidebarFooter.label", "Sidebar footer")}
+      description={t(
+        "settings.appearance.sidebarFooter.description",
+        "Drag to reorder.",
+      )}
       controlPlacement="below"
     >
       <div
@@ -74,6 +79,7 @@ function FooterSettingsRow({
   disabled: boolean;
   onVisibleChange(visible: boolean): void;
 }) {
+  const { t } = useTranslation();
   const { dragBindings, setNodeRef, style } = useSidebarSortable({
     id: item.key,
     disabled: false,
@@ -93,7 +99,11 @@ function FooterSettingsRow({
         ref={setActivatorNodeRef}
         {...attributes}
         {...listeners}
-        aria-label={`Reorder ${item.label}`}
+        aria-label={t(
+          "settings.appearance.sidebarFooter.reorderAria",
+          "Reorder {label}",
+          { label: item.label },
+        )}
       >
         <Icon name="DragDropVertical" className="size-4" />
       </Button>
@@ -103,7 +113,11 @@ function FooterSettingsRow({
         checked={visible}
         disabled={disabled}
         onCheckedChange={onVisibleChange}
-        aria-label={`Show ${item.label} in footer`}
+        aria-label={t(
+          "settings.appearance.sidebarFooter.showAria",
+          "Show {label} in footer",
+          { label: item.label },
+        )}
       />
     </div>
   );

@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { useEffect, useRef, useState } from "react";
 import { Linking, View } from "react-native";
@@ -18,6 +19,7 @@ const CARD_STYLE = {
 };
 
 export function ConnectScanner({ onScanned, active }: ConnectScannerProps) {
+  const { t } = useTranslation();
   const [permission, requestPermission] = useCameraPermissions();
   const [lastIgnored, setLastIgnored] = useState<string | null>(null);
   const handledRef = useRef(false);
@@ -35,17 +37,22 @@ export function ConnectScanner({ onScanned, active }: ConnectScannerProps) {
       >
         <Icon name="Camera" size={32} />
         <Text variant="bodyLarge" className="text-center">
-          bb needs the camera to scan the pairing QR code.
+          {t(
+            "mobile.scanner.cameraPermission",
+            "bb needs the camera to scan the pairing QR code.",
+          )}
         </Text>
         {permission.canAskAgain ? (
-          <Button onPress={() => void requestPermission()}>Allow camera</Button>
+          <Button onPress={() => void requestPermission()}>
+            {t("mobile.scanner.allowCamera", "Allow camera")}
+          </Button>
         ) : (
           <Button
             variant="outline"
             onPress={() => void Linking.openSettings()}
             icon="Settings"
           >
-            Open Settings
+            {t("mobile.scanner.openSettings", "Open Settings")}
           </Button>
         )}
       </View>
@@ -82,8 +89,15 @@ export function ConnectScanner({ onScanned, active }: ConnectScannerProps) {
       </View>
       <Text variant="footnote" tone="muted" className="px-4">
         {lastIgnored
-          ? `Not a bb pairing code: ${lastIgnored}`
-          : "Point the camera at the QR code from bb Settings → Mobile → Add mobile device."}
+          ? t(
+              "mobile.scanner.notPairingCode",
+              "Not a bb pairing code: {code}",
+              { code: lastIgnored },
+            )
+          : t(
+              "mobile.scanner.hint",
+              "Point the camera at the QR code from bb Settings → Mobile → Add mobile device.",
+            )}
       </Text>
     </View>
   );

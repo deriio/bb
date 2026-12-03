@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useState } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Icon } from "@bb/shared-ui/icon";
 import { Button } from "@bb/shared-ui/button";
@@ -22,6 +23,7 @@ const PLUGIN_GUIDE_ID = "plugin-api-docs";
 const PLUGIN_GUIDE_PATH = `/plugins/${PLUGIN_GUIDE_ID}/plugin-api`;
 
 export function OpenPluginGuideButton() {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [installTarget, setInstallTarget] = useState<AddPluginInitial | null>(
@@ -57,7 +59,12 @@ export function OpenPluginGuideButton() {
             candidate.official,
         );
         if (entry === undefined) {
-          throw new Error("Plugin Guide is unavailable in the catalog.");
+          throw new Error(
+            t(
+              "pluginsUi.guideButton.unavailableError",
+              "Plugin Guide is unavailable in the catalog.",
+            ),
+          );
         }
         return entry;
       }
@@ -68,9 +75,12 @@ export function OpenPluginGuideButton() {
       return null;
     },
     onError: (error) => {
-      appToast.error("Could not open Plugin Guide", {
-        description: pluginAdminErrorMessage(error),
-      });
+      appToast.error(
+        t("pluginsUi.guideButton.openError", "Could not open Plugin Guide"),
+        {
+          description: pluginAdminErrorMessage(error),
+        },
+      );
     },
   });
 
@@ -97,7 +107,9 @@ export function OpenPluginGuideButton() {
           className={cn("size-4", open.isPending && "animate-spin")}
           aria-hidden
         />
-        <span className="underline underline-offset-4">Plugin Guide</span>
+        <span className="underline underline-offset-4">
+          {t("pluginsUi.guideButton.label", "Plugin Guide")}
+        </span>
       </Button>
       <AddPluginDialog
         open={installTarget !== null}

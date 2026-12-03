@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useTranslation } from "@bb/i18n/react";
 import { flushSync } from "react-dom";
 import { useComposedRefs } from "@radix-ui/react-compose-refs";
 import { Slot } from "@radix-ui/react-slot";
@@ -945,6 +946,7 @@ const SidebarMobilePanel = React.forwardRef<
     },
     ref,
   ) => {
+    const { t } = useTranslation();
     const panelRef = React.useRef<HTMLDivElement | null>(null);
     const backdropRef = React.useRef<HTMLDivElement | null>(null);
     const setPanelRef = React.useCallback(
@@ -1091,7 +1093,7 @@ const SidebarMobilePanel = React.forwardRef<
           ref={setPanelRef}
           role="dialog"
           aria-modal="true"
-          aria-label="Sidebar"
+          aria-label={t("pluginsUi.ui.sidebar.panelAriaLabel", "Sidebar")}
           tabIndex={-1}
           inert={!open}
           data-sidebar="panel"
@@ -1133,6 +1135,7 @@ const SidebarTrigger = React.forwardRef<
   React.ComponentRef<typeof Button>,
   React.ComponentProps<typeof Button>
 >(({ className, onClick, "aria-expanded": ariaExpanded, ...props }, ref) => {
+  const { t } = useTranslation();
   const { isCompactViewport, open, openMobile, toggleSidebar } = useSidebar();
 
   return (
@@ -1154,7 +1157,9 @@ const SidebarTrigger = React.forwardRef<
       {...props}
     >
       <Icon name="PanelLeft" />
-      <span className="sr-only">Toggle Sidebar</span>
+      <span className="sr-only">
+        {t("pluginsUi.ui.sidebar.toggleSrOnly", "Toggle Sidebar")}
+      </span>
     </Button>
   );
 });

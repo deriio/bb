@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { observeSharedResize } from "@bb/shared-ui/lib/shared-resize-observer";
 import type { ExperimentalSidebarHeaderProps } from "@get-bb/plugin-sdk";
@@ -63,6 +64,7 @@ function PluginNavigationHeader({
   slot: ExperimentalSidebarNavigationSlot;
   fallback: ExperimentalSidebarNavigationSlot | null;
 }) {
+  const { t } = useTranslation();
   const { isCompactViewport } = useSidebar();
   const axisClass = useSidebarHeaderControlAxisClass();
   const slotRef = useRef<HTMLDivElement>(null);
@@ -122,12 +124,26 @@ function PluginNavigationHeader({
           )
         }
         onCrash={(pluginId) => {
-          appToast.error("Sidebar header plugin crashed", {
-            description:
-              fallbackHeader === null
-                ? `${slot.title} (${pluginId}) stopped working.`
-                : `${slot.title} (${pluginId}) stopped working, so bb drew the ${fallbackHeader} header instead.`,
-          });
+          appToast.error(
+            t(
+              "sidebar.nav.headerCrashedTitle",
+              "Sidebar header plugin crashed",
+            ),
+            {
+              description:
+                fallbackHeader === null
+                  ? t(
+                      "sidebar.nav.crashedDesc",
+                      "{title} ({pluginId}) stopped working.",
+                      { title: slot.title, pluginId },
+                    )
+                  : t(
+                      "sidebar.nav.headerCrashedDescFallback",
+                      "{title} ({pluginId}) stopped working, so bb drew the {fallbackHeader} header instead.",
+                      { title: slot.title, pluginId, fallbackHeader },
+                    ),
+            },
+          );
         }}
       />
     </div>

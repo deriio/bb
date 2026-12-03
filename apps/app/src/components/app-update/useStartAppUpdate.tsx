@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import {
   ConfirmDeleteDialog,
   ConfirmDeleteDialogContent,
@@ -18,6 +19,7 @@ export interface StartAppUpdate {
 }
 
 export function useStartAppUpdate(): StartAppUpdate {
+  const { t } = useTranslation();
   const appUpdate = useAppUpdateStatus().data;
   const applyAppUpdate = useApplyAppUpdate();
   const threadsResumeAfterRestart =
@@ -51,12 +53,12 @@ export function useStartAppUpdate(): StartAppUpdate {
       }}
     >
       <ConfirmDeleteDialogContent
-        title="Update bb now?"
+        title={t("upd.confirmTitle", "Update bb now?")}
         description={runningThreadsWarning(
           confirmingThreads ?? 0,
           threadsResumeAfterRestart,
         )}
-        confirmLabel="Update and restart"
+        confirmLabel={t("upd.confirmBtn", "Update and restart")}
         pending={applyAppUpdate.isPending}
         onCancel={() => setConfirmingThreads(null)}
         onConfirm={() => {

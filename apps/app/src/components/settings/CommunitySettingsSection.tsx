@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { Button } from "@bb/shared-ui/button";
 import { Icon, type IconName } from "@bb/shared-ui/icon";
 import { cn } from "@bb/shared-ui/lib/utils";
@@ -51,26 +52,36 @@ function CommunityLinkRow({
 }
 
 export function CommunitySettingsSection() {
+  const { t } = useTranslation();
   return (
     <SettingsSection
-      title="Community"
-      description="Chat with other bb users and follow development on GitHub."
+      title={t("settings.community.title", "Community")}
+      description={t(
+        "settings.community.description",
+        "Chat with other bb users and follow development on GitHub.",
+      )}
     >
       <div className="space-y-5">
         <CommunityLinkRow
-          label="Discord"
-          description="Join the server for support, feedback, and announcements."
+          label={t("settings.community.discord.label", "Discord")}
+          description={t(
+            "settings.community.discord.description",
+            "Join the server for support, feedback, and announcements.",
+          )}
           href={DISCORD_INVITE_URL}
           icon="DiscordLogo"
           iconClassName="text-brand-discord"
-          openLabel="Join Discord"
+          openLabel={t("settings.community.discord.button", "Join Discord")}
         />
         <CommunityLinkRow
-          label="GitHub"
-          description="Source code, issues, and releases for the bb project."
+          label={t("settings.community.github.label", "GitHub")}
+          description={t(
+            "settings.community.github.description",
+            "Source code, issues, and releases for the bb project.",
+          )}
           href={GITHUB_REPO_URL}
           icon="GithubLogo"
-          openLabel="View on GitHub"
+          openLabel={t("settings.community.github.button", "View on GitHub")}
         />
       </div>
     </SettingsSection>

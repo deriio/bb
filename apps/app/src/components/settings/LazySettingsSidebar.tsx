@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { Skeleton } from "@bb/shared-ui/skeleton";
 import { SectionSidebar } from "@/components/sidebar/SectionSidebar";
 import type { RouteSidebarProps } from "@/components/layout/routeSidebar";
@@ -7,14 +8,22 @@ function SettingsSidebarPlaceholder({
   retry,
   ...props
 }: RouteSidebarProps & { retry?: () => void }) {
+  const { t } = useTranslation();
   return (
-    <SectionSidebar title="Settings" testIdPrefix="settings" {...props}>
+    <SectionSidebar
+      title={t("settings.sidebar.title", "Settings")}
+      testIdPrefix="settings"
+      {...props}
+    >
       {retry ? (
         <SplitLoadFailure retry={retry} />
       ) : (
         <div
           role="status"
-          aria-label="Loading settings navigation"
+          aria-label={t(
+            "settings.sidebar.loadingAriaLabel",
+            "Loading settings navigation",
+          )}
           className="space-y-3 p-3"
         >
           <Skeleton className="h-8 w-full" />

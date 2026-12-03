@@ -7,6 +7,7 @@ import {
   useState,
   type KeyboardEventHandler,
 } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import type {
   SystemExecutionOptionsModelLoadError,
   SystemProvidersQuery,
@@ -113,7 +114,6 @@ export interface ModelReasoningPickerHandoff {
   onSelect: (selection: ModelReasoningPickerHandoffSelection) => void;
 }
 
-const FAILED_TO_LOAD_MODELS_LABEL = "Failed to load models";
 const EMPTY_MODEL_OPTIONS: readonly ModelPickerOption[] = [];
 const EMPTY_SERVICE_TIER_OPTIONS: readonly ProviderOptionDescriptor[] = [];
 const preserveModelLabel = (displayName: string): string => displayName;
@@ -249,6 +249,11 @@ export function ModelReasoningPicker({
   disabled,
   handoff,
 }: ModelReasoningPickerProps) {
+  const { t } = useTranslation();
+  const failedToLoadModelsLabel = t(
+    "pickers.model.failedToLoadModels",
+    "Failed to load models",
+  );
   const isCompactViewport = useIsCompactViewport();
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -336,22 +341,22 @@ export function ModelReasoningPicker({
           error: modelLoadError,
           providerLabel: selectedProviderLabel,
         })
-      : "Could not load models.";
+      : t("pickers.model.couldNotLoadModels", "Could not load models.");
   const triggerModelLabel = showLoadingTrigger
-    ? "Loading models..."
+    ? t("pickers.model.loadingModelsEllipsis", "Loading models...")
     : hasSelectedModel
       ? stripModelBrandPrefix(selectedModelLabel, selectedProvider?.brandPrefix)
       : selectedModelLoadFailed
         ? hasAlternateSelectionPath
-          ? "Select model"
-          : FAILED_TO_LOAD_MODELS_LABEL
+          ? t("pickers.model.selectModel", "Select model")
+          : failedToLoadModelsLabel
         : modelOptions.length === 0
           ? canSwitchProviders
-            ? "Select model"
-            : "No models available"
-          : "Select model";
+            ? t("pickers.model.selectModel", "Select model")
+            : t("pickers.model.noModelsAvailable", "No models available")
+          : t("pickers.model.selectModel", "Select model");
   const triggerModelValueIsDestructive =
-    triggerModelLabel === FAILED_TO_LOAD_MODELS_LABEL;
+    triggerModelLabel === failedToLoadModelsLabel;
   const { base: triggerModelBase, tag: triggerModelTag } =
     splitModelLabelTag(triggerModelLabel);
 
@@ -581,7 +586,15 @@ export function ModelReasoningPicker({
     setMoreModelsOpenedBy(null);
     setSearchQuery("");
     setActiveIndex(-1);
-  }, []);
+  }, [
+    setHandoffMode,
+    setHandoffReasoningLevel,
+    setPreviewProviderId,
+    setShowMoreModels,
+    setMoreModelsOpenedBy,
+    setSearchQuery,
+    setActiveIndex,
+  ]);
   const handleMobileContentAnimationEnd = useCallback(
     (isOpen: boolean) => {
       if (!isOpen) {
@@ -593,7 +606,7 @@ export function ModelReasoningPicker({
 
   const toggleShowMoreModels = useCallback(() => {
     setShowMoreModels((current) => !current);
-  }, []);
+  }, [setShowMoreModels]);
 
   const handleModelSelect = useCallback(
     (model: string) => {
@@ -624,6 +637,8 @@ export function ModelReasoningPicker({
       previewSelection,
       previewSelectionBlocked,
       reasoningValue,
+      setMoreModelsOpenedBy,
+      setPreviewProviderId,
     ],
   );
 
@@ -639,7 +654,16 @@ export function ModelReasoningPicker({
       setSearchQuery("");
       setActiveIndex(-1);
     },
-    [selectedProviderId],
+    [
+      selectedProviderId,
+      setHandoffMode,
+      setPreviewProviderId,
+      setHandoffReasoningLevel,
+      setShowMoreModels,
+      setMoreModelsOpenedBy,
+      setSearchQuery,
+      setActiveIndex,
+    ],
   );
   const handleProviderSelect = useCallback(
     (providerId: string) => {
@@ -665,6 +689,9 @@ export function ModelReasoningPicker({
       onSelectedProviderChange,
       open,
       selectedProviderId,
+      setPreviewProviderId,
+      setSearchQuery,
+      setActiveIndex,
     ],
   );
   const startHandoffMode = useCallback(() => {
@@ -677,7 +704,13 @@ export function ModelReasoningPicker({
     setPreviewProviderId(null);
     setSearchQuery("");
     handoff?.onExit();
-  }, [handoff]);
+  }, [
+    handoff,
+    setHandoffMode,
+    setHandoffReasoningLevel,
+    setPreviewProviderId,
+    setSearchQuery,
+  ]);
 
   const handleReasoningSelect = useCallback(
     (level: ReasoningLevel) => {
@@ -703,6 +736,9 @@ export function ModelReasoningPicker({
       onModelChange,
       onReasoningChange,
       previewSelectionBlocked,
+      setHandoffReasoningLevel,
+      setPreviewProviderId,
+      setMoreModelsOpenedBy,
     ],
   );
 
@@ -864,10 +900,13 @@ export function ModelReasoningPicker({
     if (next) handleReasoningSelect(next.value);
   };
 
-  const handleQueryChange = useCallback((value: string) => {
-    setSearchQuery(value);
-    setActiveIndex(-1);
-  }, []);
+  const handleQueryChange = useCallback(
+    (value: string) => {
+      setSearchQuery(value);
+      setActiveIndex(-1);
+    },
+    [setSearchQuery, setActiveIndex],
+  );
 
   const handleSearchKeyDown = useCallback<
     KeyboardEventHandler<HTMLInputElement>
@@ -923,7 +962,14 @@ export function ModelReasoningPicker({
         }
       }
     },
-    [navRows, highlightedIndex, handleModelSelect, toggleShowMoreModels],
+    [
+      navRows,
+      highlightedIndex,
+      handleModelSelect,
+      toggleShowMoreModels,
+      setActiveIndex,
+      setMoreModelsOpenedBy,
+    ],
   );
 
   useEffect(() => {
@@ -935,15 +981,21 @@ export function ModelReasoningPicker({
   const TriggerIcon =
     hasSelectedModel || modelIsLoading ? ProviderIcon : undefined;
   const triggerTitleModelLabel = showLoadingTrigger
-    ? "Loading models..."
+    ? t("pickers.model.loadingModelsEllipsis", "Loading models...")
     : selectedModelLoadFailed
       ? selectedModelLoadErrorText
       : triggerModelLabel;
   const triggerTitle = [
     `${selectedProviderLabel}: ${triggerTitleModelLabel}`,
-    triggerReasoningLabel ? ` · ${triggerReasoningLabel} reasoning` : "",
+    triggerReasoningLabel
+      ? t("pickers.model.triggerReasoningSuffix", " · {level} reasoning", {
+          level: triggerReasoningLabel,
+        })
+      : "",
     selectedServiceTierOption
-      ? ` (${selectedServiceTierOption.label} mode)`
+      ? t("pickers.model.serviceTierModeSuffix", " ({label} mode)", {
+          label: selectedServiceTierOption.label,
+        })
       : "",
   ].join("");
   const trigger = (
@@ -954,8 +1006,12 @@ export function ModelReasoningPicker({
       size="sm"
       aria-label={
         toggleShortcut
-          ? `Provider, model and reasoning (${toggleShortcut.label})`
-          : "Provider, model and reasoning"
+          ? t(
+              "pickers.model.ariaLabelWithShortcut",
+              "Provider, model and reasoning ({shortcut})",
+              { shortcut: toggleShortcut.label },
+            )
+          : t("pickers.model.ariaLabel", "Provider, model and reasoning")
       }
       aria-keyshortcuts={toggleShortcut?.ariaKeyshortcuts}
       disabled={disabled}
@@ -983,7 +1039,9 @@ export function ModelReasoningPicker({
                 aria-hidden
               />
             )}
-            <span className="sr-only">Loading models</span>
+            <span className="sr-only">
+              {t("pickers.model.loadingModels", "Loading models")}
+            </span>
             <Skeleton
               aria-hidden
               data-model-loading-placeholder="trigger-model"
@@ -1069,7 +1127,11 @@ export function ModelReasoningPicker({
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
       <PopoverContent
         align={align}
-        mobileTitle={handoffMode ? "Handoff to new thread" : "Model"}
+        mobileTitle={
+          handoffMode
+            ? t("pickers.model.mobileTitleHandoff", "Handoff to new thread")
+            : t("pickers.model.mobileTitleModel", "Model")
+        }
         mobileClassName={cn(
           "h-[min(32rem,80dvh)]",
           handoffMode && HANDOFF_DRAWER_TOP_CLASS_NAME,
@@ -1102,7 +1164,11 @@ export function ModelReasoningPicker({
                   type="button"
                   title={
                     isHandoffSource
-                      ? `${provider.label} (current thread)`
+                      ? t(
+                          "pickers.model.currentThreadProvider",
+                          "{label} (current thread)",
+                          { label: provider.label },
+                        )
                       : provider.label
                   }
                   onMouseDown={(event) => event.preventDefault()}
@@ -1202,11 +1268,12 @@ export function ModelReasoningPicker({
 }
 
 function HandoffModeHeader({ onBack }: { onBack: () => void }) {
+  const { t } = useTranslation();
   return (
     <div className="flex shrink-0 items-center gap-1 bg-background px-2 pb-1 pt-1.5">
       <button
         type="button"
-        aria-label="Exit handoff"
+        aria-label={t("pickers.model.exitHandoffAriaLabel", "Exit handoff")}
         onClick={onBack}
         className={cn(
           "flex size-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:bg-state-hover hover:text-foreground",
@@ -1216,7 +1283,7 @@ function HandoffModeHeader({ onBack }: { onBack: () => void }) {
         <Icon name="X" className="size-3.5" aria-hidden />
       </button>
       <span className="min-w-0 truncate text-xs font-normal text-subtle-foreground">
-        Handoff to new thread
+        {t("pickers.model.handoffHeader", "Handoff to new thread")}
       </span>
     </div>
   );
@@ -1248,6 +1315,7 @@ function ModelSearchInput({
   listboxId,
   activeOptionId,
 }: ModelSearchInputProps) {
+  const { t } = useTranslation();
   return (
     <div className="shrink-0 border-b border-border px-1.5 py-1">
       <div className="relative">
@@ -1260,8 +1328,8 @@ function ModelSearchInput({
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
           onKeyDown={onKeyDown}
-          placeholder="Search models"
-          aria-label="Search models"
+          placeholder={t("pickers.model.searchPlaceholder", "Search models")}
+          aria-label={t("pickers.model.searchPlaceholder", "Search models")}
           role="combobox"
           aria-expanded
           aria-controls={listboxId}

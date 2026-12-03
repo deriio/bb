@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { cn } from "@bb/shared-ui/lib/utils";
 import { Icon } from "@bb/shared-ui/icon";
 
@@ -12,6 +13,7 @@ export function ScrollToBottomButton({
   active = false,
   onClick,
 }: ScrollToBottomButtonProps) {
+  const { t } = useTranslation();
   return (
     <div className="flex h-0 items-center justify-center">
       <button
@@ -22,7 +24,10 @@ export function ScrollToBottomButton({
             ? "translate-y-0 opacity-100"
             : "pointer-events-none invisible translate-y-2 opacity-0",
         )}
-        aria-label="Scroll to latest event"
+        aria-label={t(
+          "pluginsUi.ui.scrollToBottom",
+          "Scroll to latest event",
+        )}
         type="button"
       >
         {}

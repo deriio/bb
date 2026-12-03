@@ -28,6 +28,7 @@ import { AppFileExternalNavigationHost } from "./components/plugin/AppFileExtern
 import { pluginDetailKeyFromRoute } from "./components/plugin/plugin-detail-key";
 import { useAppTheme } from "./hooks/useAppTheme";
 import { useFaviconColorSync } from "./lib/favicon-color-preference";
+import { useDesktopLocaleSync } from "./hooks/useDesktopLocaleSync";
 import { useDesktopThemeSync } from "./hooks/useDesktopThemeSync";
 import { usePluginFrontendBoot } from "./hooks/usePluginFrontendBoot";
 import { useCodeRendererPreloads } from "./hooks/useCodeRendererPreloads";
@@ -470,6 +471,7 @@ function PluginsRoute() {
 export function App() {
   useWebSocket();
   useDesktopThemeSync();
+  useDesktopLocaleSync();
   useAppTheme();
   useFaviconColorSync();
   usePluginFrontendBoot();

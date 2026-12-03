@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import type { PluginListItem } from "@/hooks/queries/plugin-settings-queries";
 
 const DIRECT_INSTALL_FILTER_ID = "user";
@@ -21,6 +22,9 @@ export function pluginSourceFilterOptions(
     .sort((left, right) => left.localeCompare(right))
     .map((label) => ({ id: `publisher:${label}`, label }));
   if (hasDirectInstall)
-    options.push({ id: DIRECT_INSTALL_FILTER_ID, label: "Direct install" });
+    options.push({
+      id: DIRECT_INSTALL_FILTER_ID,
+      label: t("pluginsUi.provenance.directInstall", "Direct install"),
+    });
   return options;
 }

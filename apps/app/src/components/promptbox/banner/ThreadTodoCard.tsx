@@ -1,3 +1,5 @@
+import { t, tp } from "@bb/i18n";
+import { useTranslation } from "@bb/i18n/react";
 import type {
   ThreadTimelinePendingTodoItem,
   ThreadTimelinePendingTodoItemStatus,
@@ -62,10 +64,20 @@ function getTodoSummary(items: readonly ThreadTimelinePendingTodoItem[]): {
     if (item.status === "completed") completedCount += 1;
   }
   return {
-    visible: `${completedCount}/${items.length} complete`,
-    aria: `${completedCount} of ${items.length} ${
-      items.length === 1 ? "item" : "items"
-    } complete`,
+    visible: t(
+      "promptbox.banner.todo.visibleSummary",
+      "{completed}/{total} complete",
+      { completed: completedCount, total: items.length },
+    ),
+    aria: tp(
+      "promptbox.banner.todo.ariaSummary",
+      items.length,
+      {
+        one: "{completed} of {total} item complete",
+        other: "{completed} of {total} items complete",
+      },
+      { completed: completedCount, total: items.length },
+    ),
   };
 }
 
@@ -150,6 +162,7 @@ export function ThreadTodoCard({
   isExpanded,
   onToggle,
 }: ThreadTodoCardProps) {
+  const { t } = useTranslation();
   const { triggerRef, collapseRef, onTriggerClick, onCollapseClick } =
     useDisclosureFocusHandoff(isExpanded, onToggle);
   const items = pendingTodos?.items ?? [];
@@ -159,7 +172,7 @@ export function ThreadTodoCard({
   const summary = getTodoSummary(items);
   return (
     <PromptStackCard
-      ariaLabel="To-do list"
+      ariaLabel={t("promptbox.banner.todo.title", "To-do list")}
       className="overflow-hidden"
       style={{ minHeight: PROMPT_STACK_CARD_ROW_HEIGHT }}
     >
@@ -169,7 +182,11 @@ export function ThreadTodoCard({
           id={TOGGLE_ID}
           aria-expanded={isExpanded}
           aria-controls={BODY_ID}
-          aria-label={`To-do list: ${summary.aria}`}
+          aria-label={t(
+            "promptbox.banner.todo.ariaTitle",
+            "To-do list: {summary}",
+            { summary: summary.aria },
+          )}
           ref={triggerRef}
           onClick={onTriggerClick}
           className={cn(
@@ -198,7 +215,10 @@ export function ThreadTodoCard({
         labelledBy={TOGGLE_ID}
         isExpanded={isExpanded}
         collapsedBorder="none"
-        collapseLabel="Collapse to-do list"
+        collapseLabel={t(
+          "promptbox.banner.todo.collapse",
+          "Collapse to-do list",
+        )}
         collapseRef={collapseRef}
         onCollapse={onCollapseClick}
       >

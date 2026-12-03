@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import CheckmarkCircle02Icon from "@hugeicons/core-free-icons/CheckmarkCircle02Icon";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { useEffect, useState } from "react";
@@ -7,12 +8,12 @@ import { trackLandingEvent } from "./analytics";
 import { LinuxIcon } from "./icons";
 import type { CtaPlacement, DesktopPlatform } from "./site";
 import {
-  DESKTOP_DOWNLOADS,
   DISCORD_URL,
   GITHUB_URL,
   X_URL,
   SUBSCRIBE_PATH,
   downloadHref,
+  getDesktopDownloadLabel,
 } from "./site";
 
 type CtaLinkProps = {
@@ -91,6 +92,7 @@ export function DesktopDownloadButton({
   platform: DesktopPlatform;
   className: string;
 }) {
+  const { t } = useTranslation();
   return (
     <DownloadLink
       placement={placement}
@@ -98,7 +100,7 @@ export function DesktopDownloadButton({
       className={className}
     >
       <DesktopDownloadIcon platform={platform} />
-      {DESKTOP_DOWNLOADS[platform].buttonLabel}
+      {getDesktopDownloadLabel(platform, t)}
     </DownloadLink>
   );
 }
@@ -190,6 +192,7 @@ export function focusSubscribeEmail() {
 }
 
 export function EmailSignup({ placement }: { placement: CtaPlacement }) {
+  const { t } = useTranslation();
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<SubscribeStatus>("idle");
   const [error, setError] = useState("");
@@ -218,7 +221,10 @@ export function EmailSignup({ placement }: { placement: CtaPlacement }) {
         const body = (await response.json().catch(() => ({}))) as {
           error?: string;
         };
-        setError(body.error ?? "Something went wrong. Try again.");
+        setError(
+          body.error ??
+            t("web.subscribe.genericError", "Something went wrong. Try again."),
+        );
         setStatus("error");
         return;
       }
@@ -228,7 +234,12 @@ export function EmailSignup({ placement }: { placement: CtaPlacement }) {
       });
       setStatus("success");
     } catch {
-      setError("Could not reach the server. Try again.");
+      setError(
+        t(
+          "web.subscribe.networkError",
+          "Could not reach the server. Try again.",
+        ),
+      );
       setStatus("error");
     }
   };
@@ -240,7 +251,10 @@ export function EmailSignup({ placement }: { placement: CtaPlacement }) {
           icon={CheckmarkCircle02Icon}
           className="subscribe-done-ic"
         />
-        You&rsquo;re on the list. We&rsquo;ll be in touch.
+        {t(
+          "web.subscribe.success",
+          "You\u2019re on the list. We\u2019ll be in touch.",
+        )}
       </p>
     );
   }
@@ -259,8 +273,8 @@ export function EmailSignup({ placement }: { placement: CtaPlacement }) {
         inputMode="email"
         autoComplete="email"
         required
-        placeholder="you@example.com"
-        aria-label="Email address"
+        placeholder={t("web.subscribe.placeholder", "you@example.com")}
+        aria-label={t("web.subscribe.emailAriaLabel", "Email address")}
         aria-invalid={status === "error"}
         value={email}
         onChange={(event) => {
@@ -275,7 +289,9 @@ export function EmailSignup({ placement }: { placement: CtaPlacement }) {
         className="btn btn-primary subscribe-btn"
         disabled={status === "submitting"}
       >
-        {status === "submitting" ? "Subscribing…" : "Subscribe"}
+        {status === "submitting"
+          ? t("web.subscribe.submitting", "Subscribing…")
+          : t("web.subscribe.button", "Subscribe")}
       </button>
       {status === "error" ? (
         <span className="subscribe-error" role="alert">
@@ -295,9 +311,12 @@ export function SubscribeSection({
   id?: string;
   reveal?: boolean;
 }) {
+  const { t } = useTranslation();
   return (
     <section className="subscribe" id={id} data-reveal={reveal || undefined}>
-      <h2 className="subscribe-title">Stay in the loop.</h2>
+      <h2 className="subscribe-title">
+        {t("web.subscribe.title", "Stay in the loop.")}
+      </h2>
       <p>{blurb}</p>
       <EmailSignup placement="footer" />
     </section>

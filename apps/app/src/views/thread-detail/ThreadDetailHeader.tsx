@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { preloadThreadSecondaryPanel } from "@/components/secondary-panel/lazySecondaryPanelComponents";
 import {
   useCallback,
@@ -142,6 +143,7 @@ export function ThreadDetailHeader({
   workspaceOpenButton,
   contextCardButton,
 }: ThreadDetailHeaderProps) {
+  const { t } = useTranslation();
   const isCompactViewport = useIsCompactViewport();
   const threadId = thread.id;
   const headerActions = useThreadHeaderActionEntries(thread);
@@ -165,7 +167,7 @@ export function ThreadDetailHeader({
     kind: "thread",
     id: threadId,
     name: threadTitle,
-    label: "Thread name",
+    label: t("threadDetail.header.threadName", "Thread name"),
     onSave: handleRename,
   });
   const [desktopInfo] = useState(getBbDesktopInfo);
@@ -232,8 +234,8 @@ export function ThreadDetailHeader({
     mountRightPanelToggle && (!isSecondaryPanelOpen || isCompactViewport);
   const rightPanelLabel =
     isSecondaryPanelOpen && showRightPanelToggle
-      ? "Hide right panel"
-      : "Show right panel";
+      ? t("shell.hidePanel", "Hide right panel")
+      : t("shell.showPanel", "Show right panel");
 
   const center = (
     <>
@@ -374,7 +376,7 @@ export function ThreadDetailHeader({
               HEADER_PANE_ACTION_ICON_BUTTON_CLASS,
               CHROME_SUBTLE_ICON_BUTTON_FOREGROUND_CLASS,
             )}
-            aria-label="Close pane"
+            aria-label={t("threadDetail.pane.close", "Close pane")}
             onClick={onClosePane}
           >
             <Icon name="CloseThreadPane" />
@@ -398,7 +400,10 @@ export function ThreadDetailHeader({
             inert={!showRightPanelToggle}
             aria-label={
               panelShortcut
-                ? `${rightPanelLabel} (${panelShortcut.label})`
+                ? t("threadDetail.panelToggleWithShortcut", "{label} ({shortcut})", {
+                    label: rightPanelLabel,
+                    shortcut: panelShortcut.label,
+                  })
                 : rightPanelLabel
             }
             aria-keyshortcuts={panelShortcut?.ariaKeyshortcuts}

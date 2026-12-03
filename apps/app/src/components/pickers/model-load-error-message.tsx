@@ -1,4 +1,6 @@
 import { ExpandableText } from "@bb/shared-ui/expandable-text";
+import { t } from "@bb/i18n";
+import { useTranslation } from "@bb/i18n/react";
 import type { ReactNode } from "react";
 import type { SystemExecutionOptionsModelLoadError } from "@bb/server-contract";
 import { useUrlAnchorClickHandler } from "@/lib/url-open-routing";
@@ -17,7 +19,11 @@ interface FormatModelLoadErrorTextArgs {
 export function formatModelLoadErrorSummary({
   providerLabel,
 }: Pick<FormatModelLoadErrorTextArgs, "providerLabel">): string {
-  return `Could not load models for ${providerLabel}.`;
+  return t(
+    "pickers.modelLoadError.summary",
+    "Could not load models for {providerLabel}.",
+    { providerLabel },
+  );
 }
 
 export function formatModelLoadErrorReason({
@@ -25,13 +31,16 @@ export function formatModelLoadErrorReason({
 }: Pick<FormatModelLoadErrorTextArgs, "error">): string | null {
   switch (error.code) {
     case "provider_unavailable":
-      return "Provider plugin failed to load";
+      return t(
+        "pickers.modelLoadError.providerUnavailable",
+        "Provider plugin failed to load",
+      );
     case "missing_executable":
-      return "CLI not found";
+      return t("pickers.modelLoadError.missingExecutable", "CLI not found");
     case "auth_required":
-      return "Not signed in";
+      return t("pickers.modelLoadError.authRequired", "Not signed in");
     case "timeout":
-      return "Timed out";
+      return t("pickers.modelLoadError.timeout", "Timed out");
     case "failed":
       return error.detail;
   }
@@ -58,6 +67,7 @@ export function ModelLoadErrorMessage({
   providerLabel,
   installUrl,
 }: ModelLoadErrorMessageProps): ReactNode {
+  const { t } = useTranslation();
   const helpUrl = error.code === "missing_executable" ? installUrl : undefined;
   const handleHelpLinkClick = useUrlAnchorClickHandler(helpUrl);
   const reason = formatModelLoadErrorReason({ error });
@@ -72,7 +82,13 @@ export function ModelLoadErrorMessage({
         {formatModelLoadErrorSummary({ providerLabel })}
       </span>
       {reason === null ? null : (
-        <ExpandableText expandLabel="Show details" className="mt-1 opacity-80">
+        <ExpandableText
+          expandLabel={t(
+            "pickers.modelLoadError.showDetails",
+            "Show details",
+          )}
+          className="mt-1 opacity-80"
+        >
           {helpUrl === undefined ? (
             reason
           ) : (
@@ -89,7 +105,13 @@ export function ModelLoadErrorMessage({
         </ExpandableText>
       )}
       {signInGuidance === null ? null : (
-        <ExpandableText expandLabel="Show details" className="mt-1 opacity-80">
+        <ExpandableText
+          expandLabel={t(
+            "pickers.modelLoadError.showDetails",
+            "Show details",
+          )}
+          className="mt-1 opacity-80"
+        >
           {signInGuidance}
         </ExpandableText>
       )}

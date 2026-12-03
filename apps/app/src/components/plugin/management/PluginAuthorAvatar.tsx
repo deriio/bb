@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { Avatar, AvatarFallback, AvatarImage } from "@bb/shared-ui/avatar";
 import { cn } from "@bb/shared-ui/lib/utils";
 import { BbLogo } from "@/components/ui/bb-logo";
@@ -23,12 +24,17 @@ export function PluginAuthorAvatar({
   size: "detail" | "page";
   official?: boolean;
 }) {
+  const { t } = useTranslation();
   const githubUsername = github ?? (official ? "get-bb" : null);
   return (
     <Avatar
       role="img"
       aria-label={
-        githubUsername === null ? `${name}'s avatar` : `${name}'s GitHub avatar`
+        githubUsername === null
+          ? t("pluginsUi.authorAvatar.avatar", "{name}'s avatar", { name })
+          : t("pluginsUi.authorAvatar.githubAvatar", "{name}'s GitHub avatar", {
+              name,
+            })
       }
       className={cn(
         "border border-border bg-muted",

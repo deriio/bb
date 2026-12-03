@@ -4,6 +4,7 @@ import {
   useState,
   type MouseEvent as ReactMouseEvent,
 } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import type {
   ExperimentalFileLinkProps,
   ExperimentalFileOpenOptions,
@@ -19,6 +20,15 @@ import { useAppNavigationHost } from "@/lib/app-navigation-host";
 import { normalizeExperimentalFileOpenOptions } from "@/lib/live-file-navigation";
 import { defineSplit } from "@/lib/define-split";
 
+function FileLinkMenuLoading() {
+  const { t } = useTranslation();
+  return (
+    <ContextMenuItem disabled>
+      {t("pluginsUi.fileLink.loading", "Loading…")}
+    </ContextMenuItem>
+  );
+}
+
 const LazyExperimentalFileLinkMenu = defineSplit<{
   intent: ExperimentalFileOpenOptions;
 }>({
@@ -27,7 +37,7 @@ const LazyExperimentalFileLinkMenu = defineSplit<{
     import("./ExperimentalFileLinkMenu").then(
       (module) => module.ExperimentalFileLinkMenu,
     ),
-  loading: () => <ContextMenuItem disabled>Loading…</ContextMenuItem>,
+  loading: () => <FileLinkMenuLoading />,
   tier: "intent",
 });
 

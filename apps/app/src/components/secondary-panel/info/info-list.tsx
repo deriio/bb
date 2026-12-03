@@ -1,4 +1,5 @@
 import { Fragment, useId, useState, type ReactNode } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import { cn } from "@bb/shared-ui/lib/utils";
 import {
   INFO_LIST_DEFAULT_LIMIT,
@@ -115,6 +116,7 @@ export function InfoList<T>({
   renderItem,
   limit = INFO_LIST_DEFAULT_LIMIT,
 }: InfoListProps<T>) {
+  const { t, tp } = useTranslation();
   const [isExpanded, setIsExpanded] = useState(false);
   const canToggle = infoListCollapses(items.length, limit);
   const visibleItems = canToggle && !isExpanded ? items.slice(0, limit) : items;
@@ -125,7 +127,16 @@ export function InfoList<T>({
       ))}
       {canToggle ? (
         <InfoListMoreRow
-          label={isExpanded ? "Show less" : `${items.length - limit} more`}
+          label={
+            isExpanded
+              ? t("panels.info.showLess", "Show less")
+              : tp(
+                  "panels.info.showMoreCount",
+                  items.length - limit,
+                  { one: "{count} more", other: "{count} more" },
+                  { count: items.length - limit },
+                )
+          }
           expanded={isExpanded}
           onToggle={() => setIsExpanded((value) => !value)}
         />

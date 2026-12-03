@@ -1,4 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "@bb/i18n/react";
 import { appToast } from "@/components/ui/app-toast";
 import { applyPluginUpdateJob } from "@/hooks/cache-owners/plugin-cache-owner";
 import { startPluginUpdate } from "@/hooks/queries/plugin-update-job-queries";
@@ -8,6 +9,7 @@ import { pluginAdminErrorMessage } from "@/lib/plugin-admin-error";
 export function useStartPluginUpdates(
   plugins: UpdateInventoryPlugins | null,
 ): (pluginIds: readonly string[]) => void {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   return (pluginIds) => {
     for (const pluginId of pluginIds) {
@@ -19,9 +21,12 @@ export function useStartPluginUpdates(
       void startPluginUpdate(pluginId).then(
         (job) => applyPluginUpdateJob({ queryClient, job }),
         (error: unknown) => {
-          appToast.error("Plugin update failed", {
-            description: `${name} — ${pluginAdminErrorMessage(error)}`,
-          });
+          appToast.error(
+            t("appLib.plugins.updateFailed", "Plugin update failed"),
+            {
+              description: `${name} — ${pluginAdminErrorMessage(error)}`,
+            },
+          );
         },
       );
     }

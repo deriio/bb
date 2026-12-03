@@ -1,3 +1,5 @@
+import { t as translate } from "@bb/i18n";
+import { useTranslation } from "@bb/i18n/react";
 import type { ServerAccessStatus } from "@bb/server-contract";
 import { MANUAL_SERVER_ACCESS_PROVIDER_ID, type AppSettings } from "@bb/domain";
 import { isLocalOnlyUrl } from "@/lib/loopback-hostname";
@@ -141,12 +143,20 @@ function useMachineAccess(): MachineAccessState {
           parsed.username ||
           parsed.password
         ) {
-          setError("Enter a valid HTTP or HTTPS URL without credentials");
+          setError(
+            translate(
+              "settings.machineAccess.invalidUrl",
+              "Enter a valid HTTP or HTTPS URL without credentials",
+            ),
+          );
           return false;
         }
         if (isLocalOnlyUrl(url)) {
           setError(
-            "Other machines cannot reach localhost. Use a domain or shared-network address.",
+            translate(
+              "settings.machineAccess.localhostError",
+              "Other machines cannot reach localhost. Use a domain or shared-network address.",
+            ),
           );
           return false;
         }
@@ -158,7 +168,10 @@ function useMachineAccess(): MachineAccessState {
         setError(
           getMutationErrorMessage({
             error: saveError,
-            fallbackMessage: "Couldn't save the address.",
+            fallbackMessage: translate(
+              "settings.machineAccess.saveError",
+              "Couldn't save the address.",
+            ),
           }),
         );
         return false;
@@ -180,6 +193,7 @@ export function MachineAccessSettingsContent({
 }: {
   machineAccess: MachineAccessState;
 }) {
+  const { t } = useTranslation();
   const manualRoute = machineAccess.routes.find(
     (route) => route.provider.id === MANUAL_SERVER_ACCESS_PROVIDER_ID,
   );
@@ -190,8 +204,14 @@ export function MachineAccessSettingsContent({
   const addable = machineAccess.routes.filter((route) => !isRouteOn(route));
   return (
     <SettingsSection
-      title="How devices reach this server"
-      description="Other machines and your phone connect to bb over these routes."
+      title={t(
+        "settings.machineAccess.title",
+        "How devices reach this server",
+      )}
+      description={t(
+        "settings.machineAccess.description",
+        "Other machines and your phone connect to bb over these routes.",
+      )}
       action={
         machineAccess.access !== undefined && addable.length > 0 ? (
           <AddRouteMenu
@@ -208,22 +228,30 @@ export function MachineAccessSettingsContent({
         <div className="space-y-3">
           <RoutesOn
             machineAccess={machineAccess}
-            emptyMessage="Only this computer can reach bb right now. Add a route so other machines and your phone can connect."
+            emptyMessage={t(
+              "settings.machineAccess.empty",
+              "Only this computer can reach bb right now. Add a route so other machines and your phone can connect.",
+            )}
           />
           {addingManual && !manualOn && (
             <div
               className="space-y-1 border-t border-border pt-3"
-              aria-label="New manual address"
+              aria-label={t(
+                "settings.machineAccess.newManualAria",
+                "New manual address",
+              )}
               role="group"
             >
               <div className="flex min-h-8 items-center justify-between gap-2">
-                <p className="text-sm text-foreground">Manual</p>
+                <p className="text-sm text-foreground">
+                  {t("settings.machineAccess.manual", "Manual")}
+                </p>
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={() => setAddingManual(false)}
                 >
-                  Cancel
+                  {t("settings.machineAccess.cancel", "Cancel")}
                 </Button>
               </div>
               <ManualAddressInput
@@ -247,6 +275,7 @@ function AddRouteMenu({
   routes: MachineAccessRoute[];
   onAddManual: () => void;
 }) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const add = ({ provider }: MachineAccessRoute) => {
     if (provider.routeKind === "local-network")
@@ -260,7 +289,7 @@ function AddRouteMenu({
       <DropdownMenuTrigger asChild>
         <Button variant="outline" size="sm" disabled={machineAccess.disabled}>
           <Icon name="Plus" className="size-3.5" />
-          Add a route
+          {t("settings.machineAccess.addRoute", "Add a route")}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-72">
@@ -282,7 +311,10 @@ function AddRouteMenu({
                 )}
               >
                 {localNetwork
-                  ? LOCAL_NETWORK_TRUST_WARNING
+                  ? t(
+                      "settings.machineAccess.localNetworkWarning",
+                      LOCAL_NETWORK_TRUST_WARNING,
+                    )
                   : route.provider.description}
               </span>
             </DropdownMenuItem>
@@ -314,6 +346,7 @@ export function MachineAccessControlsContent({
   machineAccess: MachineAccessState;
   onNavigate?: () => void;
 }) {
+  const { t } = useTranslation();
   if (machineAccess.access === undefined) return <MachineAccessLoading />;
   const onRoutes = machineAccess.routes.filter(isRouteOn);
   const addable = machineAccess.routes.filter((route) => !isRouteOn(route));
@@ -330,7 +363,13 @@ export function MachineAccessControlsContent({
         <div
           className={cn(onRoutes.length > 0 && "border-t border-border pt-3")}
         >
-          <div role="list" aria-label="Routes to add">
+          <div
+            role="list"
+            aria-label={t(
+              "settings.machineAccess.routesToAddAria",
+              "Routes to add",
+            )}
+          >
             <SettingsRowList>
               {addable.map((route) => (
                 <AddRouteRow
@@ -349,13 +388,14 @@ export function MachineAccessControlsContent({
 }
 
 function MachineAccessLoading() {
+  const { t } = useTranslation();
   return (
     <p
       role="status"
       className="flex h-8 items-center gap-2 text-xs text-subtle-foreground"
     >
       <Icon name="Spinner" className="size-3.5 animate-spin" />
-      Loading connection settings…
+      {t("settings.machineAccess.loading", "Loading connection settings…")}
     </p>
   );
 }
@@ -377,6 +417,7 @@ function RoutesOn({
   emptyMessage: string | null;
   onNavigate?: (() => void) | undefined;
 }) {
+  const { t } = useTranslation();
   const onRoutes = machineAccess.routes.filter(isRouteOn);
   const sortable = onRoutes.length > 1;
   if (onRoutes.length === 0)
@@ -387,10 +428,16 @@ function RoutesOn({
     <div className="space-y-2">
       {sortable && (
         <p className="text-xs text-subtle-foreground">
-          Devices try these from the top. Drag to reorder.
+          {t(
+            "settings.machineAccess.reorderHint",
+            "Devices try these from the top. Drag to reorder.",
+          )}
         </p>
       )}
-      <div role="list" aria-label="Routes">
+      <div
+        role="list"
+        aria-label={t("settings.machineAccess.routesAria", "Routes")}
+      >
         <SortableSettingsRowList
           ids={onRoutes.map((route) => route.provider.id)}
           disabled={machineAccess.disabled || !sortable}
@@ -422,6 +469,7 @@ function RouteRow({
   sortable: boolean;
   onNavigate?: (() => void) | undefined;
 }) {
+  const { t } = useTranslation();
   const { provider } = route;
   const { availability } = provider;
   const { disabled } = machineAccess;
@@ -475,13 +523,23 @@ function RouteRow({
                 onClick={onNavigate}
                 to={getSettingsTargetPath({ pluginId: provider.pluginId })}
               >
-                Fix
+                {t("settings.machineAccess.fix", "Fix")}
               </Link>
             ) : (
-              <RouteIconAction label={`${provider.displayName} settings`}>
+              <RouteIconAction
+                label={t(
+                  "settings.machineAccess.pluginSettingsAria",
+                  "{name} settings",
+                  { name: provider.displayName },
+                )}
+              >
                 <Link
                   className={buttonVariants({ variant: "ghost", size: "icon" })}
-                  aria-label={`${provider.displayName} settings`}
+                  aria-label={t(
+                    "settings.machineAccess.pluginSettingsAria",
+                    "{name} settings",
+                    { name: provider.displayName },
+                  )}
                   onClick={onNavigate}
                   to={getSettingsTargetPath({ pluginId: provider.pluginId })}
                 >
@@ -490,12 +548,17 @@ function RouteRow({
               </RouteIconAction>
             ))}
           {manual && (
-            <RouteIconAction label="Edit address">
+            <RouteIconAction
+              label={t("settings.machineAccess.editAddress", "Edit address")}
+            >
               <Button
                 variant="ghost"
                 size="icon"
                 disabled={disabled}
-                aria-label="Edit address"
+                aria-label={t(
+                  "settings.machineAccess.editAddress",
+                  "Edit address",
+                )}
                 aria-expanded={editing}
                 onClick={() => setEditing((open) => !open)}
               >
@@ -504,12 +567,22 @@ function RouteRow({
             </RouteIconAction>
           )}
           {(manual || localNetwork) && (
-            <RouteIconAction label={`Remove ${provider.displayName}`}>
+            <RouteIconAction
+              label={t(
+                "settings.machineAccess.removeRouteAria",
+                "Remove {name}",
+                { name: provider.displayName },
+              )}
+            >
               <Button
                 variant="ghost"
                 size="icon"
                 disabled={disabled}
-                aria-label={`Remove ${provider.displayName}`}
+                aria-label={t(
+                  "settings.machineAccess.removeRouteAria",
+                  "Remove {name}",
+                  { name: provider.displayName },
+                )}
                 onClick={() =>
                   manual
                     ? machineAccess.removeManualAddress()
@@ -523,7 +596,10 @@ function RouteRow({
         </div>
         {localNetwork && !broken && (
           <p className="text-xs text-warning-text">
-            {LOCAL_NETWORK_TRUST_WARNING}
+            {t(
+              "settings.machineAccess.localNetworkWarning",
+              LOCAL_NETWORK_TRUST_WARNING,
+            )}
           </p>
         )}
         {manual && editing && (
@@ -540,6 +616,7 @@ function RouteRow({
 }
 
 function RouteAddresses({ urls }: { urls: readonly string[] }) {
+  const { t } = useTranslation();
   return (
     <div className="flex min-w-0 flex-wrap gap-x-3 text-xs text-subtle-foreground">
       {urls.map((url) => (
@@ -547,8 +624,13 @@ function RouteAddresses({ urls }: { urls: readonly string[] }) {
           <span className="truncate">{url}</span>
           <CopyButton
             text={url}
-            label={`Copy ${url}`}
-            successMessage="Address copied"
+            label={t("settings.machineAccess.copyUrlAria", "Copy {url}", {
+              url,
+            })}
+            successMessage={t(
+              "settings.machineAccess.addressCopied",
+              "Address copied",
+            )}
             className="shrink-0"
           />
         </span>
@@ -581,6 +663,7 @@ function AddRouteRow({
   route: MachineAccessRoute;
   onNavigate?: (() => void) | undefined;
 }) {
+  const { t } = useTranslation();
   const { provider } = route;
   const { disabled } = machineAccess;
   const manual = provider.id === MANUAL_SERVER_ACCESS_PROVIDER_ID;
@@ -595,10 +678,12 @@ function AddRouteRow({
       variant="outline"
       size="sm"
       disabled={disabled}
-      aria-label={`Add ${provider.displayName}`}
+      aria-label={t("settings.machineAccess.addRouteAria", "Add {name}", {
+        name: provider.displayName,
+      })}
       onClick={() => machineAccess.setLocalNetworkEnabled(true)}
     >
-      Add
+      {t("settings.machineAccess.add", "Add")}
     </Button>
   ) : manual ? (
     <Button
@@ -608,7 +693,7 @@ function AddRouteRow({
       aria-expanded={editing}
       onClick={() => setEditing((open) => !open)}
     >
-      Add address
+      {t("settings.machineAccess.addAddress", "Add address")}
     </Button>
   ) : provider.pluginId !== null ? (
     <Link
@@ -616,7 +701,7 @@ function AddRouteRow({
       onClick={onNavigate}
       to={getSettingsTargetPath({ pluginId: provider.pluginId })}
     >
-      Set up
+      {t("settings.machineAccess.setUp", "Set up")}
     </Link>
   ) : null;
   return (
@@ -636,13 +721,18 @@ function AddRouteRow({
               )}
             >
               {localNetwork
-                ? LOCAL_NETWORK_TRUST_WARNING
+                ? t(
+                    "settings.machineAccess.localNetworkWarning",
+                    LOCAL_NETWORK_TRUST_WARNING,
+                  )
                 : provider.description}
             </p>
             {alreadyListening && (
               <p className="text-xs text-subtle-foreground">
-                This server already listens on every network, so devices here
-                can reach it now.
+                {t(
+                  "settings.machineAccess.alreadyListening",
+                  "This server already listens on every network, so devices here can reach it now.",
+                )}
               </p>
             )}
           </div>
@@ -679,7 +769,8 @@ export function MobileServerAccessContent({
   machineAccess: MachineAccessState;
   renderPluginSettings: (pluginId: string) => ReactNode;
 }) {
-  const title = "Connect your phone";
+  const { t } = useTranslation();
+  const title = t("settings.mobile.connectTitle", "Connect your phone");
   const readyRoutes = machineAccess.routes.filter(
     (route) => route.provider.availability.status === "available",
   );
@@ -688,12 +779,15 @@ export function MobileServerAccessContent({
       <div>
         <h2 className="text-sm font-semibold">{title}</h2>
         <p className="mt-1 text-xs text-subtle-foreground">
-          Your phone reaches bb over the same routes as your machines.{" "}
+          {t(
+            "settings.mobile.connectDescriptionPrefix",
+            "Your phone reaches bb over the same routes as your machines.",
+          )}{" "}
           <Link
             className="underline underline-offset-2 hover:text-foreground"
             to={getSettingsTargetPath({ section: "machines" })}
           >
-            Change routes
+            {t("settings.mobile.changeRoutes", "Change routes")}
           </Link>
         </p>
       </div>
@@ -703,18 +797,21 @@ export function MobileServerAccessContent({
             <MachineAccessLoading />
           ) : readyRoutes.length === 0 ? (
             <p className="text-sm text-subtle-foreground">
-              No route is ready yet. Set one up in{" "}
+              {t(
+                "settings.mobile.noReadyRoutePrefix",
+                "No route is ready yet. Set one up in",
+              )}{" "}
               <Link
                 className="underline underline-offset-2 hover:text-foreground"
                 to={getSettingsTargetPath({ section: "machines" })}
               >
-                Settings → Machines
+                {t("settings.mobile.settingsMachinesLink", "Settings → Machines")}
               </Link>
               .
             </p>
           ) : (
             <ul
-              aria-label="Ready routes"
+              aria-label={t("settings.mobile.readyRoutesAria", "Ready routes")}
               className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2"
             >
               {readyRoutes.map(({ provider }) => (
@@ -757,6 +854,7 @@ function ManualAddressInput({
   machineAccess: MachineAccessState;
   onSaved?: () => void;
 }) {
+  const { t } = useTranslation();
   const { access, disabled, draft, error, saving, value } = machineAccess;
   const commit = async () => {
     if (await machineAccess.commitUrl()) onSaved?.();
@@ -766,7 +864,10 @@ function ManualAddressInput({
       <div className="flex flex-wrap items-center gap-2">
         <Input
           className="min-w-0 flex-1 basis-48"
-          aria-label="Server address"
+          aria-label={t(
+            "settings.machineAccess.serverAddressAria",
+            "Server address",
+          )}
           aria-invalid={error !== null}
           value={draft ?? value}
           placeholder={access?.effectiveUrl ?? "https://bb.example.com"}
@@ -782,7 +883,9 @@ function ManualAddressInput({
           disabled={disabled || draft === null || draft.trim() === value}
           onClick={() => void commit()}
         >
-          {saving ? "Saving…" : "Save"}
+          {saving
+            ? t("settings.machineAccess.saving", "Saving…")
+            : t("settings.machineAccess.save", "Save")}
         </Button>
       </div>
       {error !== null ? (
@@ -791,7 +894,10 @@ function ManualAddressInput({
         </p>
       ) : (
         <p className="text-xs text-subtle-foreground">
-          Your devices must be able to reach this address; localhost won’t work.
+          {t(
+            "settings.machineAccess.addressHint",
+            "Your devices must be able to reach this address; localhost won’t work.",
+          )}
         </p>
       )}
     </div>

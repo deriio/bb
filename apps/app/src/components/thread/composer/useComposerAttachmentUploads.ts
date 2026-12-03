@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { nanoid } from "nanoid";
 import {
@@ -58,7 +59,10 @@ interface UseDraftAttachmentUploadsResult {
 function uploadRejectionReason(error: unknown): string | null {
   return error instanceof BbHttpError ||
     error instanceof PromptAttachmentSizeError
-    ? getMutationErrorMessage({ error, fallbackMessage: "Request failed" })
+    ? getMutationErrorMessage({
+        error,
+        fallbackMessage: t("thread.composer.requestFailed", "Request failed"),
+      })
     : null;
 }
 

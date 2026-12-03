@@ -9,6 +9,7 @@ import { ApplicationUrlDialog } from "./components/ApplicationUrlDialog";
 import { AppToaster } from "./components/AppToaster";
 import { registerProviderCliInstallQueryClient } from "./components/provider-cli/provider-cli-install-store";
 import { initializePreferredTheme } from "./hooks/useTheme";
+import { initializeAppI18n } from "./lib/i18n-boot";
 import { initializeFavicon } from "./lib/favicon-color-preference";
 import { installForeignDomMutationGuard } from "./lib/foreign-dom-mutation-guard";
 import { installAppQueryClientBrowserEvents } from "./lib/query-client";
@@ -39,26 +40,30 @@ if (typeof CSS.registerProperty === "function") {
   moveStylesheetPropertiesToRegistry(document.styleSheets, CSS);
 }
 
-createRoot(document.getElementById("root")!, {
-  onUncaughtError: (error, errorInfo) => {
-    console.error(
-      "[bb] uncaught render error — the app root was torn down",
-      error,
-      errorInfo.componentStack,
-    );
-  },
-}).render(
-  <StrictMode>
-    <AppErrorBoundary>
-      <QueryClientProvider client={appQueryClient}>
-        <BrowserRouter>
-          <PluginActionContextProvider>
-            <App />
-          </PluginActionContextProvider>
-          <AppToaster />
-          <ApplicationUrlDialog />
-        </BrowserRouter>
-      </QueryClientProvider>
-    </AppErrorBoundary>
-  </StrictMode>,
-);
+function mountApp(): void {
+  createRoot(document.getElementById("root")!, {
+    onUncaughtError: (error, errorInfo) => {
+      console.error(
+        "[bb] uncaught render error — the app root was torn down",
+        error,
+        errorInfo.componentStack,
+      );
+    },
+  }).render(
+    <StrictMode>
+      <AppErrorBoundary>
+        <QueryClientProvider client={appQueryClient}>
+          <BrowserRouter>
+            <PluginActionContextProvider>
+              <App />
+            </PluginActionContextProvider>
+            <AppToaster />
+            <ApplicationUrlDialog />
+          </BrowserRouter>
+        </QueryClientProvider>
+      </AppErrorBoundary>
+    </StrictMode>,
+  );
+}
+
+void initializeAppI18n().finally(mountApp);

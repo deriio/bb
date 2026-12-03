@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import {
   useCallback,
   useLayoutEffect,
@@ -137,7 +138,10 @@ async function sendQueuedMessageWithProcessing({
     );
     throw reportMutationError({
       error,
-      fallbackMessage: "Failed to send queued message",
+      fallbackMessage: t(
+        "thread.composer.sendQueuedFailed",
+        "Failed to send queued message",
+      ),
       lifecycleOperation: "send_queued_message",
     });
   }
@@ -183,7 +187,10 @@ async function saveInlineQueuedMessage({
     }
     showMutationErrorToast({
       error,
-      fallbackMessage: "Failed to update queued message",
+      fallbackMessage: t(
+        "thread.composer.updateQueuedFailed",
+        "Failed to update queued message",
+      ),
       lifecycleOperation: "update_queued_message",
     });
   } finally {
@@ -326,7 +333,10 @@ export function useQueuedMessageActions({
         .catch((error) => {
           showMutationErrorToast({
             error,
-            fallbackMessage: "Failed to delete queued message",
+            fallbackMessage: t(
+              "thread.composer.deleteQueuedFailed",
+              "Failed to delete queued message",
+            ),
             lifecycleOperation: "queue_message",
           });
         })
@@ -349,7 +359,10 @@ export function useQueuedMessageActions({
         .catch((error) => {
           showMutationErrorToast({
             error,
-            fallbackMessage: "Failed to reorder queued message",
+            fallbackMessage: t(
+              "thread.composer.reorderQueuedFailed",
+              "Failed to reorder queued message",
+            ),
             lifecycleOperation: "reorder_queued_message",
           });
         });
@@ -367,7 +380,10 @@ export function useQueuedMessageActions({
         .catch((error) => {
           showMutationErrorToast({
             error,
-            fallbackMessage: "Failed to group queued messages",
+            fallbackMessage: t(
+              "thread.composer.groupQueuedFailed",
+              "Failed to group queued messages",
+            ),
             lifecycleOperation: "set_queued_message_group_boundary",
           });
         });

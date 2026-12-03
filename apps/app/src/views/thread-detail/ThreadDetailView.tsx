@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import { AppPanelTabsPublisher } from "@/lib/app-panel-tabs";
 import {
   useAppPanelController,
@@ -221,7 +222,9 @@ function buildOpenTargetMenuItemLabel(target: WorkspaceOpenTarget): string {
 function ThreadDetailNotFound() {
   return (
     <PageShell contentClassName="min-h-full items-center justify-center">
-      <p className="py-12 text-center text-sm text-destructive">Not found</p>
+      <p className="py-12 text-center text-sm text-destructive">
+        {t("threadDetail.view.notFound", "Not found")}
+      </p>
     </PageShell>
   );
 }
@@ -1128,7 +1131,7 @@ function ThreadDetailViewInternal(
         items.push({
           id: "open-in",
           items: openTargetItems,
-          label: "Open in",
+          label: t("threadDetail.view.openIn", "Open in"),
           type: "submenu",
         });
       }
@@ -1139,14 +1142,19 @@ function ThreadDetailViewInternal(
         items.push(
           {
             id: "builtin",
-            label: "Open with built-in preview",
+            label: t(
+              "threadDetail.view.openBuiltinPreview",
+              "Open with built-in preview",
+            ),
             onSelect: () => {
               handleOpenTimelineLocalFileLink(link, { viewer: "builtin" });
             },
           },
           ...matching.map((opener) => ({
             id: `${opener.pluginId}:${opener.id}`,
-            label: `Open with ${opener.title}`,
+            label: t("threadDetail.view.openWith", "Open with {title}", {
+              title: opener.title,
+            }),
             onSelect: () => {
               handleOpenTimelineLocalFileLink(link, {
                 viewer: { pluginId: opener.pluginId, openerId: opener.id },
@@ -1161,21 +1169,33 @@ function ThreadDetailViewInternal(
       items.push(
         {
           id: "copy-path",
-          label: "Copy file path",
+          label: t("threadDetail.view.copyFilePath", "Copy file path"),
           onSelect: () => {
             void copyToClipboardWithToast(link.path, {
-              successMessage: "File path copied",
-              errorMessage: "Failed to copy file path",
+              successMessage: t(
+                "threadDetail.view.filePathCopied",
+                "File path copied",
+              ),
+              errorMessage: t(
+                "threadDetail.view.filePathCopyFailed",
+                "Failed to copy file path",
+              ),
             });
           },
         },
         {
           id: "copy-name",
-          label: "Copy file name",
+          label: t("threadDetail.view.copyFileName", "Copy file name"),
           onSelect: () => {
             void copyToClipboardWithToast(getFileBasename(link.path), {
-              successMessage: "File name copied",
-              errorMessage: "Failed to copy file name",
+              successMessage: t(
+                "threadDetail.view.fileNameCopied",
+                "File name copied",
+              ),
+              errorMessage: t(
+                "threadDetail.view.fileNameCopyFailed",
+                "Failed to copy file name",
+              ),
             });
           },
         },
@@ -1221,7 +1241,9 @@ function ThreadDetailViewInternal(
     return (
       <PageShell contentClassName="min-h-full items-center justify-center">
         <p className="py-12 text-center text-sm text-destructive">
-          {error ? "Failed to load thread." : "Not found"}
+          {error
+            ? t("threadDetail.view.loadFailed", "Failed to load thread.")
+            : t("threadDetail.view.notFound", "Not found")}
         </p>
       </PageShell>
     );
@@ -1261,7 +1283,11 @@ function ThreadDetailViewInternal(
           group: THREAD_HEADER_ACTIONS_GROUP,
           action: {
             icon: "FolderOpen",
-            label: `Open workspace in ${target.label}`,
+            label: t(
+              "threadDetail.view.openWorkspaceIn",
+              "Open workspace in {target}",
+              { target: target.label },
+            ),
             run: async () => {
               if (target.id === preferredDirectoryTarget.id) {
                 await openPathInPreferredDirectoryTarget({
@@ -1324,7 +1350,10 @@ function ThreadDetailViewInternal(
                   "data-[state=open]:bg-state-active data-[state=open]:text-foreground",
                   HEADER_ICON_BUTTON_CLASS,
                 )}
-                aria-label="Thread actions"
+                aria-label={t(
+                  "threadDetail.view.threadActions",
+                  "Thread actions",
+                )}
                 onClick={(event) => {
                   triggerProps.onClick?.(event);
                   event.stopPropagation();

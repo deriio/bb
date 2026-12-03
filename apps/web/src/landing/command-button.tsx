@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { useState } from "react";
 
 import { copyPlainText } from "../lib/copy-plain-text";
@@ -13,6 +14,7 @@ export function CommandButton({
   size: "hero" | "compact";
   onCopy: (copied: boolean) => void;
 }) {
+  const { t } = useTranslation();
   const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
   const copy = async () => {
     const copied = await copyPlainText(command);
@@ -32,12 +34,14 @@ export function CommandButton({
     >
       <span className="cmd-dollar">$</span>
       <span className="cmd-text">{command}</span>
-      <span className="cmd-copy">Copy</span>
+      <span className="cmd-copy">{t("web.common.copy", "Copy")}</span>
       <span
         className={status === "idle" ? "cmd-toast" : "cmd-toast show"}
         aria-hidden="true"
       >
-        {status === "failed" ? "Copy failed" : "Copied to clipboard"}
+        {status === "failed"
+          ? t("web.common.copyFailed", "Copy failed")
+          : t("web.common.copiedToClipboard", "Copied to clipboard")}
       </span>
     </button>
   );

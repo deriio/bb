@@ -1,3 +1,5 @@
+import { t } from "@bb/i18n";
+import { useTranslation } from "@bb/i18n/react";
 import {
   memo,
   useCallback,
@@ -148,8 +150,11 @@ interface NewThreadPromptBoxUIProps {
 
 function getNewThreadPromptPlaceholder(isProjectless: boolean): string {
   return isProjectless
-    ? "Ask anything."
-    : "Ask anything. @ to mention files, folders, or sections";
+    ? t("promptbox.newThread.placeholderProjectless", "Ask anything.")
+    : t(
+        "promptbox.newThread.placeholder",
+        "Ask anything. @ to mention files, folders, or sections",
+      );
 }
 
 export const NewThreadPromptBoxUI = memo(function NewThreadPromptBoxUI({
@@ -269,6 +274,7 @@ const DefaultNewThreadComposer = memo(function DefaultNewThreadComposer({
   onComposerLayoutChange,
   onFocusCommand,
 }: DefaultNewThreadComposerProps) {
+  const { t } = useTranslation();
   const isProjectlessPrompt = project?.value === null;
   const placeholder =
     placeholderOverride ?? getNewThreadPromptPlaceholder(isProjectlessPrompt);
@@ -279,10 +285,10 @@ const DefaultNewThreadComposer = memo(function DefaultNewThreadComposer({
       activePromptMode: null,
     });
   const submitTitle = isSubmitting
-    ? "Submitting..."
+    ? t("promptbox.submitting", "Submitting...")
     : execution.model.isLoading
-      ? "Loading models..."
-      : "Submit (Enter)";
+      ? t("promptbox.loadingModels", "Loading models...")
+      : t("promptbox.submitEnter", "Submit (Enter)");
 
   return (
     <div

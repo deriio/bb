@@ -1,3 +1,4 @@
+import { tp } from "@bb/i18n";
 import type { AuxiliaryDropTarget } from "./split-drag/splitDragSession";
 
 export interface DroppedThreadMention {
@@ -36,10 +37,15 @@ export function resolveThreadMentionDropTarget(
       if (!element.contains(hit) || !target.accepts()) continue;
       return {
         element,
-        label:
-          threads.length === 1
-            ? "Mention thread"
-            : `Mention ${threads.length} threads`,
+        label: tp(
+          "appLib.mentions.dropThread",
+          threads.length,
+          {
+            one: "Mention thread",
+            other: "Mention {count} threads",
+          },
+          { count: threads.length },
+        ),
         drop: () => {
           if (element.isConnected && target.accepts())
             target.insert(threads, x, y);

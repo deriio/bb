@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { t } from "@bb/i18n";
 import type {
   AvailableModel,
   PermissionMode,
@@ -691,7 +692,10 @@ export function useThreadCreationOptions(
           ? {
               ...option,
               disabled: true,
-              disabledReason: PERMISSION_CEILING_REASON,
+              disabledReason: t(
+                "appLib.threadOptions.permissionCeiling",
+                PERMISSION_CEILING_REASON,
+              ),
             }
           : option,
       ),

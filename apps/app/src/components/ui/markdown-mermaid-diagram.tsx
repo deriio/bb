@@ -7,6 +7,7 @@ import {
   type ComponentPropsWithoutRef,
   type Ref,
 } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import type { MermaidConfig } from "mermaid";
 import {
   Dialog,
@@ -222,6 +223,7 @@ function MermaidDiagramDialog({
   open,
   source,
 }: MermaidDiagramDialogProps) {
+  const { t } = useTranslation();
   const [dialogViewportElement, setDialogViewportElement] =
     useState<HTMLDivElement | null>(null);
   const dialogDiagramRef = useRef<HTMLDivElement>(null);
@@ -248,9 +250,14 @@ function MermaidDiagramDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex h-[min(84dvh,58rem)] w-full max-w-none gap-0 overflow-hidden border-border bg-background p-0 shadow-sm md:w-[min(96vw,88rem)] [&>button]:right-2 [&>button]:top-2 [&>button]:z-20 [&>button]:flex [&>button]:size-8 [&>button]:items-center [&>button]:justify-center [&>button]:rounded-md [&>button]:bg-surface-scrim/95 [&>button]:text-muted-foreground [&>button]:opacity-100 [&>button]:backdrop-blur-sm [&>button]:hover:bg-state-hover [&>button]:hover:text-foreground">
-        <DialogTitle className="sr-only">Mermaid diagram</DialogTitle>
+        <DialogTitle className="sr-only">
+          {t("pluginsUi.ui.mermaid.diagramTitle", "Mermaid diagram")}
+        </DialogTitle>
         <DialogDescription className="sr-only">
-          Expanded Mermaid diagram preview with zoom and pan controls.
+          {t(
+            "pluginsUi.ui.mermaid.dialogDescription",
+            "Expanded Mermaid diagram preview with zoom and pan controls.",
+          )}
         </DialogDescription>
         <div className="absolute right-2 top-8 z-10 flex h-8 items-center gap-1 rounded-md bg-surface-scrim/95 p-0.5 backdrop-blur-sm md:right-11 md:top-2">
           <Button
@@ -259,7 +266,7 @@ function MermaidDiagramDialog({
             size="icon"
             className="size-7 text-muted-foreground"
             onClick={() => zoomAroundCenter(-MERMAID_DIAGRAM_SCALE_STEP)}
-            aria-label="Zoom out"
+            aria-label={t("pluginsUi.ui.mermaid.zoomOut", "Zoom out")}
           >
             <Icon name="ZoomOut" />
           </Button>
@@ -269,7 +276,7 @@ function MermaidDiagramDialog({
             size="icon"
             className="size-7 text-muted-foreground"
             onClick={() => zoomAroundCenter(MERMAID_DIAGRAM_SCALE_STEP)}
-            aria-label="Zoom in"
+            aria-label={t("pluginsUi.ui.mermaid.zoomIn", "Zoom in")}
           >
             <Icon name="ZoomIn" />
           </Button>
@@ -279,13 +286,13 @@ function MermaidDiagramDialog({
             size="icon"
             className="size-7 text-muted-foreground"
             onClick={resetView}
-            aria-label="Reset view"
+            aria-label={t("pluginsUi.ui.mermaid.resetView", "Reset view")}
           >
             <Icon name="RotateCcw" />
           </Button>
           <CopyButton
             text={source}
-            label="Copy Mermaid source"
+            label={t("pluginsUi.ui.mermaid.copySource", "Copy Mermaid source")}
             className="size-7 rounded-md hover:bg-state-hover hover:text-foreground"
             iconClassName="size-4"
           />
@@ -303,7 +310,7 @@ function MermaidDiagramDialog({
               ref={dialogDiagramRef}
               className="flex h-full w-full select-none items-center justify-center [&_svg]:block [&_svg]:h-auto [&_svg]:max-h-full [&_svg]:max-w-full"
               role="img"
-              aria-label="Mermaid diagram"
+              aria-label={t("pluginsUi.ui.mermaid.diagramTitle", "Mermaid diagram")}
               style={{
                 transform: createPanZoomTransform(view),
                 transformOrigin: "center center",
@@ -328,6 +335,7 @@ export function MarkdownMermaidDiagram({
   preferredTheme,
   source,
 }: MarkdownMermaidDiagramProps) {
+  const { t } = useTranslation();
   const reactId = useId();
   const containerElementRef = useRef<HTMLDivElement>(null);
   const diagramElementRef = useRef<HTMLDivElement>(null);
@@ -504,7 +512,10 @@ export function MarkdownMermaidDiagram({
               size="icon"
               className="size-7 text-muted-foreground"
               onClick={toggleDisplayMode}
-              aria-label="Show Mermaid source"
+              aria-label={t(
+                "pluginsUi.ui.mermaid.showSource",
+                "Show Mermaid source",
+              )}
               aria-pressed={displayMode === "source"}
             >
               <Icon name="Code" />
@@ -517,12 +528,18 @@ export function MarkdownMermaidDiagram({
               size="icon"
               className="size-7 text-muted-foreground"
               onClick={() => setIsDialogOpen(true)}
-              aria-label="Open Mermaid diagram"
+              aria-label={t(
+                "pluginsUi.ui.mermaid.openDiagram",
+                "Open Mermaid diagram",
+              )}
             >
               <Icon name="Maximize2" />
             </Button>
           ) : null}
-          <CopyButton text={source} label="Copy Mermaid source" />
+          <CopyButton
+            text={source}
+            label={t("pluginsUi.ui.mermaid.copySource", "Copy Mermaid source")}
+          />
         </div>
       </div>
       {showRenderedDiagram ? (
@@ -531,14 +548,14 @@ export function MarkdownMermaidDiagram({
             ref={diagramElementRef}
             className="min-w-0 [&_svg]:mx-auto [&_svg]:h-auto [&_svg]:max-w-full"
             role="img"
-            aria-label="Mermaid diagram"
+            aria-label={t("pluginsUi.ui.mermaid.diagramTitle", "Mermaid diagram")}
             dangerouslySetInnerHTML={{ __html: renderState.diagram.svg }}
           />
         </div>
       ) : null}
       {renderState.kind === "loading" ? (
         <div className="flex min-h-24 items-center justify-center px-3 pb-3 pt-2 text-xs text-muted-foreground">
-          Rendering diagram...
+          {t("pluginsUi.ui.mermaid.rendering", "Rendering diagram...")}
         </div>
       ) : null}
       {showSource ? (

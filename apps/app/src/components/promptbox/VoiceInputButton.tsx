@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { useRef, useState, type ComponentProps } from "react";
 import { cn } from "@bb/shared-ui/lib/utils";
 import { Button } from "@bb/shared-ui/button";
@@ -13,6 +14,7 @@ export function VoiceInputButton({
 }: ComponentProps<typeof Button> & {
   warning: string | null;
 }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [recoveredWarning, setRecoveredWarning] = useState<string | null>(null);
   const visibleWarning = recoveredWarning === warning ? null : warning;
@@ -34,7 +36,10 @@ export function VoiceInputButton({
                 className={cn("relative", props.className)}
                 aria-label={
                   visibleWarning
-                    ? "Microphone warning: open voice preferences"
+                    ? t(
+                        "promptbox.voice.warningOpenPrefs",
+                        "Microphone warning: open voice preferences",
+                      )
                     : props["aria-label"]
                 }
                 onClick={(event) => {
@@ -45,7 +50,10 @@ export function VoiceInputButton({
                     props.onClick?.(event);
                   }
                 }}
-                aria-description="Right-click or press Shift+F10 for voice preferences"
+                aria-description={t(
+                  "promptbox.voice.ariaDescription",
+                  "Right-click or press Shift+F10 for voice preferences",
+                )}
                 onContextMenu={(event) => {
                   event.preventDefault();
                   setOpen(true);
@@ -77,11 +85,17 @@ export function VoiceInputButton({
                 <>
                   <span className="block">{visibleWarning}</span>
                   <span className="block">
-                    Click to open voice preferences.
+                    {t(
+                      "promptbox.voice.clickToOpenPrefs",
+                      "Click to open voice preferences.",
+                    )}
                   </span>
                 </>
               ) : (
-                "Start voice input · Right-click for voice preferences"
+                t(
+                  "promptbox.voice.startTooltip",
+                  "Start voice input · Right-click for voice preferences",
+                )
               )}
             </TooltipContent>
           </Tooltip>

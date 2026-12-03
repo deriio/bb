@@ -1,4 +1,6 @@
 import * as React from "react";
+import { formatNumber } from "@bb/i18n";
+import { useTranslation } from "@bb/i18n/react";
 import * as RechartsPrimitive from "recharts";
 
 import { cn } from "../../lib/utils";
@@ -128,6 +130,7 @@ const ChartTooltipContent = React.forwardRef<
     },
     ref,
   ) => {
+    const { locale } = useTranslation();
     const { config } = useChart();
 
     const tooltipLabel = React.useMemo(() => {
@@ -239,7 +242,9 @@ const ChartTooltipContent = React.forwardRef<
                         </div>
                         {item.value && (
                           <span className="font-mono font-medium tabular-nums text-foreground">
-                            {item.value.toLocaleString()}
+                            {typeof item.value === "number"
+                              ? formatNumber(item.value, undefined, locale)
+                              : item.value.toLocaleString()}
                           </span>
                         )}
                       </div>
@@ -269,6 +274,7 @@ const ChartLegendContent = React.forwardRef<
     { className, hideIcon = false, payload, verticalAlign = "bottom", nameKey },
     ref,
   ) => {
+    const { locale } = useTranslation();
     const { config } = useChart();
 
     if (!payload?.length) {

@@ -18,7 +18,8 @@
     "test": "vitest run --config vitest.config.ts"
   },
   "dependencies": {
-    "@bb/domain": "workspace:*"
+    "@bb/domain": "workspace:*",
+    "@bb/i18n": "workspace:*"
   },
   "devDependencies": {
     "@bb/tsconfig": "workspace:*",

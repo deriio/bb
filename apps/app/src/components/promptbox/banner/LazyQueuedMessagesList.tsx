@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { useEffect, type ReactNode } from "react";
 import type { ThreadQueuedMessage, ThreadStatus } from "@bb/domain";
 import { cn } from "@bb/shared-ui/lib/utils";
@@ -78,9 +79,10 @@ function QueuedMessagesCardFrame({
   height: number;
   queuedMessageCount: number;
 }) {
+  const { t } = useTranslation();
   return (
     <PromptStackCard
-      ariaLabel="Queued messages"
+      ariaLabel={t("promptbox.banner.queue.ariaLabel", "Queued messages")}
       style={{ height }}
       className={cn(
         "relative z-10 flex min-h-0 flex-col overflow-hidden rounded-xl bg-surface-raised-solid shadow-lift",
@@ -95,7 +97,9 @@ function QueuedMessagesCardFrame({
             expanded && "border-b border-border/35",
           )}
         >
-          <span className="font-normal">Queue</span>
+          <span className="font-normal">
+            {t("promptbox.banner.queue.title", "Queue")}
+          </span>
           <QueuedMessagesCountPill arrivals={0} count={queuedMessageCount} />
         </div>
       </header>
@@ -178,6 +182,7 @@ export function QueuedMessagesPendingCard({
 }: {
   queuedMessageCount: number;
 }) {
+  const { t } = useTranslation();
   useEffect(() => {
     void LazyQueuedMessagesList.preload();
   }, []);
@@ -188,7 +193,13 @@ export function QueuedMessagesPendingCard({
       height={QUEUED_MESSAGES_COLLAPSED_HEIGHT}
       queuedMessageCount={queuedMessageCount}
     >
-      <span role="status" aria-label="Loading queued messages" />
+      <span
+        role="status"
+        aria-label={t(
+          "promptbox.banner.queue.loading",
+          "Loading queued messages",
+        )}
+      />
     </QueuedMessagesCardFrame>
   );
 }

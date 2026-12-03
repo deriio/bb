@@ -1,5 +1,6 @@
 import { ScopedMachineEnvironmentSettings } from "@/components/settings/MachineEnvironmentSettings";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import "@bb/shared-ui/icon-extended";
 import {
@@ -30,10 +31,7 @@ import {
   ProjectSourceDeleteDialog,
   type ProjectSourceDeleteDialogTarget,
 } from "@/components/dialogs/ProjectSourceDeleteDialog";
-import {
-  formatGitRemote,
-  pluralize,
-} from "@/components/settings/ProjectsSettingsSection";
+import { formatGitRemote } from "@/components/settings/ProjectsSettingsSection";
 import { PageShell } from "@/components/ui/page-shell.js";
 import {
   SettingsBadge,
@@ -87,13 +85,18 @@ interface FolderItemProps {
 }
 
 function FolderItem({ path, badge, missing, menu }: FolderItemProps) {
+  const { t } = useTranslation();
   return (
     <SettingsListItem
       leading={<Icon name="Folder" className="size-4 text-muted-foreground" />}
       title={getHostPathBasename(path) ?? path}
       badge={badge}
       description={<span className="block truncate font-mono">{path}</span>}
-      error={missing ? "Not found on this machine." : null}
+      error={
+        missing
+          ? t("settings.projectDetail.folderMissing", "Not found on this machine.")
+          : null
+      }
       control={menu}
     />
   );
@@ -114,6 +117,7 @@ function ExtraFolderItem({
   onChange,
   onRemove,
 }: ExtraFolderItemProps) {
+  const { t } = useTranslation();
   const connected = host.status === "connected";
   const existence = useHostPathExistence(connected ? host.id : null, [
     folder.path,
@@ -124,19 +128,26 @@ function ExtraFolderItem({
       missing={isHostPathMissing(existence, folder.path)}
       menu={
         <ResourceOverflowMenu
-          label={`${folder.path} actions`}
+          label={t(
+            "settings.projectDetail.folderActionsAria",
+            "{path} actions",
+            { path: folder.path },
+          )}
           items={[
             {
-              label: "Change folder",
+              label: t("settings.projectDetail.changeFolder", "Change folder"),
               icon: "Folder",
               disabled: !connected || pending,
               disabledReason: connected
                 ? undefined
-                : "Bring this machine online to change its folder.",
+                : t(
+                    "settings.projectDetail.bringOnlineToChange",
+                    "Bring this machine online to change its folder.",
+                  ),
               onSelect: onChange,
             },
             {
-              label: "Remove folder",
+              label: t("settings.projectDetail.removeFolder", "Remove folder"),
               icon: "Trash2",
               tone: "destructive",
               disabled: pending,
@@ -170,6 +181,7 @@ function MachineFolders({
   onRemove,
   onChangeFolder,
 }: MachineFoldersProps) {
+  const { t } = useTranslation();
   const connected = host.status === "connected";
   const foldersQuery = useProjectSourceFolders({
     projectId: source.projectId,
@@ -180,28 +192,41 @@ function MachineFolders({
     <>
       <FolderItem
         path={source.path}
-        badge="main"
+        badge={t("settings.projectDetail.mainBadge", "main")}
         missing={isPathInvalid}
         menu={
           <ResourceOverflowMenu
-            label={`${host.name} checkout actions`}
+            label={t(
+              "settings.projectDetail.checkoutActionsAria",
+              "{name} checkout actions",
+              { name: host.name },
+            )}
             items={[
               {
-                label: "Change folder",
+                label: t("settings.projectDetail.changeFolder", "Change folder"),
                 icon: "Folder",
                 disabled: !connected || pending,
                 disabledReason: connected
                   ? undefined
-                  : "Bring this machine online to change its folder.",
+                  : t(
+                      "settings.projectDetail.bringOnlineToChange",
+                      "Bring this machine online to change its folder.",
+                    ),
                 onSelect: onChangePath,
               },
               {
-                label: "Remove checkout",
+                label: t(
+                  "settings.projectDetail.removeCheckout",
+                  "Remove checkout",
+                ),
                 icon: "Trash2",
                 tone: "destructive",
                 disabled: isOnlySource || pending,
                 disabledReason: isOnlySource
-                  ? "A project needs at least one checkout."
+                  ? t(
+                      "settings.projectDetail.needOneCheckout",
+                      "A project needs at least one checkout.",
+                    )
                   : undefined,
                 onSelect: onRemove,
               },
@@ -211,7 +236,7 @@ function MachineFolders({
       />
       {foldersQuery.isError ? (
         <SettingsListMessage tone="error">
-          Couldn't load folders.
+          {t("settings.projectDetail.loadFoldersError", "Couldn't load folders.")}
         </SettingsListMessage>
       ) : (
         (foldersQuery.data ?? []).map((folder) => (
@@ -251,6 +276,7 @@ function MachineItem({
   onAddFolder,
   ...folderProps
 }: MachineItemProps) {
+  const { t } = useTranslation();
   const connected = host.status === "connected";
   return (
     <SettingsListItem
@@ -271,20 +297,37 @@ function MachineItem({
           {host.name}
         </Link>
       }
-      badge={isPrimary ? "primary" : undefined}
-      meta={[!connected && "Offline"]}
-      description={source === null ? "Not set up on this machine" : undefined}
+      badge={
+        isPrimary
+          ? t("settings.projectDetail.primaryBadge", "primary")
+          : undefined
+      }
+      meta={[
+        !connected && t("settings.projectDetail.offlineMeta", "Offline"),
+      ]}
+      description={
+        source === null
+          ? t(
+              "settings.projectDetail.notSetUpOnMachine",
+              "Not set up on this machine",
+            )
+          : undefined
+      }
       control={
         source === null ? (
           <Button
             type="button"
             variant="outline"
             size="sm"
-            aria-label={`Set up on ${host.name}`}
+            aria-label={t(
+              "settings.projectDetail.setUpOnAria",
+              "Set up on {name}",
+              { name: host.name },
+            )}
             disabled={pending || !connected}
             onClick={onSetUp}
           >
-            Set up
+            {t("settings.projectDetail.setUp", "Set up")}
           </Button>
         ) : undefined
       }
@@ -301,7 +344,12 @@ function MachineItem({
             disabled={pending || !connected}
             onClick={onAddFolder}
           >
-            {connected ? "Add folder" : "Add folder (machine offline)"}
+            {connected
+              ? t("settings.projectDetail.addFolder", "Add folder")
+              : t(
+                  "settings.projectDetail.addFolderOffline",
+                  "Add folder (machine offline)",
+                )}
           </SettingsListAction>
         </>
       )}
@@ -310,6 +358,7 @@ function MachineItem({
 }
 
 function LoadingShell({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
   return (
     <PageShell contentClassName="pt-4 md:pt-5">
       <div className="mx-auto w-full max-w-3xl space-y-3">
@@ -318,7 +367,7 @@ function LoadingShell({ children }: { children: ReactNode }) {
           className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
         >
           <Icon name="ChevronLeft" className="size-3.5" />
-          Projects
+          {t("settings.projectDetail.backLink", "Projects")}
         </Link>
         {children}
       </div>
@@ -327,6 +376,7 @@ function LoadingShell({ children }: { children: ReactNode }) {
 }
 
 export function ProjectDetailSettingsView() {
+  const { t, tp } = useTranslation();
   const { projectId } = useParams<{ projectId: string }>();
   const navigate = useNavigate();
   const sidebarNavigationQuery = useSidebarNavigation();
@@ -463,7 +513,10 @@ export function ProjectDetailSettingsView() {
     return (
       <LoadingShell>
         <p className="text-sm text-destructive" role="alert">
-          Couldn't load this project.
+          {t(
+            "settings.projectDetail.loadProjectError",
+            "Couldn't load this project.",
+          )}
         </p>
       </LoadingShell>
     );
@@ -472,7 +525,9 @@ export function ProjectDetailSettingsView() {
   if (projects === undefined || hostsQuery.data === undefined) {
     return (
       <LoadingShell>
-        <p className="text-sm text-muted-foreground">Loading…</p>
+        <p className="text-sm text-muted-foreground">
+          {t("settings.projects.loading", "Loading…")}
+        </p>
       </LoadingShell>
     );
   }
@@ -481,7 +536,10 @@ export function ProjectDetailSettingsView() {
     return (
       <LoadingShell>
         <p className="text-sm text-muted-foreground">
-          This project no longer exists.
+          {t(
+            "settings.projectDetail.notFound",
+            "This project no longer exists.",
+          )}
         </p>
       </LoadingShell>
     );
@@ -512,7 +570,7 @@ export function ProjectDetailSettingsView() {
             className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
           >
             <Icon name="ChevronLeft" className="size-3.5" />
-            Projects
+            {t("settings.projectDetail.backLink", "Projects")}
           </Link>
           <div className="flex min-w-0 items-start justify-between gap-3">
             <div className="min-w-0">
@@ -525,24 +583,51 @@ export function ProjectDetailSettingsView() {
                   {project.name}
                 </h1>
                 {configuredCount === 0 ? (
-                  <SettingsBadge>needs setup</SettingsBadge>
+                  <SettingsBadge>
+                    {t("settings.projects.needsSetupBadge", "needs setup")}
+                  </SettingsBadge>
                 ) : null}
               </div>
               <p className="mt-1 min-w-0 truncate text-xs text-subtle-foreground/75">
-                {remoteLabel ?? "No git remote"}
+                {remoteLabel ??
+                  t("settings.projects.noGitRemote", "No git remote")}
                 {" · "}
                 {hosts.length > 1
-                  ? `${configuredCount} of ${pluralize(hosts.length, "machine")}`
-                  : pluralize(configuredCount, "machine")}
+                  ? t(
+                      "settings.projects.machinesConfiguredOfTotal",
+                      "{configured} of {total}",
+                      {
+                        configured: configuredCount,
+                        total: tp(
+                          "settings.projects.machinesOfTotalCount",
+                          hosts.length,
+                          { one: "{count} machine", other: "{count} machines" },
+                          { count: hosts.length },
+                        ),
+                      },
+                    )
+                  : tp(
+                      "settings.projects.machinesCount",
+                      configuredCount,
+                      { one: "{count} machine", other: "{count} machines" },
+                      { count: configuredCount },
+                    )}
                 {" · "}
-                {pluralize(project.threads.length, "thread")}
+                {tp(
+                  "settings.projects.threadsCount",
+                  project.threads.length,
+                  { one: "{count} thread", other: "{count} threads" },
+                  { count: project.threads.length },
+                )}
               </p>
             </div>
             <ResourceOverflowMenu
-              label={`${project.name} actions`}
+              label={t("settings.projects.actionsAria", "{name} actions", {
+                name: project.name,
+              })}
               items={[
                 {
-                  label: "Rename",
+                  label: t("settings.projects.rename", "Rename"),
                   icon: "Edit",
                   onSelect: () => {
                     updateProject.reset();
@@ -557,13 +642,25 @@ export function ProjectDetailSettingsView() {
           </div>
         </div>
 
-        <SettingsSection title="Folders" description={FOLDERS_DESCRIPTION}>
+        <SettingsSection
+          title={t("settings.projectDetail.foldersTitle", "Folders")}
+          description={t(
+            "settings.projectDetail.foldersDescription",
+            FOLDERS_DESCRIPTION,
+          )}
+        >
           {hosts.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              No machines are paired yet.
+              {t(
+                "settings.projectDetail.noMachines",
+                "No machines are paired yet.",
+              )}
             </p>
           ) : (
-            <SettingsListRows label="Machines" dividers={false}>
+            <SettingsListRows
+              label={t("settings.projectDetail.machinesListAria", "Machines")}
+              dividers={false}
+            >
               {hosts.map((host) => {
                 const source = findLocalPathProjectSourceForHost(
                   sources,
@@ -647,60 +744,99 @@ export function ProjectDetailSettingsView() {
                 aria-hidden
               />
               <span>
-                {showAllMachines ? "Show fewer machines" : "Show all machines"}
+                {showAllMachines
+                  ? t(
+                      "settings.projectDetail.showFewerMachines",
+                      "Show fewer machines",
+                    )
+                  : t(
+                      "settings.projectDetail.showAllMachines",
+                      "Show all machines",
+                    )}
               </span>
             </button>
           ) : null}
         </SettingsSection>
 
         <SettingsSection
-          title="Thread defaults"
-          description={DEFAULTS_DESCRIPTION}
+          title={t("settings.projectDetail.defaultsTitle", "Thread defaults")}
+          description={t(
+            "settings.projectDetail.defaultsDescription",
+            DEFAULTS_DESCRIPTION,
+          )}
         >
           {defaultsQuery.isError ? (
             <p className="text-sm text-destructive" role="alert">
-              Couldn't load thread defaults.
+              {t(
+                "settings.projectDetail.loadDefaultsError",
+                "Couldn't load thread defaults.",
+              )}
             </p>
           ) : defaultsQuery.isPending ? (
-            <p className="text-sm text-muted-foreground">Loading…</p>
+            <p className="text-sm text-muted-foreground">
+              {t("settings.projects.loading", "Loading…")}
+            </p>
           ) : defaults === null ? (
             <p className="text-sm text-muted-foreground">
-              No threads have run here yet. The first thread's options become
-              the defaults.
+              {t(
+                "settings.projectDetail.noDefaultsYet",
+                "No threads have run here yet. The first thread's options become the defaults.",
+              )}
             </p>
           ) : (
             <SettingsRowList>
-              <SettingsDetailRow label="Provider">
+              <SettingsDetailRow
+                label={t("settings.projectDetail.providerLabel", "Provider")}
+              >
                 <span>{defaults.providerId}</span>
               </SettingsDetailRow>
-              <SettingsDetailRow label="Model">
+              <SettingsDetailRow
+                label={t("settings.projectDetail.modelLabel", "Model")}
+              >
                 <span className="font-mono text-xs">{defaults.model}</span>
               </SettingsDetailRow>
-              <SettingsDetailRow label="Permission mode">
+              <SettingsDetailRow
+                label={t(
+                  "settings.projectDetail.permissionModeLabel",
+                  "Permission mode",
+                )}
+              >
                 <span>{permissionLabel}</span>
               </SettingsDetailRow>
-              <SettingsDetailRow label="Reasoning">
+              <SettingsDetailRow
+                label={t("settings.projectDetail.reasoningLabel", "Reasoning")}
+              >
                 <span>{defaults.reasoningLevel}</span>
               </SettingsDetailRow>
             </SettingsRowList>
           )}
         </SettingsSection>
 
-        <SettingsSection title="Project information">
+        <SettingsSection
+          title={t("settings.projectDetail.infoTitle", "Project information")}
+        >
           <SettingsRowList>
-            <SettingsDetailRow label="Git remote">
+            <SettingsDetailRow
+              label={t("settings.projectDetail.gitRemoteLabel", "Git remote")}
+            >
               {project.gitRemoteUrl === null ? (
-                <span>None detected</span>
+                <span>
+                  {t("settings.projectDetail.noneDetected", "None detected")}
+                </span>
               ) : (
                 <span className="min-w-0 truncate font-mono text-xs">
                   {project.gitRemoteUrl}
                 </span>
               )}
             </SettingsDetailRow>
-            <SettingsDetailRow label="Project ID">
+            <SettingsDetailRow
+              label={t("settings.projectDetail.projectIdLabel", "Project ID")}
+            >
               <span className="font-mono text-xs">{project.id}</span>
             </SettingsDetailRow>
-            <SettingsDetailRow label="Created">
+            <SettingsDetailRow
+              label={t("settings.projectDetail.createdLabel", "Created")}
+            >
               <span>
                 {formatRelativeTime({ timestamp: project.createdAt, now })}
               </span>
@@ -711,8 +847,12 @@ export function ProjectDetailSettingsView() {
         <ScopedMachineEnvironmentSettings projectId={project.id} />
 
         <SettingsSection
-          title="Danger zone"
-          description={`Deleting ${project.name} removes the project and every thread in it, including archived ones. Checkouts stay on disk.`}
+          title={t("settings.projectDetail.dangerTitle", "Danger zone")}
+          description={t(
+            "settings.projectDetail.dangerDescription",
+            "Deleting {name} removes the project and every thread in it, including archived ones. Checkouts stay on disk.",
+            { name: project.name },
+          )}
         >
           <SettingsRowList>
             <SettingsRow>
@@ -725,7 +865,7 @@ export function ProjectDetailSettingsView() {
                   setDeleteTarget({ id: project.id, name: project.name });
                 }}
               >
-                Delete project
+                {t("settings.projectDetail.deleteButton", "Delete project")}
               </Button>
             </SettingsRow>
           </SettingsRowList>

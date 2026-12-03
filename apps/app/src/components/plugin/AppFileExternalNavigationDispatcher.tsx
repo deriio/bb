@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import type { ExperimentalFileOpenOptions } from "@get-bb/plugin-sdk";
 import { appToast } from "@/components/ui/app-toast";
 import { useLiveFileOpenTargets } from "@/hooks/useLiveFileOpenTargets";
@@ -12,6 +13,7 @@ export function AppFileExternalNavigationDispatcher({
   intent: ExperimentalFileOpenOptions;
   onSettled: () => void;
 }) {
+  const { t } = useTranslation();
   const didSettleRef = useRef(false);
   const {
     isLoading: areLocalTargetsLoading,
@@ -30,9 +32,18 @@ export function AppFileExternalNavigationDispatcher({
     didSettleRef.current = true;
     onSettled();
     if (root.status === "unavailable") {
-      appToast.error("Failed to open file externally", {
-        description: "The file target is not available on its declared host.",
-      });
+      appToast.error(
+        t(
+          "pluginsUi.fileExternalNav.openErrorTitle",
+          "Failed to open file externally",
+        ),
+        {
+          description: t(
+            "pluginsUi.fileExternalNav.openErrorDescription",
+            "The file target is not available on its declared host.",
+          ),
+        },
+      );
       return;
     }
     const location = getExperimentalFileLocationStart(intent.location);
@@ -48,6 +59,7 @@ export function AppFileExternalNavigationDispatcher({
     openPathInPreferredFileTarget,
     onSettled,
     root,
+    t,
   ]);
 
   return null;

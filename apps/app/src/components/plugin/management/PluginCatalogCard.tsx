@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import {
   RESOURCE_GRID_PAGE_SIZE,
   ResourceInfiniteScrollSentinel,
@@ -73,13 +74,22 @@ function PluginCatalogEnabledSwitch({
   plugin: PluginListItem;
   displayName: string;
 }) {
+  const { t } = useTranslation();
   const { toggle, enabled } = usePluginEnabledMutation(plugin);
   return (
     <Switch
       checked={enabled}
       disabled={toggle.isPending}
       onCheckedChange={(next) => toggle.mutate(next)}
-      aria-label={`${enabled ? "Disable" : "Enable"} ${displayName}`}
+      aria-label={
+        enabled
+          ? t("pluginsUi.settings.disableAriaLabel", "Disable {id}", {
+              id: displayName,
+            })
+          : t("pluginsUi.settings.enableAriaLabel", "Enable {id}", {
+              id: displayName,
+            })
+      }
     />
   );
 }
@@ -95,6 +105,7 @@ export function PluginCatalogCard({
   onUninstall?: (entry: PluginCatalogSearchEntry) => void;
   onOpenPlugin: (pluginId: string, trigger: HTMLButtonElement) => void;
 }) {
+  const { t } = useTranslation();
   const count = pluginInstallCountPresentation(entry);
   const installBlocker = catalogEntryInstallBlocker(entry);
   const installJob = useCatalogEntryInstallJob(entry);
@@ -147,7 +158,11 @@ export function PluginCatalogCard({
           />
         )
       }
-      openLabel={`Open ${entry.displayName} details`}
+      openLabel={t(
+        "pluginsUi.catalogCard.openDetailsLabel",
+        "Open {name} details",
+        { name: entry.displayName },
+      )}
       onOpen={(trigger) => onOpenPlugin(catalogEntryDetailKey(entry), trigger)}
     />
   );

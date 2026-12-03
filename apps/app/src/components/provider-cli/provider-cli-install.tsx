@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { t } from "@bb/i18n";
 import type {
   ProviderCliInstallAction,
   ProviderCliKey,
@@ -53,23 +54,45 @@ export function buildProviderCliIssue(
       provider,
       status,
       action: status.installAction,
-      title: `${status.displayName} CLI not installed`,
-      description: `Install ${status.displayName} so bb can start ${status.displayName} sessions.`,
+      title: t(
+        "providerCli.issue.notInstalledTitle",
+        "{displayName} CLI not installed",
+        { displayName: status.displayName },
+      ),
+      description: t(
+        "providerCli.issue.notInstalledDescription",
+        "Install {displayName} so bb can start {displayName} sessions.",
+        { displayName: status.displayName },
+      ),
       fingerprint: `${provider}:missing:${status.latestVersion ?? "latest"}`,
     };
   }
 
   if (status.versionUnsupported) {
-    const currentVersion = status.currentVersion ?? "Installed version unknown";
+    const currentVersion =
+      status.currentVersion ??
+      t(
+        "providerCli.issue.installedVersionUnknown",
+        "Installed version unknown",
+      );
     const minimumVersion = status.minimumSupportedVersion ?? "a newer version";
     const requiredDescription = status.minimumSupportedVersion
-      ? `required ${status.minimumSupportedVersion}+`
-      : "requires a newer version";
+      ? t("providerCli.issue.requiredVersion", "required {version}+", {
+          version: status.minimumSupportedVersion,
+        })
+      : t(
+          "providerCli.issue.requiresNewerVersion",
+          "requires a newer version",
+        );
     return {
       provider,
       status,
       action: status.installAction,
-      title: `${status.displayName} update needed`,
+      title: t(
+        "providerCli.issue.updateNeededTitle",
+        "{displayName} update needed",
+        { displayName: status.displayName },
+      ),
       description: `${currentVersion}; ${requiredDescription}`,
       fingerprint: [
         provider,
@@ -83,10 +106,19 @@ export function buildProviderCliIssue(
   }
 
   if (status.needsUpdate) {
-    const currentVersion = status.currentVersion ?? "Installed version unknown";
+    const currentVersion =
+      status.currentVersion ??
+      t(
+        "providerCli.issue.installedVersionUnknown",
+        "Installed version unknown",
+      );
     const description =
       status.latestVersion === null
-        ? `${currentVersion}; newer release available`
+        ? t(
+            "providerCli.issue.newerReleaseAvailable",
+            "{currentVersion}; newer release available",
+            { currentVersion },
+          )
         : `${currentVersion} -> ${status.latestVersion}`;
     const fingerprint = [
       provider,
@@ -100,7 +132,11 @@ export function buildProviderCliIssue(
       provider,
       status,
       action: status.installAction,
-      title: `${status.displayName} update available`,
+      title: t(
+        "providerCli.issue.updateAvailableTitle",
+        "{displayName} update available",
+        { displayName: status.displayName },
+      ),
       description,
       fingerprint,
     };

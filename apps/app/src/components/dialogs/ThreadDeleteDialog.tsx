@@ -1,9 +1,9 @@
+import { useTranslation } from "@bb/i18n/react";
 import type { Thread } from "@bb/domain";
 import {
   ConfirmDeleteDialog,
   ConfirmDeleteDialogContent,
 } from "@bb/shared-ui/confirm-delete-dialog";
-import { formatChildThreadCount } from "@/lib/child-thread-copy";
 
 export interface ThreadDeleteDialogTarget {
   threads: readonly Thread[];
@@ -56,27 +56,51 @@ export function ThreadDeleteDialogContent<
   onOpenChange,
   onDelete,
 }: ThreadDeleteDialogContentProps<Target>) {
+  const { t, tp } = useTranslation();
   const single = target.threads.length === 1;
-  const label = single ? "thread" : `${target.threads.length} threads`;
+  const childCountLabel = target.childThreadCount
+    ? tp("dialogs.threadDelete.childCount", target.childThreadCount, {
+        one: "{count} child thread",
+        other: "{count} child threads",
+      })
+    : null;
 
   return (
     <ConfirmDeleteDialogContent
-      title={`Delete ${label}?`}
+      title={
+        single
+          ? t("dialogs.threadDelete.titleSingle", "Delete thread?")
+          : tp("dialogs.threadDelete.titleMultiple", target.threads.length, {
+              one: "Delete {count} thread?",
+              other: "Delete {count} threads?",
+            })
+      }
       description={
         <>
-          {target.childThreadCount ? (
-            <>
-              {single ? "Its" : "Their"}{" "}
-              <span className="font-semibold">
-                {formatChildThreadCount(target.childThreadCount)}
-              </span>{" "}
-              will be deleted too.{" "}
-            </>
-          ) : null}
-          This action cannot be undone.
+          {childCountLabel
+            ? single
+              ? t(
+                  "dialogs.threadDelete.cascadeSingle",
+                  "Its {childCount} will be deleted too. ",
+                  { childCount: childCountLabel },
+                )
+              : t(
+                  "dialogs.threadDelete.cascadeMultiple",
+                  "Their {childCount} will be deleted too. ",
+                  { childCount: childCountLabel },
+                )
+            : null}
+          {t("dialogs.threadDelete.irreversible", "This action cannot be undone.")}
         </>
       }
-      confirmLabel={`Delete ${label}`}
+      confirmLabel={
+        single
+          ? t("dialogs.threadDelete.confirmSingle", "Delete thread")
+          : tp("dialogs.threadDelete.confirmMultiple", target.threads.length, {
+              one: "Delete {count} thread",
+              other: "Delete {count} threads",
+            })
+      }
       pending={pending}
       onConfirm={() => onDelete(target)}
       onCancel={() => onOpenChange(false)}

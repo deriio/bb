@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import { PickerLoadingRows } from "@/components/pickers/PickerLoadingRows";
 import { defineSplit } from "@/lib/define-split";
 
@@ -12,7 +13,7 @@ export const MicrophonePreferencesSplit = defineSplit<{
     ),
   loading: () => (
     <PickerLoadingRows
-      label="Loading microphones"
+      label={t("promptbox.voice.loadingMicrophones", "Loading microphones")}
       rowDataAttribute="data-microphone-loading-row"
     />
   ),

@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import {
   QUESTION_SELECT_APP_COMMAND_IDS,
   PANE_FOCUS_APP_COMMAND_IDS,
@@ -380,3 +381,666 @@ export const APP_COMMAND_GROUPS: readonly AppCommandGroup[] = [
     ],
   },
 ];
+
+export function translateAppCommandGroupLabel(label: string): string {
+  switch (label) {
+    case "Threads":
+      return t("appLib.commands.group.Threads", "Threads");
+    case "Window and layout":
+      return t("appLib.commands.group.Window and layout", "Window and layout");
+    case "Workspace":
+      return t("appLib.commands.group.Workspace", "Workspace");
+    case "Composer and models":
+      return t(
+        "appLib.commands.group.Composer and models",
+        "Composer and models",
+      );
+    case "Browser":
+      return t("appLib.commands.group.Browser", "Browser");
+    case "Questions":
+      return t("appLib.commands.group.Questions", "Questions");
+    default:
+      return label;
+  }
+}
+
+export function translateAppCommandMetadata(
+  metadata: AppCommandMetadata,
+): AppCommandMetadata {
+  const threadJumpIndex = THREAD_JUMP_APP_COMMAND_IDS.indexOf(
+    metadata.command as (typeof THREAD_JUMP_APP_COMMAND_IDS)[number],
+  );
+  if (threadJumpIndex !== -1) {
+    return {
+      ...metadata,
+      label: t("appLib.commands.thread.jump.label", "Open thread {index}", {
+        index: threadJumpIndex + 1,
+      }),
+      description: t(
+        "appLib.commands.thread.jump.description",
+        "Open visible sidebar thread {index}.",
+        { index: threadJumpIndex + 1 },
+      ),
+    };
+  }
+  const paneFocusIndex = PANE_FOCUS_APP_COMMAND_IDS.indexOf(
+    metadata.command as (typeof PANE_FOCUS_APP_COMMAND_IDS)[number],
+  );
+  if (paneFocusIndex !== -1) {
+    return {
+      ...metadata,
+      label: t("appLib.commands.pane.focus.jump.label", "Focus chat pane {index}", {
+        index: paneFocusIndex + 1,
+      }),
+      description: t(
+        "appLib.commands.pane.focus.jump.description",
+        "Focus chat pane {index} in reading order.",
+        { index: paneFocusIndex + 1 },
+      ),
+    };
+  }
+  const questionIndex = QUESTION_SELECT_APP_COMMAND_IDS.indexOf(
+    metadata.command as (typeof QUESTION_SELECT_APP_COMMAND_IDS)[number],
+  );
+  if (questionIndex !== -1) {
+    return {
+      ...metadata,
+      label: t(
+        "appLib.commands.question.select.label",
+        "Choose answer {index}",
+        { index: questionIndex + 1 },
+      ),
+      description: t(
+        "appLib.commands.question.select.description",
+        "Choose visible answer {index} when bb asks a question.",
+        { index: questionIndex + 1 },
+      ),
+    };
+  }
+  switch (metadata.command) {
+    case "thread.new":
+      return {
+        ...metadata,
+        label: t("appLib.commands.thread.new.label", metadata.label),
+        description: t(
+          "appLib.commands.thread.new.description",
+          metadata.description,
+        ),
+      };
+    case "thread.search":
+      return {
+        ...metadata,
+        label: t("appLib.commands.thread.search.label", metadata.label),
+        description: t(
+          "appLib.commands.thread.search.description",
+          metadata.description,
+        ),
+      };
+    case "thread.rename":
+      return {
+        ...metadata,
+        label: t("appLib.commands.thread.rename.label", metadata.label),
+        description: t(
+          "appLib.commands.thread.rename.description",
+          metadata.description,
+        ),
+      };
+    case "thread.archive":
+      return {
+        ...metadata,
+        label: t("appLib.commands.thread.archive.label", metadata.label),
+        description: t(
+          "appLib.commands.thread.archive.description",
+          metadata.description,
+        ),
+      };
+    case "thread.markRead":
+      return {
+        ...metadata,
+        label: t("appLib.commands.thread.markRead.label", metadata.label),
+        description: t(
+          "appLib.commands.thread.markRead.description",
+          metadata.description,
+        ),
+      };
+    case "thread.pin":
+      return {
+        ...metadata,
+        label: t("appLib.commands.thread.pin.label", metadata.label),
+        description: t(
+          "appLib.commands.thread.pin.description",
+          metadata.description,
+        ),
+      };
+    case "thread.previous":
+      return {
+        ...metadata,
+        label: t("appLib.commands.thread.previous.label", metadata.label),
+        description: t(
+          "appLib.commands.thread.previous.description",
+          metadata.description,
+        ),
+      };
+    case "thread.next":
+      return {
+        ...metadata,
+        label: t("appLib.commands.thread.next.label", metadata.label),
+        description: t(
+          "appLib.commands.thread.next.description",
+          metadata.description,
+        ),
+      };
+    case "palette.open":
+      return {
+        ...metadata,
+        label: t("appLib.commands.palette.open.label", metadata.label),
+        description: t(
+          "appLib.commands.palette.open.description",
+          metadata.description,
+        ),
+      };
+    case "window.new":
+      return {
+        ...metadata,
+        label: t("appLib.commands.window.new.label", metadata.label),
+        description: t(
+          "appLib.commands.window.new.description",
+          metadata.description,
+        ),
+      };
+    case "window.find":
+      return {
+        ...metadata,
+        label: t("appLib.commands.window.find.label", metadata.label),
+        description: t(
+          "appLib.commands.window.find.description",
+          metadata.description,
+        ),
+      };
+    case "window.reload":
+      return {
+        ...metadata,
+        label: t("appLib.commands.window.reload.label", metadata.label),
+        description: t(
+          "appLib.commands.window.reload.description",
+          metadata.description,
+        ),
+      };
+    case "window.forceReload":
+      return {
+        ...metadata,
+        label: t("appLib.commands.window.forceReload.label", metadata.label),
+        description: t(
+          "appLib.commands.window.forceReload.description",
+          metadata.description,
+        ),
+      };
+    case "history.back":
+      return {
+        ...metadata,
+        label: t("appLib.commands.history.back.label", metadata.label),
+        description: t(
+          "appLib.commands.history.back.description",
+          metadata.description,
+        ),
+      };
+    case "history.forward":
+      return {
+        ...metadata,
+        label: t("appLib.commands.history.forward.label", metadata.label),
+        description: t(
+          "appLib.commands.history.forward.description",
+          metadata.description,
+        ),
+      };
+    case "app.back":
+      return {
+        ...metadata,
+        label: t("appLib.commands.app.back.label", metadata.label),
+        description: t(
+          "appLib.commands.app.back.description",
+          metadata.description,
+        ),
+      };
+    case "settings.open":
+      return {
+        ...metadata,
+        label: t("appLib.commands.settings.open.label", metadata.label),
+        description: t(
+          "appLib.commands.settings.open.description",
+          metadata.description,
+        ),
+      };
+    case "settings.openServers":
+      return {
+        ...metadata,
+        label: t("appLib.commands.settings.openServers.label", metadata.label),
+        description: t(
+          "appLib.commands.settings.openServers.description",
+          metadata.description,
+        ),
+      };
+    case "settings.search":
+      return {
+        ...metadata,
+        label: t("appLib.commands.settings.search.label", metadata.label),
+        description: t(
+          "appLib.commands.settings.search.description",
+          metadata.description,
+        ),
+      };
+    case "sidebar.toggle":
+      return {
+        ...metadata,
+        label: t("appLib.commands.sidebar.toggle.label", metadata.label),
+        description: t(
+          "appLib.commands.sidebar.toggle.description",
+          metadata.description,
+        ),
+      };
+    case "panel.previousTab":
+      return {
+        ...metadata,
+        label: t("appLib.commands.panel.previousTab.label", metadata.label),
+        description: t(
+          "appLib.commands.panel.previousTab.description",
+          metadata.description,
+        ),
+      };
+    case "panel.nextTab":
+      return {
+        ...metadata,
+        label: t("appLib.commands.panel.nextTab.label", metadata.label),
+        description: t(
+          "appLib.commands.panel.nextTab.description",
+          metadata.description,
+        ),
+      };
+    case "panel.previousNewTabItem":
+      return {
+        ...metadata,
+        label: t(
+          "appLib.commands.panel.previousNewTabItem.label",
+          metadata.label,
+        ),
+        description: t(
+          "appLib.commands.panel.previousNewTabItem.description",
+          metadata.description,
+        ),
+      };
+    case "panel.nextNewTabItem":
+      return {
+        ...metadata,
+        label: t("appLib.commands.panel.nextNewTabItem.label", metadata.label),
+        description: t(
+          "appLib.commands.panel.nextNewTabItem.description",
+          metadata.description,
+        ),
+      };
+    case "panel.newTab":
+      return {
+        ...metadata,
+        label: t("appLib.commands.panel.newTab.label", metadata.label),
+        description: t(
+          "appLib.commands.panel.newTab.description",
+          metadata.description,
+        ),
+      };
+    case "panel.reopenClosedTab":
+      return {
+        ...metadata,
+        label: t("appLib.commands.panel.reopenClosedTab.label", metadata.label),
+        description: t(
+          "appLib.commands.panel.reopenClosedTab.description",
+          metadata.description,
+        ),
+      };
+    case "panel.close":
+      return {
+        ...metadata,
+        label: t("appLib.commands.panel.close.label", metadata.label),
+        description: t(
+          "appLib.commands.panel.close.description",
+          metadata.description,
+        ),
+      };
+    case "panel.toggle":
+      return {
+        ...metadata,
+        label: t("appLib.commands.panel.toggle.label", metadata.label),
+        description: t(
+          "appLib.commands.panel.toggle.description",
+          metadata.description,
+        ),
+      };
+    case "panel.fullScreen.toggle":
+      return {
+        ...metadata,
+        label: t("appLib.commands.panel.fullScreen.toggle.label", metadata.label),
+        description: t(
+          "appLib.commands.panel.fullScreen.toggle.description",
+          metadata.description,
+        ),
+      };
+    case "pane.focus.left":
+      return {
+        ...metadata,
+        label: t("appLib.commands.pane.focus.left.label", metadata.label),
+        description: t(
+          "appLib.commands.pane.focus.left.description",
+          metadata.description,
+        ),
+      };
+    case "pane.focus.right":
+      return {
+        ...metadata,
+        label: t("appLib.commands.pane.focus.right.label", metadata.label),
+        description: t(
+          "appLib.commands.pane.focus.right.description",
+          metadata.description,
+        ),
+      };
+    case "pane.focus.up":
+      return {
+        ...metadata,
+        label: t("appLib.commands.pane.focus.up.label", metadata.label),
+        description: t(
+          "appLib.commands.pane.focus.up.description",
+          metadata.description,
+        ),
+      };
+    case "pane.focus.down":
+      return {
+        ...metadata,
+        label: t("appLib.commands.pane.focus.down.label", metadata.label),
+        description: t(
+          "appLib.commands.pane.focus.down.description",
+          metadata.description,
+        ),
+      };
+    case "pane.focus.previous":
+      return {
+        ...metadata,
+        label: t("appLib.commands.pane.focus.previous.label", metadata.label),
+        description: t(
+          "appLib.commands.pane.focus.previous.description",
+          metadata.description,
+        ),
+      };
+    case "pane.focus.next":
+      return {
+        ...metadata,
+        label: t("appLib.commands.pane.focus.next.label", metadata.label),
+        description: t(
+          "appLib.commands.pane.focus.next.description",
+          metadata.description,
+        ),
+      };
+    case "pane.maximize.toggle":
+      return {
+        ...metadata,
+        label: t("appLib.commands.pane.maximize.toggle.label", metadata.label),
+        description: t(
+          "appLib.commands.pane.maximize.toggle.description",
+          metadata.description,
+        ),
+      };
+    case "pane.close":
+      return {
+        ...metadata,
+        label: t("appLib.commands.pane.close.label", metadata.label),
+        description: t(
+          "appLib.commands.pane.close.description",
+          metadata.description,
+        ),
+      };
+    case "logs.openServerDaemon":
+      return {
+        ...metadata,
+        label: t("appLib.commands.logs.openServerDaemon.label", metadata.label),
+        description: t(
+          "appLib.commands.logs.openServerDaemon.description",
+          metadata.description,
+        ),
+      };
+    case "dataDirectory.open":
+      return {
+        ...metadata,
+        label: t("appLib.commands.dataDirectory.open.label", metadata.label),
+        description: t(
+          "appLib.commands.dataDirectory.open.description",
+          metadata.description,
+        ),
+      };
+    case "notifications.open":
+      return {
+        ...metadata,
+        label: t("appLib.commands.notifications.open.label", metadata.label),
+        description: t(
+          "appLib.commands.notifications.open.description",
+          metadata.description,
+        ),
+      };
+    case "plugins.enterSafeMode":
+      return {
+        ...metadata,
+        label: t("appLib.commands.plugins.enterSafeMode.label", metadata.label),
+        description: t(
+          "appLib.commands.plugins.enterSafeMode.description",
+          metadata.description,
+        ),
+      };
+    case "plugins.exitSafeMode":
+      return {
+        ...metadata,
+        label: t("appLib.commands.plugins.exitSafeMode.label", metadata.label),
+        description: t(
+          "appLib.commands.plugins.exitSafeMode.description",
+          metadata.description,
+        ),
+      };
+    case "plugins.pruneCache":
+      return {
+        ...metadata,
+        label: t("appLib.commands.plugins.pruneCache.label", metadata.label),
+        description: t(
+          "appLib.commands.plugins.pruneCache.description",
+          metadata.description,
+        ),
+      };
+    case "file.quickOpen":
+      return {
+        ...metadata,
+        label: t("appLib.commands.file.quickOpen.label", metadata.label),
+        description: t(
+          "appLib.commands.file.quickOpen.description",
+          metadata.description,
+        ),
+      };
+    case "terminal.open":
+      return {
+        ...metadata,
+        label: t("appLib.commands.terminal.open.label", metadata.label),
+        description: t(
+          "appLib.commands.terminal.open.description",
+          metadata.description,
+        ),
+      };
+    case "terminal.find":
+      return {
+        ...metadata,
+        label: t("appLib.commands.terminal.find.label", metadata.label),
+        description: t(
+          "appLib.commands.terminal.find.description",
+          metadata.description,
+        ),
+      };
+    case "workspace.openPreferred":
+      return {
+        ...metadata,
+        label: t(
+          "appLib.commands.workspace.openPreferred.label",
+          metadata.label,
+        ),
+        description: t(
+          "appLib.commands.workspace.openPreferred.description",
+          metadata.description,
+        ),
+      };
+    case "composer.focus":
+      return {
+        ...metadata,
+        label: t("appLib.commands.composer.focus.label", metadata.label),
+        description: t(
+          "appLib.commands.composer.focus.description",
+          metadata.description,
+        ),
+      };
+    case "modelPicker.toggle":
+      return {
+        ...metadata,
+        label: t("appLib.commands.modelPicker.toggle.label", metadata.label),
+        description: t(
+          "appLib.commands.modelPicker.toggle.description",
+          metadata.description,
+        ),
+      };
+    case "modelPicker.cycleModel":
+      return {
+        ...metadata,
+        label: t(
+          "appLib.commands.modelPicker.cycleModel.label",
+          metadata.label,
+        ),
+        description: t(
+          "appLib.commands.modelPicker.cycleModel.description",
+          metadata.description,
+        ),
+      };
+    case "modelPicker.cycleModelBackward":
+      return {
+        ...metadata,
+        label: t(
+          "appLib.commands.modelPicker.cycleModelBackward.label",
+          metadata.label,
+        ),
+        description: t(
+          "appLib.commands.modelPicker.cycleModelBackward.description",
+          metadata.description,
+        ),
+      };
+    case "modelPicker.cycleProvider":
+      return {
+        ...metadata,
+        label: t(
+          "appLib.commands.modelPicker.cycleProvider.label",
+          metadata.label,
+        ),
+        description: t(
+          "appLib.commands.modelPicker.cycleProvider.description",
+          metadata.description,
+        ),
+      };
+    case "modelPicker.cycleProviderBackward":
+      return {
+        ...metadata,
+        label: t(
+          "appLib.commands.modelPicker.cycleProviderBackward.label",
+          metadata.label,
+        ),
+        description: t(
+          "appLib.commands.modelPicker.cycleProviderBackward.description",
+          metadata.description,
+        ),
+      };
+    case "modelPicker.cycleReasoning":
+      return {
+        ...metadata,
+        label: t(
+          "appLib.commands.modelPicker.cycleReasoning.label",
+          metadata.label,
+        ),
+        description: t(
+          "appLib.commands.modelPicker.cycleReasoning.description",
+          metadata.description,
+        ),
+      };
+    case "modelPicker.cycleReasoningBackward":
+      return {
+        ...metadata,
+        label: t(
+          "appLib.commands.modelPicker.cycleReasoningBackward.label",
+          metadata.label,
+        ),
+        description: t(
+          "appLib.commands.modelPicker.cycleReasoningBackward.description",
+          metadata.description,
+        ),
+      };
+    case "browser.focusLocation":
+      return {
+        ...metadata,
+        label: t("appLib.commands.browser.focusLocation.label", metadata.label),
+        description: t(
+          "appLib.commands.browser.focusLocation.description",
+          metadata.description,
+        ),
+      };
+    case "browser.reload":
+      return {
+        ...metadata,
+        label: t("appLib.commands.browser.reload.label", metadata.label),
+        description: t(
+          "appLib.commands.browser.reload.description",
+          metadata.description,
+        ),
+      };
+    case "browser.find":
+      return {
+        ...metadata,
+        label: t("appLib.commands.browser.find.label", metadata.label),
+        description: t(
+          "appLib.commands.browser.find.description",
+          metadata.description,
+        ),
+      };
+    case "question.submit":
+      return {
+        ...metadata,
+        label: t("appLib.commands.question.submit.label", metadata.label),
+        description: t(
+          "appLib.commands.question.submit.description",
+          metadata.description,
+        ),
+      };
+    case "question.previous":
+      return {
+        ...metadata,
+        label: t("appLib.commands.question.previous.label", metadata.label),
+        description: t(
+          "appLib.commands.question.previous.description",
+          metadata.description,
+        ),
+      };
+    case "question.next":
+      return {
+        ...metadata,
+        label: t("appLib.commands.question.next.label", metadata.label),
+        description: t(
+          "appLib.commands.question.next.description",
+          metadata.description,
+        ),
+      };
+    case "question.cancel":
+      return {
+        ...metadata,
+        label: t("appLib.commands.question.cancel.label", metadata.label),
+        description: t(
+          "appLib.commands.question.cancel.description",
+          metadata.description,
+        ),
+      };
+    default:
+      return metadata;
+  }
+}

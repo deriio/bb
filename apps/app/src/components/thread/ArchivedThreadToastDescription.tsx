@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import {
   ThreadTitle,
   useThreadTitleDisplayText,
@@ -11,7 +12,9 @@ interface ArchivedThreadToastDescriptionProps {
 }
 
 function formatArchivedChildThreadLabel(childThreadCount: number): string {
-  return `and ${formatChildThreadCount(childThreadCount)}`;
+  return t("thread.actions.archivedToastAnd", "and {childText}", {
+    childText: formatChildThreadCount(childThreadCount),
+  });
 }
 
 export function ArchivedThreadToastDescription({

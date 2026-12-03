@@ -1,4 +1,5 @@
 import { createMicrophoneRecordingStream } from "@/lib/microphone-recording-stream";
+import { t } from "@bb/i18n";
 import {
   useCallback,
   useEffect,
@@ -99,19 +100,31 @@ function resolveRecordingErrorMessage(
     switch (error.name) {
       case "NotAllowedError":
       case "SecurityError":
-        return "Microphone permission denied";
+        return t(
+          "appLib.voice.micPermissionDenied",
+          "Microphone permission denied",
+        );
       case "NotFoundError":
       case "DevicesNotFoundError":
         return hasPreferredAudioInput
-          ? "Selected microphone was not found"
-          : "No microphone was found";
+          ? t(
+              "appLib.voice.selectedMicNotFound",
+              "Selected microphone was not found",
+            )
+          : t("appLib.voice.noMicFound", "No microphone was found");
       case "NotReadableError":
       case "TrackStartError":
-        return "Microphone is unavailable or already in use";
+        return t(
+          "appLib.voice.micUnavailable",
+          "Microphone is unavailable or already in use",
+        );
       case "AbortError":
-        return "Voice capture was aborted";
+        return t("appLib.voice.captureAborted", "Voice capture was aborted");
       default:
-        return "Failed to start voice recording";
+        return t(
+          "appLib.voice.startRecordingFailed",
+          "Failed to start voice recording",
+        );
     }
   }
   if (error instanceof Error && error.message.trim().length > 0) {
@@ -120,7 +133,7 @@ function resolveRecordingErrorMessage(
       return message;
     }
   }
-  return "Voice input failed";
+  return t("promptbox.voice.inputFailed", "Voice input failed");
 }
 
 function resolvePreferredAudioMimeType(): string | null {
@@ -288,9 +301,15 @@ export function useVoiceInput(options: UseVoiceInputOptions) {
     const update = () => {
       setCaptureError(
         tracks.some((track) => track.readyState === "ended")
-          ? "Microphone disconnected during recording. Choose another microphone."
+          ? t(
+              "appLib.voice.micDisconnectedDuringRecording",
+              "Microphone disconnected during recording. Choose another microphone.",
+            )
           : tracks.some((track) => track.muted)
-            ? "Microphone is not providing audio. Check your microphone or choose another."
+            ? t(
+                "appLib.voice.micNotProvidingAudio",
+                "Microphone is not providing audio. Check your microphone or choose another.",
+              )
             : null,
       );
     };
@@ -311,7 +330,9 @@ export function useVoiceInput(options: UseVoiceInputOptions) {
 
   const showError = useCallback((message: string) => {
     setState("error");
-    appToast.error("Voice input failed", { description: message });
+    appToast.error(t("promptbox.voice.inputFailed", "Voice input failed"), {
+      description: message,
+    });
   }, []);
 
   const stopMediaStream = useCallback(() => {
@@ -344,7 +365,10 @@ export function useVoiceInput(options: UseVoiceInputOptions) {
     const recover = () => {
       if (!recordingStreamRef.current) return;
       setCaptureError(
-        "Microphone disconnected. Switching to an available microphone…",
+        t(
+          "appLib.voice.micDisconnectedSwitching",
+          "Microphone disconnected. Switching to an available microphone…",
+        ),
       );
       void switchMicrophone(null);
     };
@@ -505,9 +529,18 @@ export function useVoiceInput(options: UseVoiceInputOptions) {
           failVoiceRecording(recording.id, result.message);
         } else if (persistRecordings) {
           failVoiceRecording(recording.id, result.message);
-          appToast.error("Couldn't transcribe your recording", {
-            description: "It's saved in its composer so you can retry.",
-          });
+          appToast.error(
+            t(
+              "appLib.voice.transcribeFailed",
+              "Couldn't transcribe your recording",
+            ),
+            {
+              description: t(
+                "appLib.voice.savedInComposerRetry",
+                "It's saved in its composer so you can retry.",
+              ),
+            },
+          );
         } else {
           void deleteVoiceRecording(recording.id);
         }
@@ -517,7 +550,7 @@ export function useVoiceInput(options: UseVoiceInputOptions) {
       try {
         await options.onTranscript(result.text, recording.delivery);
       } catch (error) {
-        appToast.error("Voice input failed", {
+        appToast.error(t("promptbox.voice.inputFailed", "Voice input failed"), {
           description: resolveRecordingErrorMessage(error),
         });
       }
@@ -616,7 +649,7 @@ export function useVoiceInput(options: UseVoiceInputOptions) {
       };
 
       recorder.onerror = () => {
-        showError("Voice recording failed");
+        showError(t("appLib.voice.recordingFailed", "Voice recording failed"));
       };
 
       recorder.onstop = async () => {
@@ -637,7 +670,12 @@ export function useVoiceInput(options: UseVoiceInputOptions) {
         const durationMs = Date.now() - startedAtMs;
 
         if (durationMs < MIN_RECORDING_DURATION_MS) {
-          showError("Recording too short (minimum 1 second)");
+          showError(
+            t(
+              "appLib.voice.recordingTooShort",
+              "Recording too short (minimum 1 second)",
+            ),
+          );
           chunksRef.current = [];
           promptContextRef.current = undefined;
           return;
@@ -646,7 +684,9 @@ export function useVoiceInput(options: UseVoiceInputOptions) {
         const chunks = chunksRef.current;
         chunksRef.current = [];
         if (chunks.length === 0) {
-          showError("No audio was captured");
+          showError(
+            t("appLib.voice.noAudioCaptured", "No audio was captured"),
+          );
           promptContextRef.current = undefined;
           return;
         }
@@ -788,10 +828,16 @@ export function useVoiceInput(options: UseVoiceInputOptions) {
     microphoneWarning:
       captureError ??
       (state === "recording" && silent
-        ? "No audio detected. Check your microphone or choose another."
+        ? t(
+            "appLib.voice.noAudioDetected",
+            "No audio detected. Check your microphone or choose another.",
+          )
         : null) ??
       (hasDeviceAccess && devices.length === 0
-        ? "No microphones are available. Connect a microphone or check microphone access."
+        ? t(
+            "appLib.voice.noMicrophonesAvailable",
+            "No microphones are available. Connect a microphone or check microphone access.",
+          )
         : null),
     isSupported,
     unsupportedReason,

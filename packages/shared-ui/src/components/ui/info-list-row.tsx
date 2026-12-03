@@ -1,4 +1,12 @@
 import { useState, useSyncExternalStore, type ReactNode } from "react";
+import {
+  formatDate,
+  formatDateTime,
+  getLocale,
+  translateForLocale,
+  type Locale,
+} from "@bb/i18n";
+import { useTranslation } from "@bb/i18n/react";
 import { Icon, type IconName } from "./icon";
 import {
   DropdownMenu,
@@ -28,30 +36,44 @@ const WEEK_MS = 7 * DAY_MS;
 export function formatCompactRelativeTime({
   timestamp,
   now,
+  locale = getLocale(),
 }: {
   timestamp: number;
   now: number;
+  locale?: Locale;
 }): string {
   const diffMs = now - timestamp;
   if (diffMs < MINUTE_MS) {
-    return "now";
+    return translateForLocale(locale, "sharedUi.relativeTime.now", "now");
   }
   if (diffMs < HOUR_MS) {
-    return `${Math.floor(diffMs / MINUTE_MS)}m`;
+    return translateForLocale(locale, "sharedUi.relativeTime.minutes", "{count}m", {
+      count: Math.floor(diffMs / MINUTE_MS),
+    });
   }
   if (diffMs < DAY_MS) {
-    return `${Math.floor(diffMs / HOUR_MS)}h`;
+    return translateForLocale(locale, "sharedUi.relativeTime.hours", "{count}h", {
+      count: Math.floor(diffMs / HOUR_MS),
+    });
   }
   if (diffMs < WEEK_MS) {
-    return `${Math.floor(diffMs / DAY_MS)}d`;
+    return translateForLocale(locale, "sharedUi.relativeTime.days", "{count}d", {
+      count: Math.floor(diffMs / DAY_MS),
+    });
   }
   if (diffMs < 5 * WEEK_MS) {
-    return `${Math.floor(diffMs / WEEK_MS)}w`;
+    return translateForLocale(locale, "sharedUi.relativeTime.weeks", "{count}w", {
+      count: Math.floor(diffMs / WEEK_MS),
+    });
   }
-  return new Date(timestamp).toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-  });
+  return formatDate(
+    timestamp,
+    {
+      month: "short",
+      day: "numeric",
+    },
+    locale,
+  );
 }
 
 export type InfoListRowTarget =
@@ -113,6 +135,7 @@ export function InfoListRow({
   depth = 0,
   expanded,
 }: InfoListRowProps) {
+  const { t } = useTranslation();
   const primary =
     target === null ? (
       <span
@@ -172,7 +195,7 @@ export function InfoListRow({
       </span>
       <InfoRowTouchActionsMenu
         actions={actions}
-        menuTitle={title ?? "Actions"}
+        menuTitle={title ?? t("sharedUi.infoListRow.actionsTitle", "Actions")}
       />
       {trailing}
     </li>
@@ -236,13 +259,14 @@ function InfoRowTouchActionsMenu({
   actions: readonly InfoRowActionItem[];
   menuTitle: string;
 }) {
+  const { t } = useTranslation();
   if (actions.length < 2) return null;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          aria-label="More actions"
+          aria-label={t("sharedUi.infoListRow.moreActions", "More actions")}
           className={cn(
             INFO_ROW_ACTION_CLASS,
             "hidden [@media(hover:none)]:flex",
@@ -320,17 +344,18 @@ export function InfoRowTime({
   detail?: string;
   now?: number;
 }) {
+  const { locale } = useTranslation();
   const clockNow = useRelativeTimeNow(timestamp, nowProp === undefined);
   const now = nowProp ?? clockNow;
   const date = new Date(timestamp);
-  const fullDate = date.toLocaleString();
+  const fullDate = formatDateTime(date, undefined, locale);
   return (
     <time
       dateTime={date.toISOString()}
       title={detail ? `${detail} · ${fullDate}` : fullDate}
       className="relative z-10 shrink-0 text-2xs text-subtle-foreground tabular-nums"
     >
-      {formatCompactRelativeTime({ timestamp, now })}
+      {formatCompactRelativeTime({ timestamp, now, locale })}
     </time>
   );
 }

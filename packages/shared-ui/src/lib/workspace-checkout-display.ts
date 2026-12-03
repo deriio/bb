@@ -1,4 +1,5 @@
 import type { GitCheckoutRef } from "@bb/domain";
+import { t } from "@bb/i18n";
 
 const SHORT_SHA_LENGTH = 7;
 
@@ -8,7 +9,7 @@ export interface WorkspaceCheckoutDisplay {
   copySuccessMessage: string | null;
   copyValue: string | null;
   label: string;
-  rowLabel: "Branch" | "Checkout";
+  rowLabel: string;
   title: string;
 }
 
@@ -26,13 +27,23 @@ export function formatWorkspaceCheckoutDisplay({
   switch (checkout.kind) {
     case "branch":
       return {
-        copyErrorMessage: "Failed to copy branch name",
-        copyLabel: "Copy branch name",
-        copySuccessMessage: "Branch name copied",
+        copyErrorMessage: t(
+          "sharedUi.checkout.copyBranchError",
+          "Failed to copy branch name",
+        ),
+        copyLabel: t("sharedUi.checkout.copyBranchLabel", "Copy branch name"),
+        copySuccessMessage: t(
+          "sharedUi.checkout.copyBranchSuccess",
+          "Branch name copied",
+        ),
         copyValue: checkout.branchName,
         label: checkout.branchName,
-        rowLabel: "Branch",
-        title: `Copy branch name: ${checkout.branchName}`,
+        rowLabel: t("sharedUi.checkout.rowLabelBranch", "Branch"),
+        title: t(
+          "sharedUi.checkout.copyBranchTitle",
+          "Copy branch name: {branch}",
+          { branch: checkout.branchName },
+        ),
       };
     case "detached":
       if (checkout.headSha === null) {
@@ -41,19 +52,29 @@ export function formatWorkspaceCheckoutDisplay({
           copyLabel: null,
           copySuccessMessage: null,
           copyValue: null,
-          label: "detached HEAD",
-          rowLabel: "Checkout",
-          title: "Detached HEAD",
+          label: t("sharedUi.checkout.detachedHead", "detached HEAD"),
+          rowLabel: t("sharedUi.checkout.rowLabelCheckout", "Checkout"),
+          title: t("sharedUi.checkout.detachedHeadTitle", "Detached HEAD"),
         };
       }
       return {
-        copyErrorMessage: "Failed to copy commit SHA",
-        copyLabel: "Copy commit SHA",
-        copySuccessMessage: "Commit SHA copied",
+        copyErrorMessage: t(
+          "sharedUi.checkout.copyShaError",
+          "Failed to copy commit SHA",
+        ),
+        copyLabel: t("sharedUi.checkout.copyShaLabel", "Copy commit SHA"),
+        copySuccessMessage: t(
+          "sharedUi.checkout.copyShaSuccess",
+          "Commit SHA copied",
+        ),
         copyValue: checkout.headSha,
-        label: `detached ${shortSha(checkout.headSha)}`,
-        rowLabel: "Checkout",
-        title: `Detached HEAD: ${checkout.headSha}`,
+        label: t("sharedUi.checkout.detachedShaLabel", "detached {sha}", {
+          sha: shortSha(checkout.headSha),
+        }),
+        rowLabel: t("sharedUi.checkout.rowLabelCheckout", "Checkout"),
+        title: t("sharedUi.checkout.detachedShaTitle", "Detached HEAD: {sha}", {
+          sha: checkout.headSha,
+        }),
       };
     case "unborn":
       return {
@@ -63,13 +84,21 @@ export function formatWorkspaceCheckoutDisplay({
         copyValue: null,
         label:
           checkout.branchName !== null
-            ? `${checkout.branchName} (empty)`
-            : "empty repo",
-        rowLabel: "Checkout",
+            ? t(
+                "sharedUi.checkout.emptyBranchLabel",
+                "{branch} (empty)",
+                { branch: checkout.branchName },
+              )
+            : t("sharedUi.checkout.emptyRepoLabel", "empty repo"),
+        rowLabel: t("sharedUi.checkout.rowLabelCheckout", "Checkout"),
         title:
           checkout.branchName !== null
-            ? `Empty branch: ${checkout.branchName}`
-            : "Empty repository",
+            ? t(
+                "sharedUi.checkout.emptyBranchTitle",
+                "Empty branch: {branch}",
+                { branch: checkout.branchName },
+              )
+            : t("sharedUi.checkout.emptyRepoTitle", "Empty repository"),
       };
     case "unknown":
       return {
@@ -77,9 +106,11 @@ export function formatWorkspaceCheckoutDisplay({
         copyLabel: null,
         copySuccessMessage: null,
         copyValue: null,
-        label: "unknown checkout",
-        rowLabel: "Checkout",
-        title: `Unknown checkout: ${checkout.reason}`,
+        label: t("sharedUi.checkout.unknownLabel", "unknown checkout"),
+        rowLabel: t("sharedUi.checkout.rowLabelCheckout", "Checkout"),
+        title: t("sharedUi.checkout.unknownTitle", "Unknown checkout: {reason}", {
+          reason: checkout.reason,
+        }),
       };
   }
 }

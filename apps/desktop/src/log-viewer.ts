@@ -3,6 +3,7 @@ import type { ChildProcess } from "node:child_process";
 import { mkdir, readdir, stat } from "node:fs/promises";
 import { watch, type FSWatcher } from "node:fs";
 import { join } from "node:path";
+import { getIntlLocale, getLocale, t, tp } from "@bb/i18n";
 import { escapeHtmlText } from "@bb/text-utils";
 import { z } from "zod";
 import {
@@ -264,13 +265,42 @@ export function createLogViewerViewUrl(
   args: CreateLogViewerViewUrlArgs,
 ): string {
   const escapedLogDir = escapeHtmlText(args.logDir);
+  const windowTitle = escapeHtmlText(
+    t("desktop.logViewer.windowTitle", "bb - Local Logs"),
+  );
+  const heading = escapeHtmlText(
+    t("desktop.logViewer.heading", "Local Logs"),
+  );
+  const autoScrollLabel = escapeHtmlText(
+    t("desktop.logViewer.autoScroll", "Auto-scroll"),
+  );
+  const copyLogsLabel = escapeHtmlText(
+    t("desktop.logViewer.copyLogs", "Copy Logs"),
+  );
+  const openLogsFolderLabel = escapeHtmlText(
+    t("desktop.logViewer.openLogsFolder", "Open Logs Folder"),
+  );
+  const clearLabel = escapeHtmlText(t("desktop.logViewer.clear", "Clear"));
+  const initialStatus = escapeHtmlText(
+    tp("desktop.logViewer.lineCount", 0, {
+      one: "{count} line",
+      other: "{count} lines",
+    }),
+  );
+  const statusForms = {
+    one: t("desktop.logViewer.lineCount.one", "{count} line"),
+    few: t("desktop.logViewer.lineCount.few", "{count} lines"),
+    many: t("desktop.logViewer.lineCount.many", "{count} lines"),
+    other: t("desktop.logViewer.lineCount.other", "{count} lines"),
+  };
+  const copiedLabel = t("desktop.logViewer.copied", "Copied");
   const html = `<!doctype html>
-<html>
+<html lang="${getLocale()}">
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>bb - Local Logs</title>
+  <title>${windowTitle}</title>
   <style>
     :root {
       color-scheme: light dark;
@@ -385,15 +415,15 @@ export function createLogViewerViewUrl(
 <body>
   <header>
     <div>
-      <h1>Local Logs</h1>
+      <h1>${heading}</h1>
       <div class="path" title="${escapedLogDir}">${escapedLogDir}</div>
     </div>
     <div class="actions">
-      <label><input id="autoscroll" type="checkbox" checked> Auto-scroll</label>
-      <button id="copy" type="button">Copy Logs</button>
-      <button id="open" type="button">Open Logs Folder</button>
-      <button id="clear" type="button">Clear</button>
-      <div id="status" class="status">0 lines</div>
+      <label><input id="autoscroll" type="checkbox" checked> ${autoScrollLabel}</label>
+      <button id="copy" type="button">${copyLogsLabel}</button>
+      <button id="open" type="button">${openLogsFolderLabel}</button>
+      <button id="clear" type="button">${clearLabel}</button>
+      <div id="status" class="status">${initialStatus}</div>
     </div>
   </header>
   <main>
@@ -401,6 +431,9 @@ export function createLogViewerViewUrl(
   </main>
   <script>
     const maxLines = ${LOG_VIEWER_VISIBLE_LINE_LIMIT};
+    const statusForms = ${JSON.stringify(statusForms)};
+    const copiedLabel = ${JSON.stringify(copiedLabel)};
+    const pluralRules = new Intl.PluralRules(${JSON.stringify(getIntlLocale())});
     const api = window.bbLogViewer;
     const autoscroll = document.getElementById("autoscroll");
     const clearButton = document.getElementById("clear");
@@ -410,6 +443,12 @@ export function createLogViewerViewUrl(
     const statusElement = document.getElementById("status");
     const lines = [];
 
+    function formatLineCount(count) {
+      const category = pluralRules.select(count);
+      const template = statusForms[category] || statusForms.other;
+      return template.replace("{count}", String(count));
+    }
+
     function shouldStickToBottom() {
       return autoscroll.checked &&
         logElement.scrollTop + logElement.clientHeight >= logElement.scrollHeight - 24;
@@ -417,7 +456,7 @@ export function createLogViewerViewUrl(
 
     function render(stickToBottom) {
       logElement.textContent = lines.join("\\n");
-      statusElement.textContent = String(lines.length) + " lines";
+      statusElement.textContent = formatLineCount(lines.length);
       if (stickToBottom) {
         logElement.scrollTop = logElement.scrollHeight;
       }
@@ -451,7 +490,7 @@ export function createLogViewerViewUrl(
     copyButton.addEventListener("click", async () => {
       await api.copyLogs({ text: lines.join("\\n") });
       const previousLabel = copyButton.textContent;
-      copyButton.textContent = "Copied";
+      copyButton.textContent = copiedLabel;
       setTimeout(() => {
         copyButton.textContent = previousLabel;
       }, 900);

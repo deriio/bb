@@ -1,10 +1,11 @@
 import { ExpandableText } from "@bb/shared-ui/expandable-text";
 import { useEffect, useState } from "react";
+import { t as translate } from "@bb/i18n";
+import { useTranslation } from "@bb/i18n/react";
 import type { BbDesktopBrowserApi } from "@bb/desktop-contract";
-import {
-  DESKTOP_BROWSER_IMPORT_FAILURE_COPY,
-  type DesktopBrowserImportOutcome,
-  type DesktopBrowserImportSource,
+import type {
+  DesktopBrowserImportOutcome,
+  DesktopBrowserImportSource,
 } from "@bb/host-daemon-contract";
 import { Button } from "@bb/shared-ui/button";
 import { cn } from "@bb/shared-ui/lib/utils";
@@ -21,6 +22,7 @@ import { BrowserImportDialog } from "./BrowserImportDialog";
 import { BrowserSourceIcon } from "./BrowserSourceIcon";
 import {
   BROWSER_IMPORT_RECORDS_STORAGE_KEY,
+  formatBrowserImportFailure,
   formatCookieCount,
   listedSources,
   needsProfileChoice,
@@ -73,7 +75,10 @@ function loadImportSources(
         message:
           error instanceof Error
             ? error.message
-            : "Could not check installed browsers.",
+            : translate(
+                "settings.browser.checkError",
+                "Could not check installed browsers.",
+              ),
       }),
     );
 }
@@ -106,6 +111,7 @@ function BrowserRow({
   onImport,
   onRecheck,
 }: BrowserRowProps) {
+  const { t } = useTranslation();
   const presentation = presentSourceRow(source, record);
   const actionable = presentation.action !== "none";
   return (
@@ -119,7 +125,9 @@ function BrowserRow({
             </span>
             {record ? (
               <SettingsBadge>
-                imported {formatRelativeTime({ timestamp: record.at, now })}
+                {t("settings.browser.importedAt", "imported {time}", {
+                  time: formatRelativeTime({ timestamp: record.at, now }),
+                })}
               </SettingsBadge>
             ) : null}
           </div>
@@ -142,7 +150,7 @@ function BrowserRow({
             {presentation.details.map((detail) => (
               <ExpandableText
                 key={detail}
-                expandLabel="Show details"
+                expandLabel={t("settings.browser.showDetails", "Show details")}
                 className="min-w-0"
               >
                 {detail}
@@ -172,6 +180,7 @@ export interface BrowserSettingsSectionContentProps {
 export function BrowserSettingsSectionContent({
   desktopBrowser,
 }: BrowserSettingsSectionContentProps) {
+  const { t } = useTranslation();
   const supported = desktopBrowser?.listImportSources !== undefined;
   const [state, setState] = useState<SourcesState>({ status: "loading" });
   const [records, setRecords] = useState<BrowserImportRecords>(() =>
@@ -215,8 +224,19 @@ export function BrowserSettingsSectionContent({
     });
     appToast.success(
       outcome.imported > 0
-        ? `Imported ${formatCookieCount(outcome.imported)} from ${source.name}`
-        : `No cookies were imported from ${source.name}`,
+        ? t(
+            "settings.browser.toastImported",
+            "Imported {cookies} from {name}",
+            {
+              cookies: formatCookieCount(outcome.imported),
+              name: source.name,
+            },
+          )
+        : t(
+            "settings.browser.toastNone",
+            "No cookies were imported from {name}",
+            { name: source.name },
+          ),
     );
   };
 
@@ -241,11 +261,17 @@ export function BrowserSettingsSectionContent({
         if (blocked) setDialogSource(blocked);
         else
           appToast.error(
-            `${source.name}: ${DESKTOP_BROWSER_IMPORT_FAILURE_COPY[outcome.reason]}`,
+            `${source.name}: ${formatBrowserImportFailure(outcome.reason)}`,
           );
       })
       .catch(() => {
-        appToast.error(`Could not read ${source.name}'s cookies.`);
+        appToast.error(
+          t(
+            "settings.browser.readError",
+            "Could not read {name}'s cookies.",
+            { name: source.name },
+          ),
+        );
       })
       .finally(() => {
         setPendingSourceIds((current) => {
@@ -262,8 +288,11 @@ export function BrowserSettingsSectionContent({
   return (
     <>
       <SettingsSection
-        title="Browsers"
-        description="Bring signed-in sessions from a browser on this machine into the BB browser, so previews and agent tabs open already logged in."
+        title={t("settings.browser.title", "Browsers")}
+        description={t(
+          "settings.browser.description",
+          "Bring signed-in sessions from a browser on this machine into the BB browser, so previews and agent tabs open already logged in.",
+        )}
         action={
           supported ? (
             <Button
@@ -272,22 +301,30 @@ export function BrowserSettingsSectionContent({
               onClick={refresh}
               disabled={state.status === "loading"}
             >
-              Refresh
+              {t("settings.browser.refresh", "Refresh")}
             </Button>
           ) : undefined
         }
       >
         {!supported ? (
           <p className="text-sm text-subtle-foreground">
-            Only available in the BB desktop app.
+            {t(
+              "settings.browser.desktopOnly",
+              "Only available in the BB desktop app.",
+            )}
           </p>
         ) : state.status === "loading" ? (
-          <p className="text-sm text-muted-foreground">Loading…</p>
+          <p className="text-sm text-muted-foreground">
+            {t("settings.browser.loading", "Loading…")}
+          </p>
         ) : state.status === "error" ? (
           <p className="text-sm text-destructive-text">{state.message}</p>
         ) : listed.length === 0 ? (
           <p className="text-sm text-subtle-foreground">
-            No supported browsers were found on this machine.
+            {t(
+              "settings.browser.empty",
+              "No supported browsers were found on this machine.",
+            )}
           </p>
         ) : (
           <SettingsRowList>
@@ -312,7 +349,9 @@ export function BrowserSettingsSectionContent({
       </SettingsSection>
       {supported ? (
         <p className="mt-4 text-xs text-subtle-foreground/75">
-          Also from the CLI: <code>bb browser import-sources</code> and{" "}
+          {t("settings.browser.cliHintPrefix", "Also from the CLI:")}{" "}
+          <code>bb browser import-sources</code>{" "}
+          {t("settings.browser.cliHintAnd", "and")}{" "}
           <code>bb browser import-cookies</code>.
         </p>
       ) : null}

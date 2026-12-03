@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useRef, useState } from "react";
 import { View, type TextInputInstance } from "react-native";
@@ -28,10 +29,8 @@ function defaultLabel(serverUrl: string): string {
   }
 }
 
-const URL_HELP =
-  "Use your server’s LAN or Tailscale address. Your phone must be able to reach it.";
-
 export function AddServerScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const params = useLocalSearchParams<{ serverUrl?: string; next?: string }>();
   const colors = useBadgeColors();
@@ -60,8 +59,11 @@ export function AddServerScreen() {
     if (!probe.ok) {
       const where =
         probe.stage === "health"
-          ? "Could not reach the server"
-          : "Reached the server, but it does not look like bb";
+          ? t("mobile.addServer.unreachable", "Could not reach the server")
+          : t(
+              "mobile.addServer.notBb",
+              "Reached the server, but it does not look like bb",
+            );
       setSubmit({ phase: "failed", message: `${where}: ${probe.error}` });
       return;
     }
@@ -77,7 +79,11 @@ export function AddServerScreen() {
         ),
       });
       await setActiveProfile(profile.id);
-      toast.success(`Added ${profile.label}`);
+      toast.success(
+        t("mobile.servers.addedToast", "Added {label}", {
+          label: profile.label,
+        }),
+      );
       router.dismissTo("/");
       if (params.next?.startsWith("/")) router.push(rawPathHref(params.next));
     } catch (error) {
@@ -88,12 +94,21 @@ export function AddServerScreen() {
   return (
     <>
       <Stack.Screen
-        options={{ title: firstRun ? "Connect to a bb server" : "Add server" }}
+        options={{
+          title: firstRun
+            ? t("mobile.addServer.firstRunTitle", "Connect to a bb server")
+            : t("mobile.nav.addServer", "Add server"),
+        }}
       />
       <GroupedScreen testID="add-server-screen">
-        <SettingsSection footnote="Pair through getbb.app from anywhere: scan or type a pairing code from bb Settings → Mobile.">
+        <SettingsSection
+          footnote={t(
+            "mobile.addServer.connectFootnote",
+            "Pair through getbb.app from anywhere: scan or type a pairing code from bb Settings → Mobile.",
+          )}
+        >
           <GroupedRow
-            title="Connect with bb connect"
+            title={t("mobile.addServer.connectRow", "Connect with bb connect")}
             badge={{ icon: "Globe", symbol: "globe", color: colors.blue }}
             trailing="chevron"
             onPress={() => router.push(connectEnrollHref())}
@@ -103,7 +118,7 @@ export function AddServerScreen() {
         </SettingsSection>
 
         <SettingsSection
-          title="Server URL"
+          title={t("mobile.addServer.serverUrlTitle", "Server URL")}
           footnote={
             showUrlError ? (
               <Text
@@ -119,11 +134,16 @@ export function AddServerScreen() {
                 tone="warning"
                 testID="server-url-warning"
               >
-                Plain http is unencrypted: anyone on this network can read your
-                threads. Prefer https (Tailscale Serve) outside a trusted LAN.
+                {t(
+                  "mobile.addServer.insecureHttpWarning",
+                  "Plain http is unencrypted: anyone on this network can read your threads. Prefer https (Tailscale Serve) outside a trusted LAN.",
+                )}
               </Text>
             ) : (
-              URL_HELP
+              t(
+                "mobile.addServer.urlHelp",
+                "Use your server’s LAN or Tailscale address. Your phone must be able to reach it.",
+              )
             )
           }
         >
@@ -158,8 +178,10 @@ export function AddServerScreen() {
               onChangeText={setLabel}
               placeholder={
                 validation.ok
-                  ? `Label (${defaultLabel(validation.serverUrl)})`
-                  : "Label (optional)"
+                  ? t("mobile.addServer.labelWithDefault", "Label ({host})", {
+                      host: defaultLabel(validation.serverUrl),
+                    })
+                  : t("mobile.addServer.labelOptional", "Label (optional)")
               }
               maxLength={PROFILE_LABEL_MAX_LENGTH}
               autoCapitalize="words"
@@ -182,10 +204,10 @@ export function AddServerScreen() {
             testID="add-server-submit"
           >
             {submit.phase === "probing"
-              ? "Checking server…"
+              ? t("mobile.addServer.checking", "Checking server…")
               : submit.phase === "saving"
-                ? "Saving…"
-                : "Connect"}
+                ? t("mobile.addServer.saving", "Saving…")
+                : t("mobile.addServer.connectButton", "Connect")}
           </Button>
           {submit.phase === "failed" ? (
             <Text

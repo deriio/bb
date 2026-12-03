@@ -1,11 +1,12 @@
 import { useIsCompactViewport } from "@bb/shared-ui/hooks/use-compact-viewport";
+import { useTranslation } from "@bb/i18n/react";
 import { useId } from "react";
 import { Skeleton } from "@bb/shared-ui/skeleton";
 import { cn } from "@bb/shared-ui/lib/utils";
 import { defineSplit, SplitLoadFailure } from "@/lib/define-split";
 import type { CommandPaletteBodyProps } from "./CommandPaletteBody";
 import {
-  COMMAND_PALETTE_INPUT,
+  getCommandPaletteInput,
   PALETTE_INPUT_CLASS,
   PaletteInputBand,
 } from "./PaletteInputBand";
@@ -30,24 +31,26 @@ function CommandPaletteBodyPlaceholder({
   onQueryChange,
   retry,
 }: CommandPaletteBodyProps & { retry?: () => void }) {
+  const { t } = useTranslation();
   const descriptionId = useId();
   const isCompact = useIsCompactViewport();
+  const paletteInput = getCommandPaletteInput();
   return (
     <>
       <PaletteInputBand>
         <input
           autoFocus
-          aria-label={COMMAND_PALETTE_INPUT.label}
+          aria-label={paletteInput.label}
           aria-describedby={descriptionId}
           autoComplete="off"
           spellCheck={false}
           className={cn(PALETTE_INPUT_CLASS, isCompact && "text-base")}
-          placeholder={COMMAND_PALETTE_INPUT.placeholder}
+          placeholder={paletteInput.placeholder}
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
         />
         <span id={descriptionId} className="sr-only">
-          {COMMAND_PALETTE_INPUT.description}
+          {paletteInput.description}
         </span>
       </PaletteInputBand>
       <div className="min-h-0 overflow-hidden rounded-b-[inherit] bg-background">
@@ -56,7 +59,10 @@ function CommandPaletteBodyPlaceholder({
         ) : (
           <div
             role="status"
-            aria-label="Loading commands"
+            aria-label={t(
+              "commands.palette.loadingCommands",
+              "Loading commands",
+            )}
             className="h-[min(24rem,50dvh)] overflow-hidden p-1"
           >
             {SKELETON_ROW_WIDTHS.map((width, index) => (

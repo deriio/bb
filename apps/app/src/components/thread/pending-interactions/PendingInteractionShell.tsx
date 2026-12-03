@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { ThreadQuestionFormHost } from "../user-questions/ThreadQuestionFormHost";
 import { useStickyFooterAvailableHeight } from "../user-questions/useStickyFooterAvailableHeight";
 import {
@@ -57,6 +58,7 @@ export function PendingInteractionShell({
       ? undefined
       : { maxHeight: Math.max(160, availableHeight) };
   const toggleRef = useRef<HTMLButtonElement>(null);
+  const { t } = useTranslation();
   const contentId = useId();
   const errorId = useId();
   const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
@@ -74,7 +76,11 @@ export function PendingInteractionShell({
       type="button"
       aria-controls={contentId}
       aria-expanded={isExpanded}
-      aria-label={isExpanded ? "Hide details" : "Show details"}
+      aria-label={
+        isExpanded
+          ? t("thread.pending.hideDetails", "Hide details")
+          : t("thread.pending.showDetails", "Show details")
+      }
       onClick={handleToggle}
       className="flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-state-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
     >

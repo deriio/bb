@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import type { ComponentProps } from "react";
 import { Skeleton } from "@bb/shared-ui/skeleton";
 import { COARSE_POINTER_COMPACT_ROW_HEIGHT_CLASS } from "@bb/shared-ui/coarse-pointer-sizing";
@@ -16,6 +17,7 @@ function SidebarVisibilityCustomizePlaceholder({
   title,
   variant,
 }: SidebarVisibilityCustomizeProps & { retry?: () => void }) {
+  const { t } = useTranslation();
   return (
     <SidebarCustomizePanel
       autoFocusDone
@@ -28,7 +30,10 @@ function SidebarVisibilityCustomizePlaceholder({
       ) : (
         <div
           role="status"
-          aria-label="Loading sidebar customization"
+          aria-label={t(
+            "sidebar.nav.loadingCustomize",
+            "Loading sidebar customization",
+          )}
           className="relative min-h-7 space-y-0.5 pb-0.5"
         >
           <div

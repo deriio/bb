@@ -12,6 +12,7 @@ import {
   isApprovalPendingInteractionPayload,
   isUserQuestionPendingInteractionPayload,
 } from "@bb/domain";
+import { t, tp } from "@bb/i18n";
 import { assertNever } from "./assert-never.js";
 import {
   describePendingInteractionToolUse,
@@ -31,37 +32,48 @@ function summarizeRequestedMacOsPermissions(
 
   const summaries: string[] = [];
   if (permissions.accessibility) {
-    summaries.push("macOS accessibility");
+    summaries.push(t("coreUi.pending.macos.accessibility", "macOS accessibility"));
   }
   if (permissions.launchServices) {
-    summaries.push("macOS launch services");
+    summaries.push(t("coreUi.pending.macos.launchServices", "macOS launch services"));
   }
   if (permissions.calendar) {
-    summaries.push("macOS calendar");
+    summaries.push(t("coreUi.pending.macos.calendar", "macOS calendar"));
   }
   if (permissions.reminders) {
-    summaries.push("macOS reminders");
+    summaries.push(t("coreUi.pending.macos.reminders", "macOS reminders"));
   }
   if (permissions.preferences !== "none") {
     summaries.push(
-      `macOS preferences (${permissions.preferences.replace("_", " ")})`,
+      t("coreUi.pending.macos.preferences", "macOS preferences ({access})", {
+        access: permissions.preferences.replace("_", " "),
+      }),
     );
   }
   if (permissions.contacts !== "none") {
     summaries.push(
-      `macOS contacts (${permissions.contacts.replace("_", " ")})`,
+      t("coreUi.pending.macos.contacts", "macOS contacts ({access})", {
+        access: permissions.contacts.replace("_", " "),
+      }),
     );
   }
   if (permissions.automations === "all") {
-    summaries.push("macOS automation (all apps)");
+    summaries.push(
+      t("coreUi.pending.macos.automationAll", "macOS automation (all apps)"),
+    );
   } else if (
     permissions.automations !== "none" &&
     permissions.automations.bundleIds.length > 0
   ) {
     summaries.push(
-      permissions.automations.bundleIds.length === 1
-        ? "macOS automation (1 app)"
-        : `macOS automation (${permissions.automations.bundleIds.length} apps)`,
+      tp(
+        "coreUi.pending.macos.automationCount",
+        permissions.automations.bundleIds.length,
+        {
+          one: "macOS automation ({count} app)",
+          other: "macOS automation ({count} apps)",
+        },
+      ),
     );
   }
 
@@ -73,21 +85,23 @@ export function summarizePendingInteractionRequestedPermissions(
 ): string[] {
   const summaries: string[] = [];
   if (permissions.network?.enabled === true) {
-    summaries.push("Network access");
+    summaries.push(t("coreUi.pending.networkAccess", "Network access"));
   }
   if (permissions.fileSystem) {
     if (permissions.fileSystem.read.length > 0) {
       summaries.push(
-        permissions.fileSystem.read.length === 1
-          ? "Read 1 path"
-          : `Read ${permissions.fileSystem.read.length} paths`,
+        tp("coreUi.pending.readPaths", permissions.fileSystem.read.length, {
+          one: "Read {count} path",
+          other: "Read {count} paths",
+        }),
       );
     }
     if (permissions.fileSystem.write.length > 0) {
       summaries.push(
-        permissions.fileSystem.write.length === 1
-          ? "Write 1 path"
-          : `Write ${permissions.fileSystem.write.length} paths`,
+        tp("coreUi.pending.writePaths", permissions.fileSystem.write.length, {
+          one: "Write {count} path",
+          other: "Write {count} paths",
+        }),
       );
     }
   }
@@ -106,15 +120,31 @@ function summarizeCommandActions(
   return actions.map((action) => {
     switch (action.type) {
       case "read":
-        return `Read ${action.path}`;
+        return t("coreUi.pending.action.read", "Read {path}", {
+          path: action.path,
+        });
       case "listFiles":
-        return action.path ? `List files in ${action.path}` : "List files";
+        return action.path
+          ? t("coreUi.pending.action.listFilesIn", "List files in {path}", {
+              path: action.path,
+            })
+          : t("coreUi.pending.action.listFiles", "List files");
       case "search":
         return action.query
-          ? `Search for ${action.query}${action.path ? ` in ${action.path}` : ""}`
+          ? action.path
+            ? t(
+                "coreUi.pending.action.searchIn",
+                "Search for {query} in {path}",
+                { query: action.query, path: action.path },
+              )
+            : t("coreUi.pending.action.search", "Search for {query}", {
+                query: action.query,
+              })
           : action.path
-            ? `Search in ${action.path}`
-            : "Search files";
+            ? t("coreUi.pending.action.searchDir", "Search in {path}", {
+                path: action.path,
+              })
+            : t("coreUi.pending.action.searchFiles", "Search files");
       case "unknown":
         return action.command;
       default:
@@ -148,15 +178,23 @@ export function formatPendingInteractionSubjectDetailLines(
     case "command": {
       const actionLines = summarizeCommandActions(
         interaction.payload.subject.actions,
-      ).map((action) => `Action: ${action}`);
+      ).map((action) =>
+        t("coreUi.pending.detail.action", "Action: {action}", { action }),
+      );
       const sessionGrant = formatPermissionSummaryLine(
-        "Session grant",
+        t("coreUi.pending.detail.sessionGrant", "Session grant"),
         interaction.payload.subject.sessionGrant,
       );
       return [
-        `Command: ${interaction.payload.subject.command}`,
+        t("coreUi.pending.detail.command", "Command: {command}", {
+          command: interaction.payload.subject.command,
+        }),
         ...(interaction.payload.subject.cwd
-          ? [`Cwd: ${interaction.payload.subject.cwd}`]
+          ? [
+              t("coreUi.pending.detail.cwd", "Cwd: {cwd}", {
+                cwd: interaction.payload.subject.cwd,
+              }),
+            ]
           : []),
         ...actionLines,
         ...(sessionGrant ? [sessionGrant] : []),
@@ -164,13 +202,19 @@ export function formatPendingInteractionSubjectDetailLines(
     }
     case "file_change": {
       const sessionGrant = formatPermissionSummaryLine(
-        "Session grant",
+        t("coreUi.pending.detail.sessionGrant", "Session grant"),
         interaction.payload.subject.sessionGrant,
       );
       return [
-        `Item: ${interaction.payload.subject.itemId}`,
+        t("coreUi.pending.detail.item", "Item: {itemId}", {
+          itemId: interaction.payload.subject.itemId,
+        }),
         ...(interaction.payload.subject.writeScope
-          ? [`Write root: ${interaction.payload.subject.writeScope}`]
+          ? [
+              t("coreUi.pending.detail.writeRoot", "Write root: {writeScope}", {
+                writeScope: interaction.payload.subject.writeScope,
+              }),
+            ]
           : []),
         ...(sessionGrant ? [sessionGrant] : []),
       ];
@@ -181,14 +225,26 @@ export function formatPendingInteractionSubjectDetailLines(
       );
       return [
         ...(interaction.payload.subject.toolName
-          ? [`Tool: ${interaction.payload.subject.toolName}`]
+          ? [
+              t("coreUi.pending.detail.tool", "Tool: {tool}", {
+                tool: interaction.payload.subject.toolName,
+              }),
+            ]
           : []),
-        ...permissions.map((permission) => `Permission: ${permission}`),
+        ...permissions.map((permission) =>
+          t("coreUi.pending.detail.permission", "Permission: {permission}", {
+            permission,
+          }),
+        ),
       ];
     }
     case "plan": {
       return interaction.payload.subject.planFilePath
-        ? [`Plan file: ${interaction.payload.subject.planFilePath}`]
+        ? [
+            t("coreUi.pending.detail.planFile", "Plan file: {planFilePath}", {
+              planFilePath: interaction.payload.subject.planFilePath,
+            }),
+          ]
         : [];
     }
     case "tool_use":
@@ -222,11 +278,14 @@ export function formatPendingInteractionApprovalResolutionOutcome(
 ): string {
   switch (decision) {
     case "allow_once":
-      return "approved";
+      return t("coreUi.pending.resolution.allowOnce", "approved");
     case "allow_for_session":
-      return "approved for this session";
+      return t(
+        "coreUi.pending.resolution.allowForSession",
+        "approved for this session",
+      );
     case "deny":
-      return "denied";
+      return t("coreUi.pending.resolution.deny", "denied");
     default:
       return assertNever(decision);
   }

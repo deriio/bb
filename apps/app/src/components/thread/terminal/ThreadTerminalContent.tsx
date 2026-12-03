@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { Button } from "@bb/shared-ui/button";
 import type { MarkdownPreviewLinkHandler } from "@/components/ui/markdown-link";
 import {
@@ -26,6 +27,7 @@ export function ThreadTerminalContent({
   onRetryStart,
   onSelectionAddToChat,
 }: ThreadTerminalContentProps) {
+  const { t } = useTranslation();
   if (!controller.shouldMountTerminalView) {
     return null;
   }
@@ -40,7 +42,9 @@ export function ThreadTerminalContent({
         className="flex h-full flex-col items-center justify-center gap-3 px-4 text-center text-sm"
       >
         <div className="space-y-1">
-          <p className="font-medium text-foreground">Couldn't start terminal</p>
+          <p className="font-medium text-foreground">
+            {t("thread.terminal.startFailed", "Couldn't start terminal")}
+          </p>
           <p className="text-muted-foreground">{controller.start.error}</p>
         </div>
         <div className="flex gap-2">
@@ -50,7 +54,7 @@ export function ThreadTerminalContent({
             size="sm"
             onClick={onRetryStart}
           >
-            Retry
+            {t("common.retry", "Retry")}
           </Button>
           <Button
             type="button"
@@ -58,7 +62,7 @@ export function ThreadTerminalContent({
             size="sm"
             onClick={onCloseStart}
           >
-            Close
+            {t("common.close", "Close")}
           </Button>
         </div>
       </div>
@@ -68,7 +72,7 @@ export function ThreadTerminalContent({
   if (controller.hasTerminalQueryError) {
     return (
       <div className="flex h-full items-center justify-center px-4 text-center text-sm text-destructive-text">
-        Failed to load terminals.
+        {t("thread.terminal.loadFailed", "Failed to load terminals.")}
       </div>
     );
   }
@@ -88,7 +92,9 @@ export function ThreadTerminalContent({
   if (status === "exited") {
     return (
       <div className="flex h-full items-center justify-center px-4 text-center text-sm">
-        <p className="font-medium text-foreground">Terminal exited</p>
+        <p className="font-medium text-foreground">
+          {t("thread.terminal.exited", "Terminal exited")}
+        </p>
       </div>
     );
   }
@@ -108,14 +114,17 @@ export function ThreadTerminalContent({
 }
 
 function TerminalStarting() {
+  const { t } = useTranslation();
   const isSlow = useSustainedFlag(true, SHORT_LIVED_STATUS_DELAY_MS);
   return (
     <div
       aria-busy="true"
-      aria-label="Starting terminal"
+      aria-label={t("thread.terminal.starting", "Starting terminal")}
       className="flex h-full items-center justify-center px-4 text-center text-sm text-muted-foreground"
     >
-      {isSlow ? "Starting terminal…" : null}
+      {isSlow
+        ? t("thread.terminal.startingEllipsis", "Starting terminal…")
+        : null}
     </div>
   );
 }

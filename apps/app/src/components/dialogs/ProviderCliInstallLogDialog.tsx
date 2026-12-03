@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import {
   Dialog,
   DialogContent,
@@ -59,6 +60,7 @@ export function ProviderCliInstallLogDialog({
 export function ProviderCliInstallLogDialogContent({
   state,
 }: ProviderCliInstallLogDialogContentProps) {
+  const { t } = useTranslation();
   return (
     <>
       <DialogHeader>
@@ -69,8 +71,12 @@ export function ProviderCliInstallLogDialogContent({
       <div className="relative overflow-hidden rounded-md border bg-background">
         <CopyButton
           text={state.log}
-          label="Copy setup log"
-          successMessage={`${state.displayName} setup log copied`}
+          label={t("dialogs.providerCliInstallLog.copyLabel", "Copy setup log")}
+          successMessage={t(
+            "dialogs.providerCliInstallLog.copiedToast",
+            "{displayName} setup log copied",
+            { displayName: state.displayName },
+          )}
           className="absolute right-2 top-2 z-10 opacity-70 transition-opacity hover:opacity-100 focus-visible:opacity-100"
           iconClassName="size-3"
         />

@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import { assertNever } from "@bb/core-ui";
 import { BbHttpError } from "@bb/sdk/browser";
 import {
@@ -92,37 +93,61 @@ interface DispatchHookFailedDescriptionArgs {
 function operationTitle(operation: LifecycleErrorOperation): string {
   switch (operation) {
     case "archive_thread":
-      return "Failed to archive thread";
+      return t("appLib.lifecycle.op.archiveThread", "Failed to archive thread");
     case "create_thread":
-      return "Failed to create thread";
+      return t("appLib.lifecycle.op.createThread", "Failed to create thread");
     case "edit_message":
-      return "Failed to edit message";
+      return t("appLib.lifecycle.op.editMessage", "Failed to edit message");
     case "load_diff":
-      return "Failed to load diff";
+      return t("appLib.lifecycle.op.loadDiff", "Failed to load diff");
     case "load_git_status":
-      return "Workspace status unavailable";
+      return t(
+        "appLib.lifecycle.op.loadGitStatus",
+        "Workspace status unavailable",
+      );
     case "load_thread_storage":
-      return "Failed to load thread storage";
+      return t(
+        "appLib.lifecycle.op.loadThreadStorage",
+        "Failed to load thread storage",
+      );
     case "open_terminal":
-      return "Failed to open terminal";
+      return t("appLib.lifecycle.op.openTerminal", "Failed to open terminal");
     case "queue_message":
-      return "Failed to queue message";
+      return t("appLib.lifecycle.op.queueMessage", "Failed to queue message");
     case "reorder_queued_message":
-      return "Failed to reorder queued message";
+      return t(
+        "appLib.lifecycle.op.reorderQueuedMessage",
+        "Failed to reorder queued message",
+      );
     case "resolve_interaction":
-      return "Failed to submit response";
+      return t(
+        "appLib.lifecycle.op.resolveInteraction",
+        "Failed to submit response",
+      );
     case "send_message":
-      return "Failed to send message";
+      return t("appLib.lifecycle.op.sendMessage", "Failed to send message");
     case "send_queued_message":
-      return "Failed to send queued message";
+      return t(
+        "appLib.lifecycle.op.sendQueuedMessage",
+        "Failed to send queued message",
+      );
     case "set_queued_message_group_boundary":
-      return "Failed to group queued messages";
+      return t(
+        "appLib.lifecycle.op.setQueuedMessageGroupBoundary",
+        "Failed to group queued messages",
+      );
     case "stop_thread":
-      return "Failed to stop thread";
+      return t("appLib.lifecycle.op.stopThread", "Failed to stop thread");
     case "update_queued_message":
-      return "Failed to update queued message";
+      return t(
+        "appLib.lifecycle.op.updateQueuedMessage",
+        "Failed to update queued message",
+      );
     case "update_merge_base":
-      return "Failed to update merge base";
+      return t(
+        "appLib.lifecycle.op.updateMergeBase",
+        "Failed to update merge base",
+      );
     default:
       return assertNever(operation);
   }
@@ -175,26 +200,47 @@ function describeEnvironmentNotReady({
     case "provisioning":
       return info({
         operation,
-        title: "Workspace starting",
-        body: "Workspace is still starting.",
+        title: t("appLib.lifecycle.env.startingTitle", "Workspace starting"),
+        body: t(
+          "appLib.lifecycle.env.startingBody",
+          "Workspace is still starting.",
+        ),
       });
     case "ready":
       return warning({
         operation,
-        title: "Workspace unavailable",
-        body: "Workspace is unavailable.",
+        title: t(
+          "appLib.lifecycle.env.unavailableTitle",
+          "Workspace unavailable",
+        ),
+        body: t(
+          "appLib.lifecycle.env.unavailableBody",
+          "Workspace is unavailable.",
+        ),
       });
     case "error":
       return errorDescription({
         operation,
-        title: "Workspace setup failed",
-        body: "Workspace setup failed.",
+        title: t(
+          "appLib.lifecycle.env.setupFailedTitle",
+          "Workspace setup failed",
+        ),
+        body: t(
+          "appLib.lifecycle.env.setupFailedBody",
+          "Workspace setup failed.",
+        ),
       });
     case "destroyed":
       return warning({
         operation,
-        title: "Workspace unavailable",
-        body: "Workspace no longer exists.",
+        title: t(
+          "appLib.lifecycle.env.unavailableTitle",
+          "Workspace unavailable",
+        ),
+        body: t(
+          "appLib.lifecycle.env.noLongerExistsBody",
+          "Workspace no longer exists.",
+        ),
       });
     default:
       return assertNever(details.environmentStatus);
@@ -210,26 +256,47 @@ function describeThreadEnvironmentUnavailable({
     case "never_attached":
       return info({
         operation,
-        title: "Workspace unavailable",
-        body: "Workspace is not available yet.",
+        title: t(
+          "appLib.lifecycle.env.unavailableTitle",
+          "Workspace unavailable",
+        ),
+        body: t(
+          "appLib.lifecycle.env.notAvailableYetBody",
+          "Workspace is not available yet.",
+        ),
       });
     case "destroyed":
       return warning({
         operation,
-        title: "Workspace unavailable",
-        body: "Workspace no longer exists.",
+        title: t(
+          "appLib.lifecycle.env.unavailableTitle",
+          "Workspace unavailable",
+        ),
+        body: t(
+          "appLib.lifecycle.env.noLongerExistsBody",
+          "Workspace no longer exists.",
+        ),
       });
     case "provisioning":
       return info({
         operation,
-        title: "Workspace starting",
-        body: "Workspace is still starting.",
+        title: t("appLib.lifecycle.env.startingTitle", "Workspace starting"),
+        body: t(
+          "appLib.lifecycle.env.startingBody",
+          "Workspace is still starting.",
+        ),
       });
     case "errored":
       return errorDescription({
         operation,
-        title: "Workspace setup failed",
-        body: "Workspace setup failed.",
+        title: t(
+          "appLib.lifecycle.env.setupFailedTitle",
+          "Workspace setup failed",
+        ),
+        body: t(
+          "appLib.lifecycle.env.setupFailedBody",
+          "Workspace setup failed.",
+        ),
       });
     default:
       return assertNever(details.reason);
@@ -245,50 +312,80 @@ function describeThreadNotWritable({
     case "archived":
       return info({
         operation,
-        title: "Thread archived",
-        body: "Unarchive the thread first.",
+        title: t("appLib.lifecycle.thread.archivedTitle", "Thread archived"),
+        body: t(
+          "appLib.lifecycle.thread.archivedBody",
+          "Unarchive the thread first.",
+        ),
       });
     case "stopping":
       return warning({
         operation,
-        title: "Thread stopping",
-        body: "The thread is stopping.",
+        title: t("appLib.lifecycle.thread.stoppingTitle", "Thread stopping"),
+        body: t(
+          "appLib.lifecycle.thread.stoppingBody",
+          "The thread is stopping.",
+        ),
       });
     case "deleted":
       return errorDescription({
         operation,
-        title: "Thread deleted",
-        body: "This thread was deleted.",
+        title: t("appLib.lifecycle.thread.deletedTitle", "Thread deleted"),
+        body: t(
+          "appLib.lifecycle.thread.deletedBody",
+          "This thread was deleted.",
+        ),
       });
     case "not_started":
       return info({
         operation,
-        title: "Thread starting",
-        body: "The thread is still starting.",
+        title: t("appLib.lifecycle.thread.startingTitle", "Thread starting"),
+        body: t(
+          "appLib.lifecycle.thread.startingBody",
+          "The thread is still starting.",
+        ),
       });
     case "not_active":
       return warning({
         operation,
-        title: "Thread not running",
-        body: "The thread is not running.",
+        title: t(
+          "appLib.lifecycle.thread.notRunningTitle",
+          "Thread not running",
+        ),
+        body: t(
+          "appLib.lifecycle.thread.notRunningBody",
+          "The thread is not running.",
+        ),
       });
     case "errored":
       return errorDescription({
         operation,
-        title: "Thread failed",
-        body: "This thread failed and cannot continue.",
+        title: t("appLib.lifecycle.thread.failedTitle", "Thread failed"),
+        body: t(
+          "appLib.lifecycle.thread.failedBody",
+          "This thread failed and cannot continue.",
+        ),
       });
     case "already_active":
       return warning({
         operation,
-        title: "Thread already running",
-        body: "The thread is already running.",
+        title: t(
+          "appLib.lifecycle.thread.alreadyRunningTitle",
+          "Thread already running",
+        ),
+        body: t(
+          "appLib.lifecycle.thread.alreadyRunningBody",
+          "The thread is already running.",
+        ),
       });
     case "still_starting":
       return info({
         operation,
-        title: "Thread starting",
-        body: "The thread is still starting.",
+        title: t("appLib.lifecycle.thread.startingTitle", "Thread starting"),
+        body: t(
+          "appLib.lifecycle.thread.startingBody",
+          "The thread is still starting.",
+        ),
       });
     default:
       return assertNever(details.reason);
@@ -304,20 +401,20 @@ function describeHostUnavailable({
     case "suspended":
       return warning({
         operation,
-        title: "Host paused",
-        body: "Host is paused.",
+        title: t("appLib.lifecycle.host.pausedTitle", "Host paused"),
+        body: t("appLib.lifecycle.host.pausedBody", "Host is paused."),
       });
     case "disconnected":
       return warning({
         operation,
-        title: "Host offline",
-        body: "Host is offline.",
+        title: t("appLib.lifecycle.host.offlineTitle", "Host offline"),
+        body: t("appLib.lifecycle.host.offlineBody", "Host is offline."),
       });
     case "destroyed":
       return errorDescription({
         operation,
-        title: "Host removed",
-        body: "Host was removed.",
+        title: t("appLib.lifecycle.host.removedTitle", "Host removed"),
+        body: t("appLib.lifecycle.host.removedBody", "Host was removed."),
       });
     default:
       return assertNever(details.reason);
@@ -332,14 +429,23 @@ function describeProjectUnavailable({
     case "pending_deletion":
       return info({
         operation,
-        title: "Project deletion in progress",
-        body: "This project is being deleted.",
+        title: t(
+          "appLib.lifecycle.project.deletingTitle",
+          "Project deletion in progress",
+        ),
+        body: t(
+          "appLib.lifecycle.project.deletingBody",
+          "This project is being deleted.",
+        ),
       });
     case "deleted":
       return errorDescription({
         operation,
-        title: "Project deleted",
-        body: "This project was deleted.",
+        title: t("appLib.lifecycle.project.deletedTitle", "Project deleted"),
+        body: t(
+          "appLib.lifecycle.project.deletedBody",
+          "This project was deleted.",
+        ),
       });
     default:
       return assertNever(error.details.reason);
@@ -352,8 +458,14 @@ function describeParentThreadInvalid({
 }: ParentThreadInvalidDescriptionArgs): LifecycleErrorDescription {
   const isSenderThread = error.details.subject === "sender";
   const title = isSenderThread
-    ? "Sender thread unavailable"
-    : "Parent thread unavailable";
+    ? t(
+        "appLib.lifecycle.parent.senderUnavailableTitle",
+        "Sender thread unavailable",
+      )
+    : t(
+        "appLib.lifecycle.parent.parentUnavailableTitle",
+        "Parent thread unavailable",
+      );
 
   switch (error.details.reason) {
     case "not_found":
@@ -361,42 +473,69 @@ function describeParentThreadInvalid({
         operation,
         title,
         body: isSenderThread
-          ? "The sender thread no longer exists."
-          : "That parent thread no longer exists.",
+          ? t(
+              "appLib.lifecycle.parent.senderNotFoundBody",
+              "The sender thread no longer exists.",
+            )
+          : t(
+              "appLib.lifecycle.parent.parentNotFoundBody",
+              "That parent thread no longer exists.",
+            ),
       });
     case "archived":
       return warning({
         operation,
         title,
         body: isSenderThread
-          ? "The sender thread is archived."
-          : "Unarchive the parent thread first or choose another parent.",
+          ? t(
+              "appLib.lifecycle.parent.senderArchivedBody",
+              "The sender thread is archived.",
+            )
+          : t(
+              "appLib.lifecycle.parent.parentArchivedBody",
+              "Unarchive the parent thread first or choose another parent.",
+            ),
       });
     case "deleted":
       return errorDescription({
         operation,
         title,
         body: isSenderThread
-          ? "The sender thread was deleted."
-          : "That parent thread was deleted.",
+          ? t(
+              "appLib.lifecycle.parent.senderDeletedBody",
+              "The sender thread was deleted.",
+            )
+          : t(
+              "appLib.lifecycle.parent.parentDeletedBody",
+              "That parent thread was deleted.",
+            ),
       });
     case "self":
       return errorDescription({
         operation,
         title,
-        body: "A thread cannot be its own parent.",
+        body: t(
+          "appLib.lifecycle.parent.selfBody",
+          "A thread cannot be its own parent.",
+        ),
       });
     case "cycle":
       return errorDescription({
         operation,
         title,
-        body: "Choose a thread that is not a child of this thread.",
+        body: t(
+          "appLib.lifecycle.parent.cycleBody",
+          "Choose a thread that is not a child of this thread.",
+        ),
       });
     case "too_deep":
       return errorDescription({
         operation,
         title,
-        body: "Thread nesting is limited to 4 levels.",
+        body: t(
+          "appLib.lifecycle.parent.tooDeepBody",
+          "Thread nesting is limited to 4 levels.",
+        ),
       });
     default:
       return assertNever(error.details.reason);
@@ -409,8 +548,12 @@ function describeDispatchRejected({
 }: DispatchRejectedDescriptionArgs): LifecycleErrorDescription {
   return warning({
     operation,
-    title: "Blocked by a plugin",
-    body: `Blocked by the "${error.details.pluginId}" plugin: ${error.message}`,
+    title: t("appLib.lifecycle.plugin.blockedTitle", "Blocked by a plugin"),
+    body: t(
+      "appLib.lifecycle.plugin.blockedBody",
+      'Blocked by the "{pluginId}" plugin: {message}',
+      { pluginId: error.details.pluginId, message: error.message },
+    ),
   });
 }
 
@@ -422,8 +565,15 @@ function describeDispatchHookFailed({
   const sentence = reason.endsWith(".") ? reason : `${reason}.`;
   return errorDescription({
     operation,
-    title: "Plugin dispatch hook failed",
-    body: `${sentence} Disable that plugin to continue.`,
+    title: t(
+      "appLib.lifecycle.plugin.hookFailedTitle",
+      "Plugin dispatch hook failed",
+    ),
+    body: t(
+      "appLib.lifecycle.plugin.hookFailedBody",
+      "{sentence} Disable that plugin to continue.",
+      { sentence },
+    ),
   });
 }
 

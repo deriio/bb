@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { useCallback, useState } from "react";
 import type {
   WorkspaceOpenTarget,
@@ -40,6 +41,7 @@ export function ThreadWorkspaceOpenButton({
   preferredTarget,
   targets,
 }: ThreadWorkspaceOpenButtonProps) {
+  const { t } = useTranslation();
   const [pendingTargetId, setPendingTargetId] =
     useState<WorkspaceOpenTargetId | null>(null);
   const shortcut = useAppCommandShortcut("workspace.openPreferred");
@@ -60,11 +62,19 @@ export function ThreadWorkspaceOpenButton({
     return null;
   }
 
+  const openWorkspaceLabel = t(
+    "threadDetail.view.openWorkspaceIn",
+    "Open workspace in {target}",
+    { target: preferredTarget.label },
+  );
   const primaryAction: SplitButtonAction = {
     ariaKeyshortcuts: shortcut?.ariaKeyshortcuts,
     label: shortcut
-      ? `Open workspace in ${preferredTarget.label} (${shortcut.label})`
-      : `Open workspace in ${preferredTarget.label}`,
+      ? t("threadDetail.panelToggleWithShortcut", "{label} ({shortcut})", {
+          label: openWorkspaceLabel,
+          shortcut: shortcut.label,
+        })
+      : openWorkspaceLabel,
     onSelect: () => {
       void openTarget(preferredTarget, onOpenPreferredTarget);
     },
@@ -99,11 +109,19 @@ export function ThreadWorkspaceOpenButton({
           CHROME_SUBTLE_ICON_BUTTON_FOREGROUND_CLASS,
         )}
         primaryAction={primaryAction}
-        primaryTooltip={`Open in ${preferredTarget.label}`}
+        primaryTooltip={t("thread.workspace.openIn", "Open in {target}", {
+          target: preferredTarget.label,
+        })}
         secondaryActions={secondaryActions}
-        triggerLabel="Choose another app to open workspace"
-        triggerTooltip="Choose another app"
-        mobileTitle="Open Workspace"
+        triggerLabel={t(
+          "thread.workspace.chooseAnotherApp",
+          "Choose another app to open workspace",
+        )}
+        triggerTooltip={t(
+          "thread.workspace.chooseAnotherAppTooltip",
+          "Choose another app",
+        )}
+        mobileTitle={t("thread.workspace.openWorkspace", "Open Workspace")}
       />
     </span>
   );

@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { useTranslation, type TranslatorFn } from "@bb/i18n/react";
 import { Button } from "@bb/shared-ui/button";
 import { Icon } from "@bb/shared-ui/icon";
 import { cn } from "@bb/shared-ui/lib/utils";
@@ -29,27 +30,30 @@ interface VoiceInputSettingsSectionContentProps {
   preferredDeviceId: PreferredAudioInputDeviceId;
 }
 
-const SYSTEM_DEFAULT_MICROPHONE_LABEL = "System default";
-const MICROPHONE_SETTING_LABEL = "Microphone";
-
 function selectedMicrophoneLabel({
   devices,
   isSupported,
   preferredDeviceId,
+  t,
 }: {
   devices: readonly AudioInputDeviceOption[];
   isSupported: boolean;
   preferredDeviceId: PreferredAudioInputDeviceId;
+  t: TranslatorFn;
 }): string {
   if (!isSupported) {
-    return "Unsupported";
+    return t("settings.voice.unsupported", "Unsupported");
   }
+  const systemDefaultLabel = t(
+    "settings.voice.systemDefault",
+    "System default",
+  );
   if (preferredDeviceId === null) {
-    return SYSTEM_DEFAULT_MICROPHONE_LABEL;
+    return systemDefaultLabel;
   }
   return (
     devices.find((device) => device.deviceId === preferredDeviceId)?.label ??
-    SYSTEM_DEFAULT_MICROPHONE_LABEL
+    systemDefaultLabel
   );
 }
 
@@ -60,6 +64,7 @@ function microphoneSettingDescription({
   isSupported,
   preferredDeviceId,
   onRequestAccess,
+  t,
 }: {
   devices: readonly AudioInputDeviceOption[];
   onRequestAccess: () => void;
@@ -67,12 +72,16 @@ function microphoneSettingDescription({
   isLoading: boolean;
   isSupported: boolean;
   preferredDeviceId: PreferredAudioInputDeviceId;
+  t: TranslatorFn;
 }): ReactNode {
   if (!isSupported) {
-    return "This browser does not expose microphone devices.";
+    return t(
+      "settings.voice.unsupportedDescription",
+      "This browser does not expose microphone devices.",
+    );
   }
   if (isLoading) {
-    return "Loading microphones.";
+    return t("settings.voice.loadingDescription", "Loading microphones.");
   }
   if (errorMessage !== null) {
     return errorMessage;
@@ -85,9 +94,12 @@ function microphoneSettingDescription({
           className="rounded-sm underline underline-offset-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           onClick={onRequestAccess}
         >
-          Check microphone access
+          {t("settings.voice.checkAccessLink", "Check microphone access")}
         </button>{" "}
-        to see available devices.
+        {t(
+          "settings.voice.checkAccessSuffix",
+          "to see available devices.",
+        )}
       </>
     );
   }
@@ -95,9 +107,12 @@ function microphoneSettingDescription({
     preferredDeviceId !== null &&
     devices.every((device) => device.deviceId !== preferredDeviceId)
   ) {
-    return "Preferred microphone is disconnected. Using another input until it reconnects.";
+    return t(
+      "settings.voice.disconnectedDescription",
+      "Preferred microphone is disconnected. Using another input until it reconnects.",
+    );
   }
-  return "Used for prompt voice input.";
+  return t("settings.voice.defaultDescription", "Used for prompt voice input.");
 }
 
 export function VoiceInputSettingsSectionContent({
@@ -108,16 +123,20 @@ export function VoiceInputSettingsSectionContent({
   onRefresh,
   preferredDeviceId,
 }: VoiceInputSettingsSectionContentProps) {
+  const { t } = useTranslation();
   const [preferencesOpen, setPreferencesOpen] = useState(false);
   const triggerLabel = selectedMicrophoneLabel({
     devices,
     isSupported,
     preferredDeviceId,
+    t,
   });
+  const microphoneLabel = t("settings.voice.microphoneLabel", "Microphone");
+  const loadAria = t("settings.voice.loadAria", "Load microphones");
 
   return (
     <SettingsSection
-      title="Voice Input"
+      title={t("settings.voice.title", "Voice Input")}
       actionPlacement="inline"
       action={
         <Tooltip delayDuration={300} disableHoverableContent>
@@ -129,7 +148,9 @@ export function VoiceInputSettingsSectionContent({
               disabled={!isSupported || isLoading}
               onClick={() => onRefresh(true)}
               aria-label={
-                isLoading ? "Loading microphones" : "Load microphones"
+                isLoading
+                  ? t("settings.voice.loadingAria", "Loading microphones")
+                  : loadAria
               }
             >
               <Icon
@@ -138,12 +159,12 @@ export function VoiceInputSettingsSectionContent({
               />
             </Button>
           </TooltipTrigger>
-          <TooltipContent side="bottom">Load microphones</TooltipContent>
+          <TooltipContent side="bottom">{loadAria}</TooltipContent>
         </Tooltip>
       }
     >
       <SettingsWithControl
-        label={MICROPHONE_SETTING_LABEL}
+        label={microphoneLabel}
         description={microphoneSettingDescription({
           onRequestAccess: () => onRefresh(true),
           devices,
@@ -151,6 +172,7 @@ export function VoiceInputSettingsSectionContent({
           isLoading,
           isSupported,
           preferredDeviceId,
+          t,
         })}
       >
         <Popover
@@ -166,7 +188,7 @@ export function VoiceInputSettingsSectionContent({
               size="sm"
               className={SETTINGS_DROPDOWN_TRIGGER_CLASS}
               {...MicrophonePreferencesSplit.intentProps}
-              aria-label={MICROPHONE_SETTING_LABEL}
+              aria-label={microphoneLabel}
               disabled={!isSupported}
             >
               <span className="flex min-w-0 items-center gap-2">

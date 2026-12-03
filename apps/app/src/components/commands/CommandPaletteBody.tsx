@@ -1,4 +1,5 @@
 import { useServerChoices } from "@/hooks/useServerChoices";
+import { useTranslation } from "@bb/i18n/react";
 import {
   useCallback,
   useEffect,
@@ -33,7 +34,7 @@ import {
   PaletteShell,
   PaletteShortcut,
 } from "./PaletteShell";
-import { COMMAND_PALETTE_INPUT } from "./PaletteInputBand";
+import { getCommandPaletteInput } from "./PaletteInputBand";
 import { isImeComposing, isNonImeKey } from "@bb/shared-ui/lib/ime-keyboard";
 
 const THREAD_SEARCH_ACTION_ID = paletteActionIdForCommand("thread.search");
@@ -55,6 +56,8 @@ export function CommandPaletteBody({
   onQueryChange,
   onChoose,
 }: CommandPaletteBodyProps) {
+  const { t } = useTranslation();
+  const paletteInput = getCommandPaletteInput();
   const navigate = useNavigate();
   const isCompactViewport = useIsCompactViewport();
   const listId = useId();
@@ -99,13 +102,17 @@ export function CommandPaletteBody({
             .filter((server) => !server.active)
             .map((server) => ({
               id: `server:${server.id}`,
-              title: `Switch to ${server.name}`,
+              title: t(
+                "commands.palette.switchToServer",
+                "Switch to {name}",
+                { name: server.name },
+              ),
               bucket: "Actions",
               group: "Servers",
               shortcut: null,
               run: () => serverChoices.switchTo(server.id),
             })),
-    [serverChoices],
+    [serverChoices, t],
   );
 
   const availableActions = useMemo<readonly PaletteAction[]>(
@@ -207,10 +214,10 @@ export function CommandPaletteBody({
       activeDescendantId={
         activeIndex === -1 ? undefined : `${optionIdPrefix}-${activeIndex}`
       }
-      inputDescription={COMMAND_PALETTE_INPUT.description}
-      inputLabel={COMMAND_PALETTE_INPUT.label}
+      inputDescription={paletteInput.description}
+      inputLabel={paletteInput.label}
       listId={listId}
-      listLabel="Commands"
+      listLabel={t("commands.palette.listLabel", "Commands")}
       listRef={listRef}
       onInputChange={(value) => {
         onQueryChange(value);
@@ -218,12 +225,12 @@ export function CommandPaletteBody({
         if (listRef.current !== null) listRef.current.scrollTop = 0;
       }}
       onInputKeyDown={handleKeyDown}
-      placeholder={COMMAND_PALETTE_INPUT.placeholder}
+      placeholder={paletteInput.placeholder}
       value={query}
     >
       {!isGroupedRoot && visibleEntries.length === 0 ? (
         <p className="px-3 py-4 text-center text-sm text-muted-foreground">
-          No matching commands
+          {t("commands.palette.noMatchingCommands", "No matching commands")}
         </p>
       ) : isGroupedRoot ? (
         rootGroups.map((group) => {
@@ -295,6 +302,7 @@ function PaletteRow({
   onActivate: () => void;
   onSelect: () => void;
 }) {
+  const { t } = useTranslation();
   const metadataGroup =
     entry.action.group === "Browser" || entry.action.id.startsWith("plugin:")
       ? entry.action.group
@@ -329,7 +337,9 @@ function PaletteRow({
             <PaletteShortcut>{shortcut.label}</PaletteShortcut>
           )}
           {isDrillIn ? (
-            <span className="sr-only">Opens a search view</span>
+            <span className="sr-only">
+              {t("commands.palette.opensSearchView", "Opens a search view")}
+            </span>
           ) : null}
         </span>
       ) : null}

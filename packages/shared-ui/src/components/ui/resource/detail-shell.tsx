@@ -1,4 +1,5 @@
 import type { ComponentProps, ReactNode } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import { Icon, type IconName } from "../icon";
 import { cn } from "../../../lib/utils";
 
@@ -45,6 +46,7 @@ export function ResourcePromptPreview({
   context?: readonly ResourcePromptContextItem[];
   disabled?: boolean;
 }) {
+  const { t } = useTranslation();
   return (
     <div
       className={cn(
@@ -56,7 +58,7 @@ export function ResourcePromptPreview({
       <div
         data-resource-prompt-content=""
         role="textbox"
-        aria-label="Saved prompt"
+        aria-label={t("sharedUi.resource.savedPrompt", "Saved prompt")}
         aria-readonly="true"
         aria-disabled={disabled || undefined}
         className={cn(

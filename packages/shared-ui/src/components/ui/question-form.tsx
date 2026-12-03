@@ -36,10 +36,10 @@ import {
   type QuestionFormState,
 } from "./question-form-state";
 import { useQuestionFormDraft } from "./question-form-draft";
+import { useTranslation } from "@bb/i18n/react";
 import { isNonImeKey } from "../../lib/ime-keyboard";
 import { Markdown } from "@get-bb/plugin-sdk/app";
 
-const OTHER_OPTION_LABEL = "Other…";
 const FREE_TEXT_MIN_HEIGHT = 84;
 const FREE_TEXT_MAX_HEIGHT = 158;
 const PREVIEW_MAX_HEIGHT = 220;
@@ -188,6 +188,7 @@ function QuestionTabs({
   onSelect,
   questions,
 }: QuestionTabsProps) {
+  const { t } = useTranslation();
   const viewportRef = useRef<HTMLDivElement>(null);
   const tabRefs = useRef<(HTMLDivElement | null)[]>([]);
   const [overflow, setOverflow] = useState<TabOverflow>({
@@ -295,7 +296,10 @@ function QuestionTabs({
         </div>
       </div>
       <span className="shrink-0 text-xs text-muted-foreground">
-        {currentIndex + 1} of {questions.length}
+        {t("sharedUi.questionForm.stepCounter", "{current} of {total}", {
+          current: currentIndex + 1,
+          total: questions.length,
+        })}
       </span>
     </div>
   );
@@ -328,6 +332,7 @@ function QuestionInputBlock({
   onVoiceInputActiveChange,
   shortcuts,
 }: QuestionInputBlockProps) {
+  const { t } = useTranslation();
   const freeTextRef = useRef<HTMLTextAreaElement>(null);
   const isPointerCoarse = usePointerCoarse();
   const resizeFreeTextArea = useAutoGrow(freeTextRef, {
@@ -335,7 +340,11 @@ function QuestionInputBlock({
     maxHeight: FREE_TEXT_MAX_HEIGHT,
   });
   const options = question.options;
-  const freeTextLabel = `${question.shortLabel} answer`;
+  const freeTextLabel = t(
+    "sharedUi.questionForm.freeTextAriaLabel",
+    "{label} answer",
+    { label: question.shortLabel },
+  );
 
   useLayoutEffect(() => {
     if (!state.otherSelected) return;
@@ -369,7 +378,9 @@ function QuestionInputBlock({
         />
       ) : null}
       {question.required ? null : (
-        <div className="text-xs text-muted-foreground">Optional</div>
+        <div className="text-xs text-muted-foreground">
+          {t("sharedUi.questionForm.optional", "Optional")}
+        </div>
       )}
       <div
         className={cn(
@@ -400,7 +411,7 @@ function QuestionInputBlock({
           <QuestionOptionRow
             checked={state.otherSelected}
             density={density}
-            label={OTHER_OPTION_LABEL}
+            label={t("sharedUi.questionForm.otherOption", "Other…")}
             multiSelect={question.multiSelect}
             onSelect={onSelectOther}
             shortcut={shortcuts.get(String(options.length))}
@@ -418,7 +429,10 @@ function QuestionInputBlock({
           onValueChange={onFreeTextChange}
           onVoiceInputActiveChange={onVoiceInputActiveChange}
           onKeyDown={handleFreeTextKeyDown}
-          placeholder="Type your own answer…"
+          placeholder={t(
+            "sharedUi.questionForm.freeTextPlaceholder",
+            "Type your own answer…",
+          )}
           className="mt-2 block w-full resize-none overflow-y-auto rounded-md border border-border bg-surface-raised px-3 py-2 text-xs leading-relaxed text-foreground placeholder:text-muted-foreground focus-visible:border-ring/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/40"
           style={{
             minHeight: `${FREE_TEXT_MIN_HEIGHT}px`,
@@ -447,6 +461,7 @@ export function QuestionForm({
   onSubmit,
   onCancel,
 }: QuestionFormProps) {
+  const { t } = useTranslation();
   const { formState, setFormState, currentIndex, setCurrentIndex, clearDraft } =
     useQuestionFormDraft(draftKey, questions);
   const [settledAction, setSettledAction] = useState<
@@ -673,7 +688,7 @@ export function QuestionForm({
           disabled={cancelBlocked}
           onClick={() => void handleCancel()}
         >
-          Cancel
+          {t("sharedUi.questionForm.cancel", "Cancel")}
         </Button>
         <div className="flex items-center gap-2">
           {!isFirst ? (
@@ -688,7 +703,7 @@ export function QuestionForm({
               disabled={navigationDisabled}
               onClick={handleBack}
             >
-              Back
+              {t("sharedUi.questionForm.back", "Back")}
             </Button>
           ) : null}
           <Button
@@ -704,9 +719,9 @@ export function QuestionForm({
             ) : null}
             {isLast
               ? density === "compact"
-                ? "Submit"
-                : "Submit answer"
-              : "Next"}
+                ? t("sharedUi.questionForm.submitCompact", "Submit")
+                : t("sharedUi.questionForm.submitAnswer", "Submit answer")
+              : t("sharedUi.questionForm.next", "Next")}
           </Button>
         </div>
       </div>

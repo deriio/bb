@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -102,6 +103,7 @@ export function ServerMoveOverlay({
   navigateTo = assignWindowLocation,
   pollIntervalMs = SERVER_MOVE_POLL_INTERVAL_MS,
 }: ServerMoveOverlayProps) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const location = useLocation();
   const navigate = useNavigate();
@@ -174,9 +176,13 @@ export function ServerMoveOverlay({
       return;
     }
     announcedMoveId.current = arrivedMoveId;
-    appToast.success(`Server moved to ${arrivedHostName}`);
+    appToast.success(
+      t("machines.moveOverlay.arrivedToast", "Server moved to {name}", {
+        name: arrivedHostName,
+      }),
+    );
     invalidateQueriesAfterServerMove({ queryClient });
-  }, [arrivedHostName, arrivedMoveId, queryClient]);
+  }, [arrivedHostName, arrivedMoveId, queryClient, t]);
 
   const statusLoaded = status.data !== undefined;
   useEffect(() => {
@@ -215,7 +221,10 @@ export function ServerMoveOverlay({
         cancelMove.isError
           ? getMutationErrorMessage({
               error: cancelMove.error,
-              fallbackMessage: "Couldn't cancel the move.",
+              fallbackMessage: t(
+                "machines.moveOverlay.cancelError",
+                "Couldn't cancel the move.",
+              ),
             })
           : null
       }

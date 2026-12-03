@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import { useTranslation } from "@bb/i18n/react";
 
 interface AppErrorBoundaryProps {
   children: ReactNode;
@@ -6,6 +7,40 @@ interface AppErrorBoundaryProps {
 
 interface AppErrorBoundaryState {
   error: Error | null;
+}
+
+function AppErrorBoundaryFallback({ error }: { error: Error }) {
+  const { t } = useTranslation();
+  return (
+    <div className="flex h-dvh w-full items-center justify-center bg-background p-6 text-foreground">
+      <div className="w-full max-w-md rounded-lg border border-border bg-card p-6">
+        <h1 className="text-base font-medium">
+          {t("err.title", "bb hit an error and stopped")}
+        </h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {t(
+            "err.desc",
+            "A reload is safe. Your threads live on the server and an unsent draft is kept locally. If this repeats, open the browser console and send us the message below.",
+          )}
+        </p>
+        <details className="mt-4">
+          <summary className="cursor-pointer text-sm text-muted-foreground">
+            {t("err.details", "Error details")}
+          </summary>
+          <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-md border border-border p-3 text-xs">
+            {error.stack ?? error.message}
+          </pre>
+        </details>
+        <button
+          type="button"
+          className="mt-4 w-full cursor-pointer rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground"
+          onClick={() => window.location.reload()}
+        >
+          {t("err.reload", "Reload bb")}
+        </button>
+      </div>
+    </div>
+  );
 }
 
 export class AppErrorBoundary extends Component<
@@ -27,32 +62,6 @@ export class AppErrorBoundary extends Component<
     if (error === null) {
       return this.props.children;
     }
-    return (
-      <div className="flex h-dvh w-full items-center justify-center bg-background p-6 text-foreground">
-        <div className="w-full max-w-md rounded-lg border border-border bg-card p-6">
-          <h1 className="text-base font-medium">bb hit an error and stopped</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            A reload is safe. Your threads live on the server and an unsent
-            draft is kept locally. If this repeats, open the browser console and
-            send us the message below.
-          </p>
-          <details className="mt-4">
-            <summary className="cursor-pointer text-sm text-muted-foreground">
-              Error details
-            </summary>
-            <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-md border border-border p-3 text-xs">
-              {error.stack ?? error.message}
-            </pre>
-          </details>
-          <button
-            type="button"
-            className="mt-4 w-full cursor-pointer rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground"
-            onClick={() => window.location.reload()}
-          >
-            Reload bb
-          </button>
-        </div>
-      </div>
-    );
+    return <AppErrorBoundaryFallback error={error} />;
   }
 }

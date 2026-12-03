@@ -8,6 +8,8 @@ import {
   useSyncExternalStore,
   type ComponentType,
 } from "react";
+import { t } from "@bb/i18n";
+import { useTranslation } from "@bb/i18n/react";
 import { useIsCompactViewport } from "./hooks/use-compact-viewport";
 import { usePointerCoarse } from "./hooks/use-pointer-coarse";
 
@@ -57,24 +59,43 @@ export function renameError(error: unknown, kind: RenameSession["kind"]) {
       (kind === "section" && http.status === 409)
     ) {
       return {
-        error: "A section with this name already exists.",
+        error: t(
+          "sharedUi.rename.error.sectionConflict",
+          "A section with this name already exists.",
+        ),
         cannotRetry: false,
       };
     }
     if (http.status === 404 || http.status === 410) {
-      return { error: "This item no longer exists.", cannotRetry: true };
+      return {
+        error: t(
+          "sharedUi.rename.error.notFound",
+          "This item no longer exists.",
+        ),
+        cannotRetry: true,
+      };
     }
     if (http.status === 401 || http.status === 403) {
       return {
-        error: "You do not have permission to rename this item.",
+        error: t(
+          "sharedUi.rename.error.forbidden",
+          "You do not have permission to rename this item.",
+        ),
         cannotRetry: true,
       };
     }
   }
-  return { error: "Could not save the name. Try again.", cannotRetry: false };
+  return {
+    error: t(
+      "sharedUi.rename.error.generic",
+      "Could not save the name. Try again.",
+    ),
+    cannotRetry: false,
+  };
 }
 
 export function useRenameController() {
+  const { t: translate, tp: translatePlural } = useTranslation();
   const sessionRef = useRef<RenameSession | null>(null);
   const [listeners] = useState(() => new Set<() => void>());
   const startRequestRef = useRef(0);
@@ -107,9 +128,16 @@ export function useRenameController() {
       const error = shouldClear
         ? null
         : !value
-          ? "Name cannot be empty."
+          ? translate("sharedUi.rename.error.empty", "Name cannot be empty.")
           : current.maxLength && value.length > current.maxLength
-            ? `Name must be ${current.maxLength} characters or fewer.`
+            ? translatePlural(
+                "sharedUi.rename.error.maxLength",
+                current.maxLength,
+                {
+                  one: "Name must be {count} character or fewer.",
+                  other: "Name must be {count} characters or fewer.",
+                },
+              )
             : null;
       if (error) {
         update({ ...current, error });
@@ -142,7 +170,7 @@ export function useRenameController() {
       update({ ...current, pending, error: null });
       return pending;
     },
-    [update],
+    [translate, translatePlural, update],
   );
 
   const start = useCallback(

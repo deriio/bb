@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import { Icon } from "./icon";
 import { COARSE_POINTER_ICON_SIZE_CLASS } from "./coarse-pointer-sizing";
 import { cn } from "../../lib/utils";
@@ -11,6 +12,7 @@ export function InlineRenameEditor({
   controller,
   fitContent = false,
 }: InlineRenameEditorProps) {
+  const { t } = useTranslation();
   const isPending = Boolean(session.pending);
   const inputRef = useRef<HTMLInputElement>(null);
   const groupRef = useRef<HTMLSpanElement>(null);
@@ -131,14 +133,21 @@ export function InlineRenameEditor({
         }}
       />
       {isPending && (
-        <span role="status" aria-label="Saving name" className="sr-only">
-          Saving name
+        <span
+          role="status"
+          aria-label={t("sharedUi.rename.savingName", "Saving name")}
+          className="sr-only"
+        >
+          {t("sharedUi.rename.savingName", "Saving name")}
         </span>
       )}
       {session.onClear && session.name && (
         <button
           type="button"
-          aria-label="Clear custom name"
+          aria-label={t(
+            "sharedUi.rename.clearCustomName",
+            "Clear custom name",
+          )}
           disabled={isPending || session.cannotRetry}
           className={cn(
             SIDEBAR_CONTROL_BUTTON_CLASS,

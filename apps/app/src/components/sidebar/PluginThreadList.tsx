@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { useCallback, useState } from "react";
 import {
   PluginSlotMount,
@@ -51,6 +52,7 @@ function PluginThreadList({
   scrollElement,
   onNavigate,
 }: PluginThreadListProps) {
+  const { t } = useTranslation();
   const { projectId, threadId } = useRouteState();
   const { isCompactViewport } = useSidebar();
   const bootSettled = usePluginFrontendsSettled();
@@ -60,7 +62,8 @@ function PluginThreadList({
     replacement.kind === "plugin" ? replacement.registration : null;
   const fallback = replacement.kind === "plugin" ? replacement.fallback : null;
   const pluginId = registration?.pluginId ?? null;
-  const title = registration?.title ?? "Thread list";
+  const title =
+    registration?.title ?? t("sidebar.threadList.title", "Thread list");
 
   const handleReload = useCallback(() => {
     if (pluginId !== null) resetCrashedPluginSlots(pluginId);
@@ -68,16 +71,30 @@ function PluginThreadList({
   }, [pluginId]);
   const handleCrash = useCallback(
     (crashedPluginId: string) => {
-      appToast.error(`${title} crashed`, {
-        description:
-          fallback === null
-            ? `The ${crashedPluginId} plugin's thread list stopped working.`
-            : `The ${crashedPluginId} plugin's thread list stopped working; showing ${fallback.title} until you reload it.`,
-        action: { label: "Reload", onClick: handleReload },
-        duration: Number.POSITIVE_INFINITY,
-      });
+      appToast.error(
+        t("sidebar.threadList.crashedTitle", "{title} crashed", { title }),
+        {
+          description:
+            fallback === null
+              ? t(
+                  "sidebar.threadList.crashedDesc",
+                  "The {pluginId} plugin's thread list stopped working.",
+                  { pluginId: crashedPluginId },
+                )
+              : t(
+                  "sidebar.threadList.crashedDescFallback",
+                  "The {pluginId} plugin's thread list stopped working; showing {fallbackTitle} until you reload it.",
+                  { pluginId: crashedPluginId, fallbackTitle: fallback.title },
+                ),
+          action: {
+            label: t("sidebar.threadList.reload", "Reload"),
+            onClick: handleReload,
+          },
+          duration: Number.POSITIVE_INFINITY,
+        },
+      );
     },
-    [fallback, handleReload, title],
+    [fallback, handleReload, t, title],
   );
 
   if (registration === null) {

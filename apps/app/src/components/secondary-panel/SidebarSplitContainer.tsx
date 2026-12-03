@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { useAtomValue } from "jotai";
+import { t } from "@bb/i18n";
 import { useAppCommandHandler } from "@/components/commands/AppCommandProvider";
 import { cn } from "@bb/shared-ui/lib/utils";
 import { beginSplitDrag, type SplitDropTarget } from "@/lib/split-drag";
@@ -531,7 +532,9 @@ export function SidebarSplitContainer({
       const chromeRect = chrome?.getBoundingClientRect() ?? null;
       const startX = event.clientX;
       const startY = event.clientY;
-      const label = tabs.find((tab) => tab.id === tabId)?.label ?? "Panel tab";
+      const label =
+        tabs.find((tab) => tab.id === tabId)?.label ??
+        t("panels.split.defaultTabLabel", "Panel tab");
       beginSplitDrag({
         ghostLabel: label,
         sourceEl: sourceElement,
@@ -567,7 +570,16 @@ export function SidebarSplitContainer({
           }
           return {
             zone,
-            label: zone === "center" ? "Group tab here" : `Split ${zone}`,
+            label:
+              zone === "center"
+                ? t("panels.split.groupTabHere", "Group tab here")
+                : zone === "left"
+                  ? t("panels.split.splitLeft", "Split left")
+                  : zone === "right"
+                    ? t("panels.split.splitRight", "Split right")
+                    : zone === "top"
+                      ? t("panels.split.splitTop", "Split top")
+                      : t("panels.split.splitBottom", "Split bottom"),
           };
         },
         onDrop: (target) => moveTab(sourcePaneId, tabId, target),
@@ -1034,8 +1046,11 @@ function SidebarSplitDivider({
       aria-hidden={hidden || undefined}
       aria-label={
         horizontal
-          ? "Resize right panel panes"
-          : "Resize stacked right panel panes"
+          ? t("panels.split.resizePanes", "Resize right panel panes")
+          : t(
+              "panels.split.resizeStackedPanes",
+              "Resize stacked right panel panes",
+            )
       }
       aria-orientation={horizontal ? "vertical" : "horizontal"}
       className={cn(

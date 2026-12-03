@@ -1,4 +1,5 @@
 import { useCallback, useContext, useMemo, type ReactNode } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import { useNavigate } from "react-router-dom";
 import type {
   ThreadChatMessageAction,
@@ -149,6 +150,7 @@ function PluginThreadChatBody({
     }),
     [thread?.providerId, threadProviderPluginId],
   );
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const paneNavigateInPane = useOptionalPaneContext()?.navigateInPane;
   const navigateToThread = useCallback(
@@ -313,7 +315,10 @@ function PluginThreadChatBody({
   if (isThreadMissing) {
     return (
       <EmptyStatePanel className="m-2 rounded-lg">
-        This thread is no longer available.
+        {t(
+          "pluginsUi.threadChat.threadUnavailable",
+          "This thread is no longer available.",
+        )}
       </EmptyStatePanel>
     );
   }

@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { useState, type ReactNode } from "react";
 import { Icon } from "@bb/shared-ui/icon";
 import { cn } from "@bb/shared-ui/lib/utils";
@@ -64,12 +65,16 @@ export function TerminalMobileControls({
   onKeyboardToggle,
   onPaste,
 }: TerminalMobileControlsProps) {
+  const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const keyProps = { disabled };
   return (
     <div
       role="group"
-      aria-label="Terminal keyboard controls"
+      aria-label={t(
+        "thread.terminal.mobile.controlsAria",
+        "Terminal keyboard controls",
+      )}
       data-terminal-mobile-controls=""
       className="shrink-0 border-t border-border/50 bg-sidebar px-2 py-1"
     >
@@ -77,14 +82,17 @@ export function TerminalMobileControls({
         <div className="mb-1 flex gap-1">
           <Key
             {...keyProps}
-            label="Interrupt (Control C)"
+            label={t(
+              "thread.terminal.mobile.interrupt",
+              "Interrupt (Control C)",
+            )}
             onPress={() => onInput("\x03")}
           >
             ^C
           </Key>
           <Key
             {...keyProps}
-            label="End of input (Control D)"
+            label={t("thread.terminal.mobile.eof", "End of input (Control D)")}
             onPress={() => onInput("\x04")}
           >
             ^D
@@ -95,12 +103,19 @@ export function TerminalMobileControls({
           <Key {...keyProps} label="End" onPress={() => onInput("\x1b[F")}>
             End
           </Key>
-          <Key {...keyProps} label="Paste" onPress={onPaste}>
-            Paste
+          <Key
+            {...keyProps}
+            label={t("thread.terminal.mobile.paste", "Paste")}
+            onPress={onPaste}
+          >
+            {t("thread.terminal.mobile.paste", "Paste")}
           </Key>
           <Key
             {...keyProps}
-            label="Show or hide keyboard"
+            label={t(
+              "thread.terminal.mobile.toggleKeyboard",
+              "Show or hide keyboard",
+            )}
             onPress={onKeyboardToggle}
           >
             <Icon name="Keyboard" className="size-4" />
@@ -116,7 +131,10 @@ export function TerminalMobileControls({
         </Key>
         <Key
           {...keyProps}
-          label="Control for next key"
+          label={t(
+            "thread.terminal.mobile.controlNext",
+            "Control for next key",
+          )}
           toggle
           active={controlActive}
           onPress={() => onControlChange(!controlActive)}
@@ -124,18 +142,30 @@ export function TerminalMobileControls({
           Ctrl
         </Key>
         <div className="flex min-w-0 flex-[4] gap-1">
-          <Key {...keyProps} label="Arrow left" onPress={() => onArrow("left")}>
+          <Key
+            {...keyProps}
+            label={t("thread.terminal.mobile.arrowLeft", "Arrow left")}
+            onPress={() => onArrow("left")}
+          >
             <Icon name="ArrowLeft" className="size-4" />
           </Key>
-          <Key {...keyProps} label="Arrow down" onPress={() => onArrow("down")}>
+          <Key
+            {...keyProps}
+            label={t("thread.terminal.mobile.arrowDown", "Arrow down")}
+            onPress={() => onArrow("down")}
+          >
             <Icon name="ArrowDown" className="size-4" />
           </Key>
-          <Key {...keyProps} label="Arrow up" onPress={() => onArrow("up")}>
+          <Key
+            {...keyProps}
+            label={t("thread.terminal.mobile.arrowUp", "Arrow up")}
+            onPress={() => onArrow("up")}
+          >
             <Icon name="ArrowUp" className="size-4" />
           </Key>
           <Key
             {...keyProps}
-            label="Arrow right"
+            label={t("thread.terminal.mobile.arrowRight", "Arrow right")}
             onPress={() => onArrow("right")}
           >
             <Icon name="ArrowRight" className="size-4" />
@@ -146,7 +176,7 @@ export function TerminalMobileControls({
         </Key>
         <Key
           {...keyProps}
-          label="More terminal keys"
+          label={t("thread.terminal.mobile.moreKeys", "More terminal keys")}
           toggle
           active={expanded}
           onPress={() => setExpanded(!expanded)}

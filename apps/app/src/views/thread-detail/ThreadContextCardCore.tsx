@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { useNavigate } from "react-router-dom";
 import {
   experimental_THREAD_INFO_ROW_GROUPS,
@@ -21,13 +22,22 @@ import { getThreadDisplayTitle } from "@/lib/thread-title";
 import { useParentThreadSection } from "./useParentThreadSection";
 
 function ParentRow({ threadId }: ExperimentalThreadContextCardProps) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const parent = useParentThreadSection(threadId);
   if (parent === null) return null;
   return (
     <ThreadContextCardRow
       icon={parent.relationship === "fork" ? "Fork" : "UserRound"}
-      label={`${parent.relationship === "fork" ? "Forked from" : "Parent"}: ${parent.parentThreadTitle}`}
+      label={
+        parent.relationship === "fork"
+          ? t("threadDetail.contextCard.forkedFrom", "Forked from: {title}", {
+              title: parent.parentThreadTitle,
+            })
+          : t("threadDetail.contextCard.parent", "Parent: {title}", {
+              title: parent.parentThreadTitle,
+            })
+      }
       title={parent.parentThreadTitle}
       onClick={() => void navigate(parent.href)}
     />
@@ -35,6 +45,7 @@ function ParentRow({ threadId }: ExperimentalThreadContextCardProps) {
 }
 
 function ChildThreadsSection({ threadId }: ExperimentalThreadContextCardProps) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const childThreadsQuery = useChildThreads({
     enabled: true,
@@ -45,7 +56,10 @@ function ChildThreadsSection({ threadId }: ExperimentalThreadContextCardProps) {
   );
   if (children.length === 0) return null;
   return (
-    <SurfaceInfoSection label="Child threads" count={children.length}>
+    <SurfaceInfoSection
+      label={t("threadDetail.contextCard.childThreads", "Child threads")}
+      count={children.length}
+    >
       <InfoList
         items={children}
         getKey={(child) => child.id}

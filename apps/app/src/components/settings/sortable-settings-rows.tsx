@@ -1,4 +1,5 @@
 import { useMemo, type CSSProperties, type ReactNode } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import {
   closestCenter,
   DndContext,
@@ -80,6 +81,7 @@ export function useSortableSettingsRow({
   disabled: boolean;
   label: string;
 }) {
+  const { t } = useTranslation();
   const {
     attributes,
     isDragging,
@@ -104,7 +106,9 @@ export function useSortableSettingsRow({
         !disabled && "cursor-grab active:cursor-grabbing",
       )}
       disabled={disabled}
-      aria-label={`Reorder ${label}`}
+      aria-label={t("settings.sortable.reorderAria", "Reorder {label}", {
+        label,
+      })}
       {...attributes}
       {...listeners}
     >

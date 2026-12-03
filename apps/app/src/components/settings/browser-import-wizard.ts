@@ -1,8 +1,32 @@
-import type {
-  DesktopBrowserImportFailureReason,
-  DesktopBrowserImportOutcome,
-  DesktopBrowserImportSource,
+import { t, tp, type TranslationKey } from "@bb/i18n";
+import {
+  DESKTOP_BROWSER_IMPORT_FAILURE_COPY,
+  type DesktopBrowserImportFailureReason,
+  type DesktopBrowserImportOutcome,
+  type DesktopBrowserImportSource,
 } from "@bb/host-daemon-contract";
+
+const FAILURE_REASON_KEYS: Record<DesktopBrowserImportFailureReason, TranslationKey> = {
+  browserRunning: "settings.browser.failure.browserRunning",
+  keychainItemMissing: "settings.browser.failure.keychainItemMissing",
+  keychainUnavailable: "settings.browser.failure.keychainUnavailable",
+  needsFullDiskAccess: "settings.browser.failure.needsFullDiskAccess",
+  needsKeychainApproval: "settings.browser.failure.needsKeychainApproval",
+  notInstalled: "settings.browser.failure.notInstalled",
+  readFailed: "settings.browser.failure.readFailed",
+  unknownSource: "settings.browser.failure.unknownSource",
+  unknownSourceProfile: "settings.browser.failure.unknownSourceProfile",
+  unsupportedPlatform: "settings.browser.failure.unsupportedPlatform",
+};
+
+export function formatBrowserImportFailure(
+  reason: DesktopBrowserImportFailureReason,
+): string {
+  return t(
+    FAILURE_REASON_KEYS[reason],
+    DESKTOP_BROWSER_IMPORT_FAILURE_COPY[reason],
+  );
+}
 
 export interface BrowserImportRecord {
   at: number;
@@ -146,15 +170,33 @@ export function recordFromOutcome(
 }
 
 export function formatCookieCount(count: number): string {
-  return `${count.toLocaleString()} ${count === 1 ? "cookie" : "cookies"}`;
+  return tp(
+    "settings.browser.cookiesCount",
+    count,
+    { one: "{formattedCount} cookie", other: "{formattedCount} cookies" },
+    { formattedCount: count.toLocaleString() },
+  );
 }
 
 export function formatSkippedDomains(domains: readonly string[]): string {
   if (domains.length === 0) return "";
   if (domains.length === 1) return domains[0];
-  if (domains.length <= 3)
-    return `${domains.slice(0, -1).join(", ")} and ${domains[domains.length - 1]}`;
-  return `${domains.slice(0, 3).join(", ")} and ${domains.length - 3} more`;
+  if (domains.length <= 3) {
+    return t("settings.browser.listAnd", "{list} and {last}", {
+      list: domains.slice(0, -1).join(", "),
+      last: domains[domains.length - 1],
+    });
+  }
+  const rest = domains.length - 3;
+  return t("settings.browser.listAnd", "{list} and {last}", {
+    list: domains.slice(0, 3).join(", "),
+    last: tp(
+      "settings.browser.andMore",
+      rest,
+      { one: "{count} more", other: "{count} more" },
+      { count: rest },
+    ),
+  });
 }
 
 export function listedSources(
@@ -195,67 +237,100 @@ export function presentSourceRow(
   record: BrowserImportRecord | undefined,
 ): SourceRowPresentation {
   const profileCount = source.profiles.length;
-  const profileLabel = `${profileCount} ${profileCount === 1 ? "profile" : "profiles"}`;
+  const profileLabel = tp(
+    "settings.browser.profilesCount",
+    profileCount,
+    { one: "{count} profile", other: "{count} profiles" },
+    { count: profileCount },
+  );
   const cookies = totalCookies(source);
   switch (source.unavailable) {
     case "browserRunning":
       return {
-        status: `Running · quit ${source.name} to import`,
+        status: t(
+          "settings.browser.status.running",
+          "Running · quit {name} to import",
+          { name: source.name },
+        ),
         tone: "attention",
         details: [],
         action: "recheck",
-        actionLabel: "Recheck",
+        actionLabel: t("settings.browser.action.recheck", "Recheck"),
       };
     case "needsFullDiskAccess":
       return {
-        status: "Needs Full Disk Access",
+        status: t(
+          "settings.browser.status.needsFullDiskAccess",
+          "Needs Full Disk Access",
+        ),
         tone: "attention",
         details: [],
         action: "grant",
-        actionLabel: "Grant access…",
+        actionLabel: t("settings.browser.action.grant", "Grant access…"),
       };
     case "needsKeychainApproval":
       return {
-        status: "Needs Keychain access",
+        status: t(
+          "settings.browser.status.needsKeychainApproval",
+          "Needs Keychain access",
+        ),
         tone: "attention",
         details: [],
         action: "import",
-        actionLabel: "Import…",
+        actionLabel: t("settings.browser.action.import", "Import…"),
       };
     case "keychainItemMissing":
       return {
-        status: "No encryption key in Keychain",
+        status: t(
+          "settings.browser.status.keychainMissing",
+          "No encryption key in Keychain",
+        ),
         tone: "idle",
         details: [],
         action: "recheck",
-        actionLabel: "Recheck",
+        actionLabel: t("settings.browser.action.recheck", "Recheck"),
       };
     case undefined:
       break;
     default:
       return {
-        status: "Unavailable",
+        status: t("settings.browser.status.unavailable", "Unavailable"),
         tone: "idle",
         details: [],
         action: "none",
-        actionLabel: "Import…",
+        actionLabel: t("settings.browser.action.import", "Import…"),
       };
   }
   if (profileCount === 0 || cookies === 0) {
     return {
-      status: "No cookies yet",
+      status: t("settings.browser.status.noCookies", "No cookies yet"),
       tone: "idle",
       details: profileCount === 0 ? [] : [profileLabel],
       action: "none",
-      actionLabel: "Import…",
+      actionLabel: t("settings.browser.action.import", "Import…"),
     };
   }
   const details = record
     ? [
-        `${record.profileName} · ${formatCookieCount(record.imported)} imported`,
+        t(
+          "settings.browser.details.imported",
+          "{profileName} · {cookies} imported",
+          {
+            profileName: record.profileName,
+            cookies: formatCookieCount(record.imported),
+          },
+        ),
         ...(record.skipped > 0
           ? [
-              `${record.skipped.toLocaleString()} skipped${
+              `${tp(
+                "settings.browser.details.skipped",
+                record.skipped,
+                {
+                  one: "{formattedCount} skipped",
+                  other: "{formattedCount} skipped",
+                },
+                { formattedCount: record.skipped.toLocaleString() },
+              )}${
                 record.skippedDomains.length > 0
                   ? ` (${formatSkippedDomains(record.skippedDomains)})`
                   : ""
@@ -267,10 +342,10 @@ export function presentSourceRow(
       ? [profileLabel]
       : [profileLabel, formatCookieCount(cookies)];
   return {
-    status: "Ready",
+    status: t("settings.browser.status.ready", "Ready"),
     tone: "ready",
     details,
     action: "import",
-    actionLabel: "Import…",
+    actionLabel: t("settings.browser.action.import", "Import…"),
   };
 }

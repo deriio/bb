@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import { Button, type ButtonProps } from "./button";
 import {
   Dialog,
@@ -30,6 +31,7 @@ export function ConfirmDeleteDialogContent({
   onConfirm,
   onCancel,
 }: ConfirmDeleteDialogContentProps) {
+  const { t } = useTranslation();
   return (
     <>
       <DialogHeader>
@@ -45,7 +47,7 @@ export function ConfirmDeleteDialogContent({
             disabled={pending}
             onClick={onCancel}
           >
-            Cancel
+            {t("sharedUi.confirmDelete.cancel", "Cancel")}
           </Button>
         ) : null}
         <Button

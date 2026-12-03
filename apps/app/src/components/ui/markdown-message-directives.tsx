@@ -10,6 +10,7 @@ import type { Processor } from "unified";
 import { PluginSlotMount } from "@/components/plugin/PluginSlotMount.js";
 import { useNavigate } from "react-router-dom";
 import { useSetAtom } from "jotai";
+import { useTranslation } from "@bb/i18n/react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -437,6 +438,7 @@ function ContestedMessageDirective({
 }: {
   mount: Extract<MountedMessageDirective, { kind: "contested" }>;
 }) {
+  const { t } = useTranslation();
   const setPicks = useSetAtom(messageDirectivePicksAtom);
   const navigate = useNavigate();
   const directive = `::${mount.name}`;
@@ -453,19 +455,31 @@ function ContestedMessageDirective({
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              aria-label={`Choose a plugin to show ${directive}`}
+              aria-label={t(
+                "pluginsUi.ui.messageDirectives.choosePluginAriaLabel",
+                "Choose a plugin to show {directive}",
+                { directive },
+              )}
               className="inline-flex h-5 shrink-0 cursor-pointer items-center gap-1 rounded px-1.5 text-xs text-muted-foreground transition-colors hover:bg-state-hover hover:text-foreground data-[state=open]:bg-state-active data-[state=open]:text-foreground"
             >
-              Choose plugin
+              {t("pluginsUi.ui.messageDirectives.choosePlugin", "Choose plugin")}
               <Icon name="ChevronDown" className="size-3" aria-hidden="true" />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent
             align="end"
-            mobileTitle={`Show ${directive} with`}
+            mobileTitle={t(
+              "pluginsUi.ui.messageDirectives.showWithMobileTitle",
+              "Show {directive} with",
+              { directive },
+            )}
           >
             <DropdownMenuLabel className="font-normal text-subtle-foreground">
-              Always show {directive} with
+              {t(
+                "pluginsUi.ui.messageDirectives.alwaysShowWith",
+                "Always show {directive} with",
+                { directive },
+              )}
             </DropdownMenuLabel>
             {mount.pluginIds.map((pluginId) => (
               <DropdownMenuItem
@@ -499,7 +513,7 @@ function ContestedMessageDirective({
               }}
             >
               <Icon name="Settings" aria-hidden="true" />
-              Settings…
+              {t("pluginsUi.ui.messageDirectives.settings", "Settings…")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

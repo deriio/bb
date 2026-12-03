@@ -2,6 +2,7 @@ import { useCorePageTitle } from "./core-page-title";
 import { type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { useTranslation, type TranslatorFn } from "@bb/i18n/react";
 import { atom, useAtom, useAtomValue, useStore } from "jotai";
 import { atomWithStorage } from "jotai/utils";
 import {
@@ -246,6 +247,7 @@ function SidebarTriggerOverlay({
   reserveMacosTrafficLights,
   usesDesktopChrome,
 }: SidebarTriggerOverlayProps) {
+  const { t } = useTranslation();
   const isCompactViewport = useIsCompactViewport();
   const { openMobile } = useSidebar();
   const isFramed = useIsSidebarFramed();
@@ -256,8 +258,10 @@ function SidebarTriggerOverlay({
   const shortcut = useAppCommandShortcut("sidebar.toggle");
   const triggerProps = {
     "aria-label": shortcut
-      ? `Toggle sidebar (${shortcut.label})`
-      : "Toggle sidebar",
+      ? t("layout.toggleSidebarKey", "Toggle sidebar ({shortcut})", {
+          shortcut: shortcut.label,
+        })
+      : t("layout.toggleSidebar", "Toggle sidebar"),
     "aria-keyshortcuts": shortcut?.ariaKeyshortcuts,
   };
   if (isFramed) {
@@ -333,18 +337,25 @@ function SidebarTriggerOverlay({
   );
 }
 
-const routeTitles: Record<string, { title: string }> = {
-  "/": { title: "bb" },
-  "/settings": { title: "Settings" },
-  "/automations": { title: "Automations" },
-  "/skills": { title: "Skills" },
-};
-
-function resolveRouteTitle(pathname: string): { title: string } | undefined {
+function resolveRouteTitle(
+  pathname: string,
+  t: TranslatorFn,
+): { title: string } | undefined {
   if (matchPath(`${SETTINGS_ROUTE_PATH}/*`, pathname)) {
-    return routeTitles[SETTINGS_ROUTE_PATH];
+    return { title: t("nav.settings", "Settings") };
   }
-  return routeTitles[pathname];
+  switch (pathname) {
+    case "/":
+      return { title: "bb" };
+    case "/settings":
+      return { title: t("nav.settings", "Settings") };
+    case "/automations":
+      return { title: t("nav.automations", "Automations") };
+    case "/skills":
+      return { title: t("nav.skills", "Skills") };
+    default:
+      return undefined;
+  }
 }
 
 interface AppHeaderProps {
@@ -373,6 +384,7 @@ function AppHeader({
   pluginPanelSubPath,
   meta,
 }: AppHeaderProps) {
+  const { t } = useTranslation();
   const pageTitle = usePageTitleValue();
   const headerBreadcrumbs = pluginPanelChrome
     ? undefined
@@ -392,7 +404,11 @@ function AppHeader({
           className="size-4 shrink-0 text-muted-foreground"
         />
       }
-      title={resourceSection === "plugins" ? "Plugins" : "Skills"}
+      title={
+        resourceSection === "plugins"
+          ? t("nav.plugins", "Plugins")
+          : t("nav.skills", "Skills")
+      }
       value={pageTitle}
     />
   ) : headerBreadcrumbs ? (
@@ -432,7 +448,7 @@ function AppHeader({
           "inline-flex items-center justify-center transition-colors",
           "text-muted-foreground hover:bg-state-hover hover:text-foreground",
         )}
-        aria-label="Project settings"
+        aria-label={t("layout.projSettings", "Project settings")}
       >
         <Icon name="Settings" />
       </Link>
@@ -465,6 +481,7 @@ export function AppLayout({ children }: AppLayoutProps) {
 }
 
 function AppLayoutContent({ children }: AppLayoutProps) {
+  const { t } = useTranslation();
   const quickCreateProject = useQuickCreateProjectController();
   const isCompactViewport = useIsCompactViewport();
   const store = useStore();
@@ -625,8 +642,8 @@ function AppLayoutContent({ children }: AppLayoutProps) {
         titleMentionResources,
       )
     : threadId
-      ? `Thread ${threadId.slice(0, 8)}`
-      : "Thread";
+      ? t("layout.threadId", "Thread {id}", { id: threadId.slice(0, 8) })
+      : t("layout.thread", "Thread");
   const resourceWorkspaceHeaderMeta =
     resolvePluginsWorkspaceHeaderMeta(location.pathname, location.search) ??
     resolveSkillsWorkspaceHeaderMeta(location.pathname);
@@ -643,11 +660,14 @@ function AppLayoutContent({ children }: AppLayoutProps) {
             ? {
                 title: "",
                 breadcrumbs: [
-                  { label: "Threads", to: getRootComposeRoutePath() },
+                  {
+                    label: t("layout.threads", "Threads"),
+                    to: getRootComposeRoutePath(),
+                  },
                   ...(archivedSectionName
                     ? [{ label: archivedSectionName }]
                     : []),
-                  { label: "Archived" },
+                  { label: t("layout.archived", "Archived") },
                 ],
               }
             : {
@@ -657,14 +677,14 @@ function AppLayoutContent({ children }: AppLayoutProps) {
                     label: projectLabel ?? projectId,
                     to: getLegacyProjectComposeRoutePath(projectId),
                   },
-                  { label: "Archived" },
+                  { label: t("layout.archived", "Archived") },
                 ],
               }
           : projectId
             ? {
                 title: projectLabel ?? projectId,
               }
-            : (resolveRouteTitle(location.pathname) ?? { title: "" });
+            : (resolveRouteTitle(location.pathname, t) ?? { title: "" });
 
   const documentTitle = (() => {
     if (focusedPageTitle) {
@@ -685,15 +705,19 @@ function AppLayoutContent({ children }: AppLayoutProps) {
     if (isArchivedView && projectId) {
       if (isProjectlessProjectId(projectId)) {
         return archivedSectionName
-          ? `${archivedSectionName} · Archived`
-          : "Threads · Archived";
+          ? t("layout.archivedSection", "{section} · Archived", {
+              section: archivedSectionName,
+            })
+          : t("layout.threadsArchived", "Threads · Archived");
       }
-      return `${projectLabel ?? projectId} · Archived`;
+      return t("layout.archivedSection", "{section} · Archived", {
+        section: projectLabel ?? projectId,
+      });
     }
     if (projectId) {
       return projectLabel ?? projectId;
     }
-    const routeTitle = resolveRouteTitle(location.pathname)?.title;
+    const routeTitle = resolveRouteTitle(location.pathname, t)?.title;
     return routeTitle && routeTitle.length > 0 ? routeTitle : "BB";
   })();
   const currentThreadPendingInteractionsQuery = useThreadPendingInteractions(
@@ -741,7 +765,7 @@ function AppLayoutContent({ children }: AppLayoutProps) {
       liveWidthRef.current = startWidthRef.current;
       document.body.classList.add("sidebar-resizing");
     },
-    [store],
+    [store, setIsSidebarResizing],
   );
 
   const finishSidebarResize = useCallback(() => {
@@ -756,7 +780,7 @@ function AppLayoutContent({ children }: AppLayoutProps) {
     dispatchBrowserViewBoundsSync();
     setIsSidebarResizing(false);
     resetSidebarResizeDocumentState();
-  }, [store]);
+  }, [store, setIsSidebarResizing]);
 
   useEffect(() => {
     if (!isSidebarResizing) return;

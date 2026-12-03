@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useTranslation, type TranslatorFn } from "@bb/i18n/react";
 import type { FileContents } from "@pierre/diffs";
 import type { ExperimentalDiffFullFileContents } from "@get-bb/plugin-sdk";
 import { Button } from "../ui/button";
@@ -500,19 +501,29 @@ function getDiffContextExpansionStatus({
 interface GitDiffCardImageSide {
   url: string;
   caption: string | null;
+  kind: "old" | "new" | null;
 }
 
 function buildGitDiffCardImageSides(
   oldImageUrl: string | null,
   newImageUrl: string | null,
+  t: TranslatorFn,
 ): GitDiffCardImageSide[] {
   const showSideLabels = oldImageUrl !== null && newImageUrl !== null;
   const sides: GitDiffCardImageSide[] = [];
   if (oldImageUrl !== null) {
-    sides.push({ url: oldImageUrl, caption: showSideLabels ? "Old" : null });
+    sides.push({
+      url: oldImageUrl,
+      caption: showSideLabels ? t("sharedUi.gitDiff.imageSide.old", "Old") : null,
+      kind: showSideLabels ? "old" : null,
+    });
   }
   if (newImageUrl !== null) {
-    sides.push({ url: newImageUrl, caption: showSideLabels ? "New" : null });
+    sides.push({
+      url: newImageUrl,
+      caption: showSideLabels ? t("sharedUi.gitDiff.imageSide.new", "New") : null,
+      kind: showSideLabels ? "new" : null,
+    });
   }
   return sides;
 }
@@ -520,10 +531,19 @@ function buildGitDiffCardImageSides(
 function getGitDiffCardImageAlt(
   fileDiffLabel: string,
   side: GitDiffCardImageSide,
+  t: TranslatorFn,
 ): string {
-  return side.caption === null
-    ? fileDiffLabel
-    : `${fileDiffLabel} (${side.caption.toLowerCase()})`;
+  if (side.kind === "old") {
+    return t("sharedUi.gitDiff.imageAltOld", "{file} (old)", {
+      file: fileDiffLabel,
+    });
+  }
+  if (side.kind === "new") {
+    return t("sharedUi.gitDiff.imageAltNew", "{file} (new)", {
+      file: fileDiffLabel,
+    });
+  }
+  return fileDiffLabel;
 }
 
 interface GitDiffCardImageBodyProps {
@@ -576,17 +596,22 @@ export function GitDiffCardImagePreviewBody({
   fileDiffLabel,
   fitToFrame = false,
 }: GitDiffCardImagePreviewBodyProps) {
+  const { t } = useTranslation();
   const [expandedImageIndex, setExpandedImageIndex] = useState<number | null>(
     null,
   );
   const imageSides = buildGitDiffCardImageSides(
     preview.oldImageUrl,
     preview.newImageUrl,
+    t,
   );
   if (imageSides.length === 0) {
     return (
       <div className="px-3 py-3 text-xs text-muted-foreground">
-        No preview available for this image.
+        {t(
+          "sharedUi.gitDiff.noImagePreview",
+          "No preview available for this image.",
+        )}
       </div>
     );
   }
@@ -628,7 +653,7 @@ export function GitDiffCardImagePreviewBody({
               >
                 <img
                   src={side.url}
-                  alt={getGitDiffCardImageAlt(fileDiffLabel, side)}
+                  alt={getGitDiffCardImageAlt(fileDiffLabel, side, t)}
                   style={IMAGE_TRANSPARENCY_CHECKER_STYLE}
                   className={
                     fitToFrame
@@ -647,11 +672,13 @@ export function GitDiffCardImagePreviewBody({
         </div>
       </div>
       <GitDiffImageLightbox
-        title={`${fileDiffLabel} image preview`}
+        title={t("sharedUi.gitDiff.imagePreviewTitle", "{file} image preview", {
+          file: fileDiffLabel,
+        })}
         imageSrc={expandedImageSide?.url ?? null}
         imageAlt={
           expandedImageSide
-            ? getGitDiffCardImageAlt(fileDiffLabel, expandedImageSide)
+            ? getGitDiffCardImageAlt(fileDiffLabel, expandedImageSide, t)
             : fileDiffLabel
         }
         hasMultipleImages={imageSides.length > 1}
@@ -668,6 +695,7 @@ function GitDiffCardImageBody({
   fileDiffLabel,
   fitToFrame = false,
 }: GitDiffCardImageBodyProps) {
+  const { t } = useTranslation();
   if (enrichment.status === "idle" || enrichment.status === "loading") {
     return <DiffLoadingSkeleton />;
   }
@@ -675,7 +703,10 @@ function GitDiffCardImageBody({
   if (preview === null) {
     return (
       <div className="px-3 py-3 text-xs text-muted-foreground">
-        No preview available for this image.
+        {t(
+          "sharedUi.gitDiff.noImagePreview",
+          "No preview available for this image.",
+        )}
       </div>
     );
   }
@@ -743,6 +774,7 @@ export function GitDiffCardBody({
   defersOffscreenRendering,
   onSelectionAddToChat,
 }: GitDiffCardBodyProps) {
+  const { t } = useTranslation();
   const {
     enrichment,
     fileDiff,
@@ -771,7 +803,9 @@ export function GitDiffCardBody({
             <span aria-hidden className="w-8 shrink-0" />
           ) : null}
           <span className="pl-[1ch]">
-            <span>This file was deleted.</span>{" "}
+            <span>
+              {t("sharedUi.gitDiff.fileDeleted", "This file was deleted.")}
+            </span>{" "}
             <Button
               type="button"
               variant="link"
@@ -779,7 +813,7 @@ export function GitDiffCardBody({
               className="h-auto p-0 text-xs underline underline-offset-4 hover:underline"
               onClick={loadDeletedDiff}
             >
-              Load diff
+              {t("sharedUi.gitDiff.loadDiff", "Load diff")}
             </Button>
           </span>
         </div>
@@ -827,6 +861,7 @@ function GitDiffCardContextExpansionFooter({
   contextExpansion,
   reservesCollapseGutter,
 }: GitDiffCardContextExpansionFooterProps) {
+  const { t } = useTranslation();
   const { status, request } = contextExpansion;
   if (
     status === "unavailable" ||
@@ -842,13 +877,18 @@ function GitDiffCardContextExpansionFooter({
       ) : null}
       <span className="pl-[1ch]">
         {status === "loading" ? (
-          <span role="status">Loading context…</span>
+          <span role="status">
+            {t("sharedUi.gitDiff.loadingContext", "Loading context…")}
+          </span>
         ) : (
           <>
             {status === "error" ? (
               <>
                 <span className="text-destructive">
-                  Couldn&apos;t load surrounding context.
+                  {t(
+                    "sharedUi.gitDiff.contextError",
+                    "Couldn't load surrounding context.",
+                  )}
                 </span>{" "}
               </>
             ) : null}
@@ -859,7 +899,9 @@ function GitDiffCardContextExpansionFooter({
               className="h-auto p-0 text-xs underline underline-offset-4 hover:underline"
               onClick={request}
             >
-              {status === "error" ? "Retry" : "Expand context"}
+              {status === "error"
+                ? t("sharedUi.gitDiff.retry", "Retry")
+                : t("sharedUi.gitDiff.expandContext", "Expand context")}
             </Button>
           </>
         )}

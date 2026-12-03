@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import {
   useLayoutEffect,
   useMemo,
@@ -348,6 +349,7 @@ function UserConversationMessage({
   threadId,
   turnRequest,
 }: UserConversationMessageProps) {
+  const { t } = useTranslation();
   const linkRouting = useMessageLinkRouting(threadId);
   const automationDue =
     initiator === "user" ? parseAutomationDueMessage(text) : null;
@@ -356,8 +358,8 @@ function UserConversationMessage({
       ? {
           sourceKind: "agent" as const,
           sourceName: senderIsPluginSideChat
-            ? "side chat"
-            : (senderThreadTitle ?? "Agent"),
+            ? t("thread.timeline.sideChat", "side chat")
+            : (senderThreadTitle ?? t("promptbox.banner.queue.agent", "Agent")),
           sourceProjectId: senderThreadProjectId,
           sourceThreadId: senderThreadId,
           sourceIsPluginSideChat: senderIsPluginSideChat,
@@ -373,7 +375,7 @@ function UserConversationMessage({
         : automationDue !== null
           ? {
               sourceKind: "automation" as const,
-              sourceName: "Automation",
+              sourceName: t("thread.timeline.automation", "Automation"),
               sourceProjectId: null,
               sourceThreadId: null,
               sourceIsPluginSideChat: false,
@@ -441,7 +443,9 @@ function UserConversationMessage({
                 mutePrefixLength={mutePrefixLength || undefined}
               />
             ) : (
-              <p className="text-muted-foreground">Sent attachments</p>
+              <p className="text-muted-foreground">
+                {t("thread.timeline.sentAttachments", "Sent attachments")}
+              </p>
             )}
             <ConversationAttachments
               align="end"

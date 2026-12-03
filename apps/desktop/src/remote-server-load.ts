@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import type { StartupAction } from "./local-view.js";
 
 const ELECTRON_LOAD_ERROR_CODE = /\bERR_[A-Z_]+ \(-?\d+\)/u;
@@ -17,14 +18,18 @@ export interface LoadRemoteServerPageArgs {
   serverUrl: string;
 }
 
-function describeServerUrl(serverUrl: string): string {
-  let parsed: URL;
+function parseServerOrigin(serverUrl: string): string | null {
   try {
-    parsed = new URL(serverUrl);
+    return new URL(serverUrl).origin;
   } catch {
-    return "the saved bb server";
+    return null;
   }
-  return `the bb server at ${parsed.origin}`;
+}
+
+function describeServerUrl(origin: string | null): string {
+  return origin === null
+    ? "the saved bb server"
+    : `the bb server at ${origin}`;
 }
 
 function formatLoadFailure(error: unknown): string {
@@ -42,20 +47,35 @@ export async function loadRemoteServerPage(
     if (!args.isCurrent()) {
       return false;
     }
-    const label = describeServerUrl(args.serverUrl);
+    const origin = parseServerOrigin(args.serverUrl);
+    const label = describeServerUrl(origin);
     args.logWarning(
       `[desktop] could not load ${label}: ${formatLoadFailure(error)}`,
     );
     await args.loadStartupError({
       actions: [
-        { id: "retry", label: "Try again" },
-        { id: "choose-server", label: "Choose server…" },
+        { id: "retry", label: t("desktop.startup.tryAgain", "Try again") },
+        {
+          id: "choose-server",
+          label: t("desktop.startup.chooseServer", "Choose server…"),
+        },
       ],
       details:
-        `${label.charAt(0).toUpperCase()}${label.slice(1)} did not answer. ` +
-        "Check that the machine is awake and reachable.",
+        origin === null
+          ? t(
+              "desktop.remoteLoad.detailsGeneric",
+              "The saved bb server did not answer. Check that the machine is awake and reachable.",
+            )
+          : t(
+              "desktop.remoteLoad.detailsWithOrigin",
+              "The bb server at {origin} did not answer. Check that the machine is awake and reachable.",
+              { origin },
+            ),
       logs: "",
-      title: "Could not reach this bb server",
+      title: t(
+        "desktop.remoteLoad.title",
+        "Could not reach this bb server",
+      ),
     });
     return false;
   }

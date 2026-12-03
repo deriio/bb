@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import { createPortal } from "react-dom";
 import {
   closestCenter,
@@ -509,6 +510,7 @@ function SortablePanelTab({
   tab,
   tabs,
 }: SortablePanelTabProps) {
+  const { t } = useTranslation();
   const { isDragging, listeners, setNodeRef, transform, transition } =
     useSortable({
       id: tab.tab.id,
@@ -562,25 +564,31 @@ function SortablePanelTab({
           <PanelTab tab={tab} isActive={isActive} />
         </div>
       </ContextMenuTrigger>
-      <ContextMenuContent aria-label={`${tab.label} tab actions`}>
+      <ContextMenuContent
+        aria-label={t(
+          "panels.tabs.tabActionsAriaLabel",
+          "{label} tab actions",
+          { label: tab.label },
+        )}
+      >
         <ContextMenuItem
           disabled={!canCloseSelf}
           onSelect={() => onCloseTabs(tabId, "self")}
         >
-          Close tab
+          {t("panels.tabs.closeTab", "Close tab")}
         </ContextMenuItem>
         <ContextMenuSeparator />
         <ContextMenuItem
           disabled={!canCloseOthers}
           onSelect={() => onCloseTabs(tabId, "others")}
         >
-          Close other tabs
+          {t("panels.tabs.closeOtherTabs", "Close other tabs")}
         </ContextMenuItem>
         <ContextMenuItem
           disabled={!canCloseRight}
           onSelect={() => onCloseTabs(tabId, "right")}
         >
-          Close tabs to the right
+          {t("panels.tabs.closeTabsToRight", "Close tabs to the right")}
         </ContextMenuItem>
       </ContextMenuContent>
     </ContextMenu>
@@ -602,7 +610,11 @@ function TabStripScrollButton({
   className,
   onClick,
 }: TabStripScrollButtonProps) {
-  const label = direction === "left" ? "Scroll tabs left" : "Scroll tabs right";
+  const { t } = useTranslation();
+  const label =
+    direction === "left"
+      ? t("panels.tabs.scrollLeft", "Scroll tabs left")
+      : t("panels.tabs.scrollRight", "Scroll tabs right");
   return (
     <Button
       ref={buttonRef}
@@ -637,6 +649,7 @@ function PanelTab({
   tab: SecondaryPanelRenderableTab;
   isActive: boolean;
 }) {
+  const { t } = useTranslation();
   const title =
     tab.statusLabel === null ? tab.label : `${tab.label} (${tab.statusLabel})`;
   return (
@@ -659,7 +672,9 @@ function PanelTab({
           ? null
           : {
               onClose: tab.onClose,
-              closeLabel: `Close ${tab.label}`,
+              closeLabel: t("panels.tabs.closeTabNamed", "Close {label}", {
+                label: tab.label,
+              }),
             }
       }
     />

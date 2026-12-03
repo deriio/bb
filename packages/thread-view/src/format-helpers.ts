@@ -1,3 +1,5 @@
+import { formatNumber, t } from "@bb/i18n";
+
 export function getMessageStartedAt(message: {
   createdAt: number;
   startedAt?: number;
@@ -42,10 +44,20 @@ export function durationToCompactString(
   durationMs: number | undefined,
 ): string | undefined {
   if (durationMs === undefined) return undefined;
-  if (!Number.isFinite(durationMs) || durationMs < 0) return "0s";
-  if (durationMs < 1_000) return `${Math.round(durationMs)}ms`;
+  if (!Number.isFinite(durationMs) || durationMs < 0) {
+    return t("threadView.duration.seconds", "{count}s", { count: 0 });
+  }
+  if (durationMs < 1_000) {
+    return t("threadView.duration.milliseconds", "{count}ms", {
+      count: Math.round(durationMs),
+    });
+  }
   const totalSeconds = Math.round(durationMs / 1_000);
-  if (totalSeconds < 60) return `${totalSeconds}s`;
+  if (totalSeconds < 60) {
+    return t("threadView.duration.seconds", "{count}s", {
+      count: totalSeconds,
+    });
+  }
   return formatRoundedDurationSeconds(totalSeconds);
 }
 
@@ -56,13 +68,17 @@ function formatRoundedDurationSeconds(totalSeconds: number): string {
   const parts: string[] = [];
 
   if (hours > 0) {
-    parts.push(`${hours}h`);
+    parts.push(t("threadView.duration.hours", "{count}h", { count: hours }));
   }
   if (minutes > 0) {
-    parts.push(`${minutes}m`);
+    parts.push(
+      t("threadView.duration.minutes", "{count}m", { count: minutes }),
+    );
   }
   if (seconds > 0) {
-    parts.push(`${seconds}s`);
+    parts.push(
+      t("threadView.duration.seconds", "{count}s", { count: seconds }),
+    );
   }
 
   return parts.join(" ");
@@ -72,10 +88,8 @@ export function messageId(threadId: string, kind: string, key: string): string {
   return `${threadId}:${kind}:${key}`;
 }
 
-const DIFF_COUNT_FORMATTER = new Intl.NumberFormat("en-US");
-
 export function formatDiffCount(value: number): string {
-  return DIFF_COUNT_FORMATTER.format(value);
+  return formatNumber(value);
 }
 
 export function formatDiffStatsText(input: {

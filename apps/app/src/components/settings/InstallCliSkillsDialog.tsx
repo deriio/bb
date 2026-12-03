@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import { useTranslation, type TranslatorFn } from "@bb/i18n/react";
+import type { TranslationKey } from "@bb/i18n";
 import type { Host } from "@bb/domain";
 import type { CliSkillMachineStatus } from "@bb/server-contract";
 import { Button } from "@bb/shared-ui/button";
@@ -21,10 +23,22 @@ interface InstallCliSkillsDialogContentProps {
   statusByHostId: ReadonlyMap<string, CliSkillMachineStatus>;
 }
 
-const MACHINE_STATUS_LABELS: Record<CliSkillMachineStatus, string | null> = {
-  installed: "Installed",
-  outdated: "Out of date",
-  missing: "Not installed",
+const MACHINE_STATUS_LABEL_KEYS: Record<
+  CliSkillMachineStatus,
+  { defaultMessage: string; key: TranslationKey } | null
+> = {
+  installed: {
+    defaultMessage: "Installed",
+    key: "settings.cliSkills.installedBadge",
+  },
+  outdated: {
+    defaultMessage: "Out of date",
+    key: "settings.cliSkills.outdatedBadge",
+  },
+  missing: {
+    defaultMessage: "Not installed",
+    key: "settings.cliSkills.notInstalledBadge",
+  },
   unknown: null,
 };
 
@@ -35,9 +49,14 @@ function isConnected(host: Host): boolean {
 function machineStatusLabel(args: {
   connected: boolean;
   status: CliSkillMachineStatus | undefined;
+  t: TranslatorFn;
 }): string | null {
-  if (!args.connected) return "Disconnected";
-  return args.status === undefined ? null : MACHINE_STATUS_LABELS[args.status];
+  if (!args.connected) {
+    return args.t("settings.cliSkills.dialog.disconnected", "Disconnected");
+  }
+  const meta =
+    args.status === undefined ? null : MACHINE_STATUS_LABEL_KEYS[args.status];
+  return meta === null ? null : args.t(meta.key, meta.defaultMessage);
 }
 
 function InstallCliSkillsDialogContent({
@@ -47,6 +66,7 @@ function InstallCliSkillsDialogContent({
   pending,
   statusByHostId,
 }: InstallCliSkillsDialogContentProps) {
+  const { t } = useTranslation();
   const connectedHostIds = useMemo(
     () => hosts.filter(isConnected).map((host) => host.id),
     [hosts],
@@ -61,11 +81,27 @@ function InstallCliSkillsDialogContent({
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Install bb CLI skills</DialogTitle>
+        <DialogTitle>
+          {t("settings.cliSkills.dialog.title", "Install bb CLI skills")}
+        </DialogTitle>
         <DialogDescription>
           {choosable
-            ? "Choose the machines to install them onto. Each one gets the skills in ~/.agents/skills and ~/.claude/skills, replacing any copy already there."
-            : `The skills go in ~/.agents/skills and ~/.claude/skills on ${hosts[0]?.name ?? "the selected machine"}, replacing any copy already there.`}
+            ? t(
+                "settings.cliSkills.dialog.descriptionMultiple",
+                "Choose the machines to install them onto. Each one gets the skills in ~/.agents/skills and ~/.claude/skills, replacing any copy already there.",
+              )
+            : t(
+                "settings.cliSkills.dialog.descriptionSingle",
+                "The skills go in ~/.agents/skills and ~/.claude/skills on {name}, replacing any copy already there.",
+                {
+                  name:
+                    hosts[0]?.name ??
+                    t(
+                      "settings.cliSkills.dialog.fallbackMachine",
+                      "the selected machine",
+                    ),
+                },
+              )}
         </DialogDescription>
       </DialogHeader>
 
@@ -76,6 +112,7 @@ function InstallCliSkillsDialogContent({
             const statusLabel = machineStatusLabel({
               connected,
               status: statusByHostId.get(host.id),
+              t,
             });
             return (
               <label
@@ -114,14 +151,16 @@ function InstallCliSkillsDialogContent({
           disabled={pending}
           onClick={onCancel}
         >
-          Cancel
+          {t("settings.cliSkills.dialog.cancel", "Cancel")}
         </Button>
         <Button
           type="button"
           disabled={pending || selected.length === 0}
           onClick={() => onInstall([...selected])}
         >
-          {pending ? "Installing…" : "Install"}
+          {pending
+            ? t("settings.cliSkills.installing", "Installing…")
+            : t("settings.cliSkills.install", "Install")}
         </Button>
       </DialogFooter>
     </>

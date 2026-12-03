@@ -12,6 +12,7 @@ import {
   useState,
 } from "react";
 import { useAtomValue } from "jotai";
+import { useTranslation } from "@bb/i18n/react";
 import { CORE_PLUGIN_ID } from "@bb/domain";
 import { Icon } from "@bb/shared-ui/icon";
 import { EmptyStatePanel } from "@bb/shared-ui/empty-state";
@@ -166,8 +167,6 @@ export function resolveCollapsedPanelTrafficLightReserveClassName({
   );
 }
 
-const HIDE_PANEL_LABEL = "Hide right panel";
-
 export interface SecondaryPanelFixedTab {
   ariaLabel: string;
   contentFillsRegion?: boolean;
@@ -255,6 +254,7 @@ export function ThreadSecondaryPanel({
   renderAsDrawer,
   isAtWindowTop = false,
 }: ThreadSecondaryPanelProps) {
+  const { t } = useTranslation();
   const newTabShortcut = useAppCommandShortcut("panel.newTab");
   const togglePanelShortcut = useAppCommandShortcut("panel.toggle");
   const boundFullScreenShortcut = useAppCommandShortcut(
@@ -433,8 +433,8 @@ export function ThreadSecondaryPanel({
       onClick={onClose}
       aria-label={
         togglePanelShortcut
-          ? `${HIDE_PANEL_LABEL} (${togglePanelShortcut.label})`
-          : HIDE_PANEL_LABEL
+          ? `${t("panels.chrome.hideRightPanel", "Hide right panel")} (${togglePanelShortcut.label})`
+          : t("panels.chrome.hideRightPanel", "Hide right panel")
       }
       aria-keyshortcuts={togglePanelShortcut?.ariaKeyshortcuts}
     >
@@ -460,7 +460,7 @@ export function ThreadSecondaryPanel({
           "shrink-0",
           usesDesktopChrome && MACOS_WINDOW_NO_DRAG_CLASS,
         )}
-        aria-label="Remove split"
+        aria-label={t("panels.chrome.removeSplit", "Remove split")}
         onClick={onRemoveSplit}
       >
         <Icon name="CloseThreadPane" />
@@ -731,7 +731,10 @@ export function ThreadSecondaryPanel({
               )}
               data-sidebar-split-tab-group={paneId ?? undefined}
               role="toolbar"
-              aria-label="Right panel views"
+              aria-label={t(
+                "panels.chrome.rightPanelViews",
+                "Right panel views",
+              )}
             >
               {renderPanelTabGroup({
                 activeSurfaceFixedTab,
@@ -740,8 +743,11 @@ export function ThreadSecondaryPanel({
                 fixedSurfaceTabs,
                 newTabAriaLabel:
                   onRemoveSplit === undefined
-                    ? "Open new tab"
-                    : "Open new tab in this pane",
+                    ? t("panels.chrome.openNewTab", "Open new tab")
+                    : t(
+                        "panels.chrome.openNewTabInPane",
+                        "Open new tab in this pane",
+                      ),
                 onBeginTabDrag,
                 onSurfaceTabReorder,
                 reserveNewTabButton: reserveNewTabControl,
@@ -801,7 +807,10 @@ export function ThreadSecondaryPanel({
                 >
                   {surfaceContent ?? (
                     <EmptyStatePanel className="mx-4 rounded-lg">
-                      No file preview content provided.
+                      {t(
+                        "panels.chrome.noFilePreviewContent",
+                        "No file preview content provided.",
+                      )}
                     </EmptyStatePanel>
                   )}
                 </FilePreviewScrollPositionContext.Provider>
@@ -819,7 +828,10 @@ export function ThreadSecondaryPanel({
               </div>
             ) : isLayoutOpen ? (
               <EmptyStatePanel className="m-4 rounded-lg">
-                This panel view is unavailable.
+                {t(
+                  "panels.chrome.panelViewUnavailable",
+                  "This panel view is unavailable.",
+                )}
               </EmptyStatePanel>
             ) : null}
           </TabVisibleContext.Provider>
@@ -1129,6 +1141,7 @@ function SecondaryPanelResizeHandle({
   matchesSplitDividers,
   hitTargetRef,
 }: SecondaryPanelResizeHandleProps) {
+  const { t } = useTranslation();
   const isResizing = useAtomValue(threadSecondaryPanelResizingAtom);
   const dividerClass = useIsSidebarFramed() ? "bg-border" : "bg-border-seam";
   return (
@@ -1160,7 +1173,10 @@ function SecondaryPanelResizeHandle({
               isResizing && "bg-accent/20",
             ],
       )}
-      aria-label="Resize thread and right panel"
+      aria-label={t(
+        "panels.chrome.resizeThreadAndRightPanel",
+        "Resize thread and right panel",
+      )}
     >
       <span
         aria-hidden

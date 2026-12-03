@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import {
   orderMentionCandidates,
   type MentionCandidate,
@@ -47,7 +48,7 @@ function threadMentionCandidate(
     supportingTerms:
       suggestion.projectName === undefined ? [] : [suggestion.projectName],
     groupKey: "threads",
-    groupLabel: "Threads",
+    groupLabel: t("appLib.mentions.threads", "Threads"),
   };
 }
 
@@ -60,7 +61,7 @@ function projectMentionCandidate(
     identityTerms: [suggestion.projectId],
     supportingTerms: [],
     groupKey: "projects",
-    groupLabel: "Projects",
+    groupLabel: t("appLib.mentions.projects", "Projects"),
   };
 }
 
@@ -73,7 +74,7 @@ function sectionMentionCandidate(
     identityTerms: [suggestion.sectionId],
     supportingTerms: [],
     groupKey: "sections",
-    groupLabel: "Sections",
+    groupLabel: t("appLib.mentions.sections", "Sections"),
   };
 }
 
@@ -87,7 +88,9 @@ function pathMentionCandidate(
     identityTerms: [suggestion.path, suggestion.replacement],
     supportingTerms: [],
     groupKey: `path:${suggestion.source}`,
-    groupLabel: isThreadStorage ? "Thread storage" : "Workspace",
+    groupLabel: isThreadStorage
+      ? t("appLib.mentions.threadStorage", "Thread storage")
+      : t("appLib.mentions.workspace", "Workspace"),
   };
 }
 

@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { Button } from "@bb/shared-ui/button";
 import { AttentionBanner } from "@/components/ui/attention-banner";
 import type { PluginListItem } from "@/hooks/queries/plugin-settings-queries";
@@ -11,15 +12,20 @@ export function PluginAttentionBanner({
   plugins: readonly PluginListItem[];
   onOpenPlugin: (pluginId: string, trigger: HTMLButtonElement) => void;
 }) {
+  const { t, tp } = useTranslation();
   const affected = pluginsNeedingAttention(plugins);
   if (affected.length === 0) return null;
   return (
     <AttentionBanner
-      title={
-        affected.length === 1
-          ? "1 plugin isn’t running"
-          : `${affected.length} plugins aren’t running`
-      }
+      title={tp(
+        "pluginsUi.attention.notRunningCount",
+        affected.length,
+        {
+          one: "1 plugin isn’t running",
+          other: "{count} plugins aren’t running",
+        },
+        { count: affected.length },
+      )}
     >
       <ul className="space-y-2">
         {affected.map((plugin) => {
@@ -39,9 +45,13 @@ export function PluginAttentionBanner({
                 onClick={(event) =>
                   onOpenPlugin(plugin.id, event.currentTarget)
                 }
-                aria-label={`View details for ${plugin.name ?? plugin.id}`}
+                aria-label={t(
+                  "pluginsUi.attention.viewDetailsAriaLabel",
+                  "View details for {name}",
+                  { name: plugin.name ?? plugin.id },
+                )}
               >
-                View details
+                {t("pluginsUi.notification.viewDetails", "View details")}
               </Button>
             </li>
           );

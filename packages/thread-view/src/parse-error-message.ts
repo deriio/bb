@@ -1,4 +1,5 @@
 import type { ThreadEvent } from "@bb/domain";
+import { t } from "@bb/i18n";
 import type { EventMeta } from "./event-decode.js";
 import { messageId } from "./format-helpers.js";
 import type { EventProjectionErrorMessage } from "./event-projection-types.js";
@@ -23,7 +24,7 @@ export function parseErrorMessage(
     rawType: decoded.type,
     systemErrorCode:
       decoded.type === "system/error" ? (decoded.code ?? null) : null,
-    message: message || "Error event",
+    message: message || t("threadView.error.eventFallback", "Error event"),
     detail: detail && detail !== message ? detail : null,
     ...(decoded.type === "provider/error" && decoded.errorInfo
       ? { providerErrorInfo: decoded.errorInfo }

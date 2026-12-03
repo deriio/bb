@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { appQueryClient } from "@/lib/app-query-client";
 import { applicationLinkApprovalsQueryKey } from "@/hooks/cache-owners/application-link-approvals-cache-owner";
 import { useQuery } from "@tanstack/react-query";
@@ -9,6 +10,7 @@ import { appToast } from "@/components/ui/app-toast";
 import { SettingsWithControl } from "@bb/shared-ui/settings-section";
 
 export function ApplicationLinkApprovalsSettings() {
+  const { t } = useTranslation();
   const listLabelId = useId();
   const approvals = useQuery(
     {
@@ -23,27 +25,38 @@ export function ApplicationLinkApprovalsSettings() {
     try {
       await applicationLinkApprovals.revoke(scheme);
     } catch (error) {
-      appToast.error("Couldn't remove app link approval", {
-        description: error instanceof Error ? error.message : "Try again.",
-      });
+      appToast.error(
+        t("settings.appLinks.revokeError", "Couldn't remove app link approval"),
+        {
+          description:
+            error instanceof Error
+              ? error.message
+              : t("settings.appLinks.tryAgain", "Try again."),
+        },
+      );
     }
   };
   return (
     <div className="border-border not-first:border-t not-first:pt-5">
       <SettingsWithControl
-        label="App links"
-        description="BB asks before opening links like linear:// in another app. Approvals stay on this device and aren't synced."
+        label={t("settings.appLinks.label", "App links")}
+        description={t(
+          "settings.appLinks.description",
+          "BB asks before opening links like linear:// in another app. Approvals stay on this device and aren't synced.",
+        )}
         controlPlacement="below"
       >
         {approvals.isPending ? (
-          <p className="text-xs text-subtle-foreground">Loading…</p>
+          <p className="text-xs text-subtle-foreground">
+            {t("settings.appLinks.loading", "Loading…")}
+          </p>
         ) : approvals.isError ? (
           <p className="text-xs text-destructive-text">
             {approvals.error.message}
           </p>
         ) : approvals.data.length === 0 ? (
           <p className="text-xs text-subtle-foreground">
-            No apps are always allowed.
+            {t("settings.appLinks.empty", "No apps are always allowed.")}
           </p>
         ) : (
           <div className="space-y-1">
@@ -51,7 +64,7 @@ export function ApplicationLinkApprovalsSettings() {
               id={listLabelId}
               className="text-xs font-medium text-subtle-foreground"
             >
-              Always allowed
+              {t("settings.appLinks.alwaysAllowed", "Always allowed")}
             </p>
             <ul
               aria-labelledby={listLabelId}
@@ -69,7 +82,11 @@ export function ApplicationLinkApprovalsSettings() {
                     size="icon"
                     variant="ghost"
                     className="-mr-2 size-8 shrink-0 text-subtle-foreground"
-                    aria-label={`Remove ${scheme} approval`}
+                    aria-label={t(
+                      "settings.appLinks.removeAria",
+                      "Remove {scheme} approval",
+                      { scheme },
+                    )}
                     onClick={() => {
                       void revoke(scheme);
                     }}

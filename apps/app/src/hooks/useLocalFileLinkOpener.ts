@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import type { Environment } from "@bb/domain";
 import { getFilePreviewLineRangeStart } from "@bb/client-core";
 import { appToast } from "@/components/ui/app-toast";
@@ -28,6 +29,7 @@ export function useLocalFileLinkOpener({
   threadStorage,
   workspace,
 }: UseLocalFileLinkOpenerArgs) {
+  const { t } = useTranslation();
   const openTargets = useLiveFileOpenTargets(
     canOpenInEditor && hostId !== null ? { kind: "host", hostId } : null,
   );
@@ -65,9 +67,12 @@ export function useLocalFileLinkOpener({
         case "app-route":
           return false;
         case "error":
-          appToast.error("Failed to open file locally", {
-            description: resolution.description,
-          });
+          appToast.error(
+            t("appLib.localOpen.failedTitle", "Failed to open file locally"),
+            {
+              description: resolution.description,
+            },
+          );
           return true;
         case "open-in-target":
           void openPathInFileTarget({
@@ -91,6 +96,7 @@ export function useLocalFileLinkOpener({
       openPathInFileTarget,
       storageRootPath,
       storageThreadId,
+      t,
       workspaceEnvironmentId,
       workspaceRef,
       workspaceRootPath,

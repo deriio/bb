@@ -1,4 +1,5 @@
 import { Icon } from "@bb/shared-ui/icon";
+import { useTranslation } from "@bb/i18n/react";
 import {
   ActionMenuItem,
   ActionMenuSeparator,
@@ -47,6 +48,7 @@ export function ProjectActionsMenuItems({
   onRename,
   extraActions,
 }: ProjectActionsMenuItemsProps) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { hostId: pickerHostId } = usePathPickerHost();
   const { requestRename, requestDelete, requestAddLocalPath } =
@@ -64,7 +66,7 @@ export function ProjectActionsMenuItems({
           void navigate(getSettingsTargetPath({ projectId: project.id }));
         }}
       >
-        Project settings
+        {t("project.actions.projectSettings", "Project settings")}
       </ActionMenuItem>
       <ActionMenuItem
         surface={surface}
@@ -74,7 +76,7 @@ export function ProjectActionsMenuItems({
           else requestRename(project);
         }}
       >
-        Rename
+        {t("project.actions.rename", "Rename")}
       </ActionMenuItem>
       {showAddLocalPath ? (
         <ActionMenuItem
@@ -84,7 +86,7 @@ export function ProjectActionsMenuItems({
             requestAddLocalPath(project);
           }}
         >
-          Add local path
+          {t("project.actions.addLocalPath", "Add local path")}
         </ActionMenuItem>
       ) : null}
       {extraActions?.(surface)}
@@ -97,7 +99,7 @@ export function ProjectActionsMenuItems({
           requestDelete(project);
         }}
       >
-        Remove
+        {t("project.actions.remove", "Remove")}
       </ActionMenuItem>
     </>
   );
@@ -110,6 +112,7 @@ export function ProjectActionsMenu({
   onCloseAutoFocus,
   extraActions,
 }: ProjectActionsMenuProps) {
+  const { t } = useTranslation();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -122,7 +125,9 @@ export function ProjectActionsMenu({
             triggerClassName,
             "data-[state=open]:bg-state-active data-[state=open]:text-foreground",
           )}
-          aria-label={`${project.name} actions`}
+          aria-label={t("project.actions.menuAriaLabel", "{name} actions", {
+            name: project.name,
+          })}
           onClick={(event) => {
             event.stopPropagation();
           }}

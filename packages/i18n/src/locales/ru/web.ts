@@ -1,0 +1,136 @@
+export const ruWeb = {
+  "web.common.home": "Главная",
+  "web.common.copy": "Копировать",
+  "web.common.copied": "Скопировано",
+  "web.common.copyFailed": "Не удалось скопировать",
+  "web.common.copiedToClipboard": "Скопировано в буфер обмена",
+  "web.common.pressCmdC": "Нажмите ⌘C",
+  "web.common.cancel": "Отмена",
+  "web.common.close": "Закрыть",
+  "web.common.remove": "Удалить",
+  "web.common.removing": "Удаление…",
+  "web.common.disconnect": "Отключить",
+  "web.common.disconnecting": "Отключение…",
+  "web.common.continue": "Продолжить",
+  "web.common.approve": "Одобрить",
+  "web.common.approving": "Одобрение…",
+  "web.common.deny": "Отклонить",
+  "web.common.denying": "Отклонение…",
+  "web.common.new": "Новое",
+  "web.common.online": "В сети",
+  "web.common.offline": "Не в сети",
+  "web.common.justNow": "только что",
+  "web.common.beta": "Бета",
+
+  "web.lang.switchToEn": "Переключить язык на английский",
+  "web.lang.switchToRu": "Переключить язык на русский",
+
+  "web.site.title": "bb: IDE, которая создаёт сама себя",
+  "web.site.description":
+    "bb умеет управлять собой, настраиваться и автоматизировать свою работу, закладывая основу вашей собственной фабрики ПО. Полностью open source и local-first, с поддержкой Claude Code, Codex, Cursor, Pi, OpenCode, Grok, omp и Hermes.",
+  "web.site.ogDescription":
+    "bb умеет управлять собой, настраиваться и автоматизировать свою работу, закладывая основу вашей собственной фабрики ПО.",
+  "web.site.ogImageAlt":
+    "Логотип bb — IDE, которая создаёт сама себя. Бесплатно, open source и local-first.",
+  "web.site.downloadMacos": "Скачать для macOS",
+  "web.site.downloadLinux": "Скачать для Linux",
+  "web.site.downloadWindows": "Скачать для Windows",
+
+  "web.nav.plugins": "Плагины",
+  "web.nav.marketplace": "Маркетплейс",
+  "web.nav.buildingPlugins": "Создание плагинов",
+  "web.nav.guides": "Гайды",
+  "web.nav.blog": "Блог",
+  "web.nav.changelog": "Изменения",
+  "web.nav.signIn": "Войти",
+  "web.nav.download": "Скачать",
+  "web.nav.githubStars.one": "GitHub, {stars} звезда",
+  "web.nav.githubStars.few": "GitHub, {stars} звезды",
+  "web.nav.githubStars.many": "GitHub, {stars} звёзд",
+  "web.nav.githubStars.other": "GitHub, {stars} звезды",
+
+  "web.footer.product": "Продукт",
+  "web.footer.guides": "Гайды",
+  "web.footer.compare": "Сравнение",
+  "web.footer.community": "Сообщество",
+  "web.footer.legal": "Правовая информация",
+  "web.footer.privacy": "Конфиденциальность",
+  "web.footer.brandAssets": "Материалы бренда",
+  "web.footer.softwareLicense": "Лицензия ПО",
+
+  "web.guides.group.automate": "Автоматизация",
+  "web.guides.group.remoteAndMobile": "Удалённо и с телефона",
+  "web.guides.meta.agentBrowserForWork.title":
+    "Получайте исследования и отчёты с любых сайтов",
+  "web.guides.meta.agentBrowserForWork.navLabel": "Автоматизация в браузере",
+  "web.guides.meta.agentBrowser.title":
+    "Дайте вашему агенту программирования доступ к браузеру",
+  "web.guides.meta.agentBrowser.navLabel": "Тестирование веб-приложений",
+  "web.guides.meta.claudeCodeAndCodexTogether.title":
+    "Используйте Claude Code и Codex вместе",
+  "web.guides.meta.orchestrateCodingAgents.title":
+    "Оркестрируйте агентов программирования",
+  "web.guides.meta.orchestrateCodingAgents.navLabel": "Оркестрация агентов",
+  "web.guides.meta.remoteDevServers.title":
+    "Запускайте dev-сервер для каждой ветки",
+  "web.guides.meta.remoteDevServers.navLabel": "Запуск dev-серверов",
+  "web.guides.meta.runAnAgentOnASchedule.title":
+    "Запускайте агента по расписанию",
+  "web.guides.meta.runAnAgentOnASchedule.navLabel": "Агенты по расписанию",
+  "web.guides.meta.switchFromClaudeCode.title":
+    "Переход с Claude Code на bb",
+  "web.guides.meta.switchFromCodex.title": "Переход с Codex на bb",
+  "web.guides.meta.switchFromConductor.title": "Миграция с Conductor на bb",
+  "web.guides.meta.switchFromCursor.title": "Переход с Cursor на bb",
+  "web.guides.meta.switchFromSuperset.title": "Переход с Superset на bb",
+  "web.guides.meta.switchFromT3Code.title": "Переход с T3 Code на bb",
+  "web.guides.meta.switchFromVibeKanban.title":
+    "Переход с Vibe Kanban на bb",
+  "web.guides.meta.workFromAnywhere.title": "Продолжайте работу откуда угодно",
+  "web.guides.meta.workFromAnywhere.navLabel": "Работа откуда угодно",
+  "web.compare.vsLabel": "bb vs {name}",
+
+  "web.subscribe.title": "Будьте в курсе.",
+  "web.subscribe.placeholder": "you@example.com",
+  "web.subscribe.emailAriaLabel": "Адрес электронной почты",
+  "web.subscribe.button": "Подписаться",
+  "web.subscribe.submitting": "Подписка…",
+  "web.subscribe.success": "Вы в списке. Мы скоро напишем.",
+  "web.subscribe.genericError": "Что-то пошло не так. Попробуйте снова.",
+  "web.subscribe.networkError":
+    "Не удалось связаться с сервером. Попробуйте снова.",
+
+  "web.install.touchNote": "bb работает на macOS, Windows и Linux",
+  "web.install.sendLink": "Отправить ссылку на скачивание",
+  "web.install.linkCopied": "Ссылка скопирована",
+  "web.install.shareText": "Скачайте bb на компьютер",
+  "web.install.copyBrowserCommand":
+    "Скопировать команду установки в браузере: {command}",
+
+  "web.download.pageTitle": "Скачать bb",
+  "web.download.pageDescription":
+    "Скачайте bb для macOS, Windows и Linux, установите через Terminal или загрузите приложения для iPhone и Android. Бесплатно и open source.",
+  "web.download.heroPrefix": "Скачать ",
+  "web.download.heroSub":
+    "Для macOS, Windows, Linux, iPhone и Android. Бесплатно и open source.",
+  "web.download.windowsNotePrefix": "x64 · альфа · Требуется ",
+  "web.download.windowsGitLink": "Git для Windows",
+  "web.download.linuxNote": "x64 AppImage · альфа",
+  "web.download.phonesHeading": "Телефоны",
+  "web.download.copyInstallCommand":
+    "Скопировать команду установки: {command}",
+  "web.download.joinBeta": "Присоединиться к бете",
+  "web.download.downloadButton": "Скачать",
+  "web.download.row.macos.name": "macOS",
+  "web.download.row.macos.tag": "Apple Silicon",
+  "web.download.row.windows.name": "Windows",
+  "web.download.row.windows.tag": "Альфа",
+  "web.download.row.linux.name": "Linux",
+  "web.download.row.linux.tag": "Альфа · AppImage",
+  "web.download.row.terminal.name": "Terminal",
+  "web.download.row.terminal.tag": "Mac на Intel, серверы",
+  "web.download.row.ios.name": "iPhone",
+  "web.download.row.ios.tag": "Бета · TestFlight",
+  "web.download.row.android.name": "Android",
+  "web.download.row.android.tag": "Альфа · APK",
+} as const satisfies Record<string, string>;

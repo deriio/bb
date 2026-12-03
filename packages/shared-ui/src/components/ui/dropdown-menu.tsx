@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useTranslation } from "@bb/i18n/react";
 import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
 import { Slot } from "@radix-ui/react-slot";
 
@@ -166,6 +167,7 @@ const DropdownMenuContent = React.forwardRef<
     },
     ref,
   ) => {
+    const { t } = useTranslation();
     const { isCompactViewport, open, onOpenChange } = useResponsiveMenu();
     const scopeProps = usePortalScopeProps();
 
@@ -175,7 +177,9 @@ const DropdownMenuContent = React.forwardRef<
         <ResponsiveDrawerShell
           open={open}
           onOpenChange={onOpenChange}
-          srLabel={mobileTitle ?? "Menu"}
+          srLabel={
+            mobileTitle ?? t("sharedUi.dropdownMenu.mobileTitle", "Menu")
+          }
           onEscapeKeyDown={props.onEscapeKeyDown}
           onPointerDownOutside={props.onPointerDownOutside}
           onInteractOutside={props.onInteractOutside}

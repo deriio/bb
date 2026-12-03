@@ -1,21 +1,24 @@
 import { useSearchParams } from "react-router-dom";
+import { useTranslation } from "@bb/i18n/react";
 import { Icon } from "@bb/shared-ui/icon";
 
-const STATUS_CONTENT = {
-  success: {
-    title: "Authentication completed",
-    message: "You can close this window.",
-  },
-  error: {
-    title: "Authentication failed",
-    message: "Something went wrong. Please close this window and try again.",
-  },
-} as const;
-
 export function AuthCallbackView() {
+  const { t } = useTranslation();
   const [searchParams] = useSearchParams();
   const status = searchParams.get("status") === "error" ? "error" : "success";
-  const content = STATUS_CONTENT[status];
+  const content =
+    status === "error"
+      ? {
+          title: t("auth.errTitle", "Authentication failed"),
+          message: t(
+            "auth.errMsg",
+            "Something went wrong. Please close this window and try again.",
+          ),
+        }
+      : {
+          title: t("auth.okTitle", "Authentication completed"),
+          message: t("auth.okMsg", "You can close this window."),
+        };
 
   return (
     <div className="flex justify-center bg-background px-4 pt-12">

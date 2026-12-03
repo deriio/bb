@@ -1,3 +1,5 @@
+import { t, tp } from "@bb/i18n";
+import { useTranslation } from "@bb/i18n/react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { isBackgroundAgentTaskType } from "@bb/domain";
 import type { TimelineWorkflowWorkRow } from "@bb/server-contract";
@@ -54,14 +56,20 @@ function backgroundActivityDisplay(
   if (isBackgroundAgentTaskType(row.taskType)) {
     return {
       icon: "UserRoundPlus",
-      label: "Background agent",
-      runningPrefix: "Running background agent:",
+      label: t("promptbox.banner.bg.agent", "Background agent"),
+      runningPrefix: t(
+        "promptbox.banner.bg.runningAgent",
+        "Running background agent:",
+      ),
     };
   }
   return {
     icon: "Terminal",
-    label: "Background command",
-    runningPrefix: "Running background command:",
+    label: t("promptbox.banner.bg.command", "Background command"),
+    runningPrefix: t(
+      "promptbox.banner.bg.runningCommand",
+      "Running background command:",
+    ),
   };
 }
 
@@ -73,9 +81,11 @@ function backgroundActivityGroupLabel(
     (row) => !isBackgroundAgentTaskType(row.taskType),
   );
   if (hasAgent && hasCommand) {
-    return "Background activity";
+    return t("promptbox.banner.bg.activity", "Background activity");
   }
-  return hasAgent ? "Background agents" : "Background commands";
+  return hasAgent
+    ? t("promptbox.banner.bg.agents", "Background agents")
+    : t("promptbox.banner.bg.commands", "Background commands");
 }
 
 function backgroundActivityModel(row: TimelineWorkflowWorkRow): string | null {
@@ -88,7 +98,11 @@ function backgroundActivityAriaLabel(
 ): string {
   const model = backgroundActivityModel(row);
   return model
-    ? `${label}: ${row.description} · Model ${model}`
+    ? t(
+        "promptbox.banner.bg.ariaWithModel",
+        "{label}: {description} · Model {model}",
+        { label, description: row.description, model },
+      )
     : `${label}: ${row.description}`;
 }
 
@@ -100,15 +114,25 @@ function compactBackgroundActivityLabel(
   ).length;
   const commandCount = rows.length - agentCount;
   if (commandCount === 0) {
-    return `Running ${agentCount} background agent${agentCount === 1 ? "" : "s"}`;
+    return tp("promptbox.banner.bg.runningAgents", agentCount, {
+      one: "Running {count} background agent",
+      other: "Running {count} background agents",
+    });
   }
   if (agentCount === 0) {
-    return `Running ${commandCount} background command${commandCount === 1 ? "" : "s"}`;
+    return tp("promptbox.banner.bg.runningCommands", commandCount, {
+      one: "Running {count} background command",
+      other: "Running {count} background commands",
+    });
   }
-  return `Running ${rows.length} background activities`;
+  return tp("promptbox.banner.bg.runningActivities", rows.length, {
+    one: "Running {count} background activity",
+    other: "Running {count} background activities",
+  });
 }
 
 function BackgroundActivitySummary({ row }: { row: TimelineWorkflowWorkRow }) {
+  const { t } = useTranslation();
   const display = backgroundActivityDisplay(row);
   const model = backgroundActivityModel(row);
   return (
@@ -133,7 +157,9 @@ function BackgroundActivitySummary({ row }: { row: TimelineWorkflowWorkRow }) {
             "shrink-0 whitespace-nowrap font-mono text-2xs",
             activityMetaClass("active"),
           )}
-          title={`Model: ${model}`}
+          title={t("promptbox.banner.bg.modelTitle", "Model: {model}", {
+            model,
+          })}
         >
           {model}
         </span>
@@ -149,15 +175,20 @@ function StopBackgroundActivityButton({
   row: TimelineWorkflowWorkRow;
   onStop: (row: TimelineWorkflowWorkRow) => void;
 }) {
+  const { t } = useTranslation();
   const label = backgroundActivityDisplay(row).label.toLowerCase();
   return (
     <button
       type="button"
       className="relative cursor-pointer rounded-sm text-muted-foreground underline decoration-transparent underline-offset-2 transition-colors after:absolute after:-inset-x-1.5 after:-inset-y-2 after:content-[''] hover:text-destructive-text hover:decoration-current focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-      aria-label={`Stop ${label}: ${row.description}`}
+      aria-label={t(
+        "promptbox.banner.bg.stopAria",
+        "Stop {label}: {description}",
+        { label, description: row.description },
+      )}
       onClick={() => onStop(row)}
     >
-      Stop
+      {t("promptbox.banner.bg.stop", "Stop")}
     </button>
   );
 }
@@ -318,7 +349,9 @@ export function ThreadBackgroundCommandsCard({
           labelledBy={TOGGLE_ID}
           isExpanded={isExpanded}
           collapsedBorder="none"
-          collapseLabel={`Collapse ${groupLabel.toLowerCase()}`}
+          collapseLabel={t("promptbox.banner.bg.collapse", "Collapse {group}", {
+            group: groupLabel.toLowerCase(),
+          })}
           collapseRef={collapseRef}
           onCollapse={onCollapseClick}
         >
@@ -353,7 +386,11 @@ export function ThreadBackgroundCommandsCard({
                   {model ? (
                     <span
                       className="shrink-0 whitespace-nowrap font-mono text-2xs text-subtle-foreground"
-                      title={`Model: ${model}`}
+                      title={t(
+                        "promptbox.banner.bg.modelTitle",
+                        "Model: {model}",
+                        { model },
+                      )}
                     >
                       {model}
                     </span>

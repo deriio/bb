@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import type {
   ApprovalPendingInteractionPayload,
   PendingInteractionToolUseApprovalSubject,
@@ -40,7 +41,7 @@ export function formatPendingInteractionToolUseDetailLines(
   ask: PendingInteractionToolUseAsk,
 ): string[] {
   return [
-    `Tool: ${ask.tool}`,
+    t("coreUi.pending.detail.tool", "Tool: {tool}", { tool: ask.tool }),
     ...(ask.headline !== null ? [ask.headline] : []),
     ...(ask.detail !== null ? [ask.detail] : []),
   ];

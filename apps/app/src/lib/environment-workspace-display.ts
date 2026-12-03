@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import { machineRemovalLabels } from "./machine-removal-display";
 import type { Host } from "@bb/domain";
 import type {
@@ -92,7 +93,25 @@ export function getEnvironmentProviderDisplayName(
   }
   return providerLookup.environmentProviderId === null
     ? null
-    : `${providerLookup.environmentProviderId} (not installed)`;
+    : t("appLib.env.providerNotInstalled", "{providerId} (not installed)", {
+        providerId: providerLookup.environmentProviderId,
+      });
+}
+
+function getMachineRemovalLabel(
+  lifecycle: "removed" | "removing" | "cleanup-failed",
+): string {
+  switch (lifecycle) {
+    case "removed":
+      return t("appLib.env.machineRemoved", machineRemovalLabels.removed);
+    case "removing":
+      return t("appLib.env.machineRemoving", machineRemovalLabels.removing);
+    case "cleanup-failed":
+      return t(
+        "appLib.env.machineCleanupFailed",
+        machineRemovalLabels["cleanup-failed"],
+      );
+  }
 }
 
 function getEnvironmentWorkspaceLabel({
@@ -100,17 +119,28 @@ function getEnvironmentWorkspaceLabel({
   providerLookup,
   locality,
 }: EnvironmentWorkspaceLabelWithLocalityArgs): string {
-  if (display.lifecycle === "provisioning") return "Provisioning";
-  if (display.lifecycle === "removed") return "Unavailable — machine removed";
+  if (display.lifecycle === "provisioning") {
+    return t("appLib.env.provisioning", "Provisioning");
+  }
+  if (display.lifecycle === "removed") {
+    return t(
+      "appLib.env.unavailableMachineRemoved",
+      "Unavailable — machine removed",
+    );
+  }
   if (
     display.lifecycle === "removing" ||
     display.lifecycle === "cleanup-failed"
   )
-    return machineRemovalLabels[display.lifecycle];
-  if (display.lifecycle === "destroyed") return "Environment unavailable";
+    return getMachineRemovalLabel(display.lifecycle);
+  if (display.lifecycle === "destroyed") {
+    return t("appLib.env.unavailable", "Environment unavailable");
+  }
   return (
     getEnvironmentProviderDisplayName(providerLookup) ??
-    (locality === "remote" ? "Remote" : "Local")
+    (locality === "remote"
+      ? t("appLib.env.remote", "Remote")
+      : t("appLib.env.local", "Local"))
   );
 }
 
@@ -122,9 +152,10 @@ export function getEnvironmentWorkspaceSummaryDisplay({
   hostName,
 }: EnvironmentWorkspaceSummaryDisplayArgs): EnvironmentWorkspaceSummaryDisplay | null {
   if (display.lifecycle === "provisioning") {
+    const label = t("appLib.env.provisioning", "Provisioning");
     return {
-      label: "Provisioning",
-      compactLabel: "Provisioning",
+      label,
+      compactLabel: label,
       icon: "Loading",
       providerName: null,
     };

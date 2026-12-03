@@ -1,0 +1,73 @@
+{
+  "name": "@bb/i18n",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./react": {
+      "source": "./src/react.ts",
+      "types": "./src/react.ts",
+      "default": "./src/react.ts"
+    },
+    "./ru": {
+      "source": "./src/locales/ru/index.ts",
+      "types": "./src/locales/ru/index.ts",
+      "default": "./src/locales/ru/index.ts"
+    },
+    "./ru/shared": {
+      "source": "./src/locales/ru/shared.ts",
+      "types": "./src/locales/ru/shared.ts",
+      "default": "./src/locales/ru/shared.ts"
+    },
+    "./ru/app": {
+      "source": "./src/locales/ru/app.ts",
+      "types": "./src/locales/ru/app.ts",
+      "default": "./src/locales/ru/app.ts"
+    },
+    "./ru/desktop": {
+      "source": "./src/locales/ru/desktop.ts",
+      "types": "./src/locales/ru/desktop.ts",
+      "default": "./src/locales/ru/desktop.ts"
+    },
+    "./ru/mobile": {
+      "source": "./src/locales/ru/mobile.ts",
+      "types": "./src/locales/ru/mobile.ts",
+      "default": "./src/locales/ru/mobile.ts"
+    },
+    "./ru/web": {
+      "source": "./src/locales/ru/web.ts",
+      "types": "./src/locales/ru/web.ts",
+      "default": "./src/locales/ru/web.ts"
+    }
+  },
+  "types": "./src/index.ts",
+  "scripts": {
+    "clean": "rimraf dist tsconfig.tsbuildinfo",
+    "typecheck": "tsrs --noEmit",
+    "lint:type-aware": "oxlint -c ../../.oxlintrc.type-aware.json",
+    "test": "vitest run --config vitest.config.ts"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@bb/tsconfig": "workspace:*",
+    "@types/node": "^22.20.5",
+    "@types/react": "^19.3.0",
+    "react": "^19.3.1",
+    "tsrs": "0.18.0-ts7.1.0-dev.20260929",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "vitest": "^4.1.12"
+  }
+}

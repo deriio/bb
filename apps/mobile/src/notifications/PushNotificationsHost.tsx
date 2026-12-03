@@ -1,3 +1,5 @@
+import { t } from "@bb/i18n";
+import { useTranslation } from "@bb/i18n/react";
 import * as Notifications from "expo-notifications";
 import { getThreadLocationPath } from "@bb/client-core";
 import { useRouter } from "expo-router";
@@ -67,13 +69,22 @@ export function PushNotificationsHost() {
       });
       if (!profile) {
         if (target.threadId === null) {
-          toast.error("Could not open bb", {
-            description: "None of your saved servers sent this notification.",
+          toast.error(t("mobile.push.openAppErrorTitle", "Could not open bb"), {
+            description: t(
+              "mobile.push.openAppErrorBody",
+              "None of your saved servers sent this notification.",
+            ),
           });
         } else {
-          toast.error("Could not open the thread", {
-            description: "None of your saved servers has it.",
-          });
+          toast.error(
+            t("mobile.push.openThreadErrorTitle", "Could not open the thread"),
+            {
+              description: t(
+                "mobile.push.openThreadErrorBody",
+                "None of your saved servers has it.",
+              ),
+            },
+          );
         }
         return;
       }
@@ -177,6 +188,7 @@ function FirstRunPrompt({
   prompted: boolean;
   enabled: boolean;
 }) {
+  const { t: translate } = useTranslation();
   const sheet = useSheet();
   const controller = getPushRegistrationController();
   const store = getPushStore();
@@ -210,28 +222,47 @@ function FirstRunPrompt({
     <ActionSheet
       presentation="prompt"
       controller={sheet}
-      title="Get notified when a thread needs you?"
-      cancelLabel={process.env.EXPO_OS === "ios" ? "Cancel" : null}
-      message="bb can send a push notification when a thread finishes, hits an error, or is waiting for your input. You can change this per server in Settings."
+      title={translate(
+        "mobile.push.prompt.title",
+        "Get notified when a thread needs you?",
+      )}
+      cancelLabel={
+        process.env.EXPO_OS === "ios"
+          ? translate("mobile.common.cancel", "Cancel")
+          : null
+      }
+      message={translate(
+        "mobile.push.prompt.message",
+        "bb can send a push notification when a thread finishes, hits an error, or is waiting for your input. You can change this per server in Settings.",
+      )}
       actions={[
         {
           key: "enable",
-          label: "Turn on notifications",
+          label: translate(
+            "mobile.notifications.turnOn",
+            "Turn on notifications",
+          ),
           icon: "Bell",
           onPress: () => {
             if (!profile) return;
             void controller.setEnabled(profile, true).then((outcome) => {
               if (outcome.action === "failed") {
-                toast.error("Could not turn on notifications", {
-                  description: outcome.error,
-                });
+                toast.error(
+                  translate(
+                    "mobile.notifications.enableError",
+                    "Could not turn on notifications",
+                  ),
+                  {
+                    description: outcome.error,
+                  },
+                );
               }
             });
           },
         },
         {
           key: "later",
-          label: "Not now",
+          label: translate("mobile.push.prompt.notNow", "Not now"),
           onPress: () => store.markPrompted(),
         },
       ]}

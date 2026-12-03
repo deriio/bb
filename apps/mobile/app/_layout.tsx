@@ -17,10 +17,13 @@ import {
   useAppBoot,
 } from "@/app-shell";
 import { PushNotificationsHost } from "@/notifications";
+import { getPreferencesStorage } from "@/lib/native/preferences-storage";
+import { setupMobileI18n } from "@/lib/i18n";
 import { RootNavigator, RouteErrorBoundary } from "@/screens";
 import { ThemeProvider } from "@/theme";
 import { SheetProvider, Toaster } from "@/ui";
 
+setupMobileI18n(getPreferencesStorage());
 holdLaunchSplash();
 
 export const unstable_settings = { anchor: "index" };

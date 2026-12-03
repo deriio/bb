@@ -17,9 +17,14 @@ import {
   isUserQuestionInteractionLifecycle,
   ownershipChangeOperationMetadataSchema,
 } from "@bb/domain";
+import { t } from "@bb/i18n";
 import { assertNever } from "./assert-never.js";
 import { getCompactionKey } from "./compaction-lifecycle.js";
-import { OWNERSHIP_CHANGE_VERBS } from "./family-a-verbs.js";
+import {
+  getOwnershipChangeVerb,
+  getOwnershipParentFallback,
+  type OwnershipChangeAction,
+} from "./family-a-verbs.js";
 import type { EventMeta } from "./event-decode.js";
 import { capitalize, messageId } from "./format-helpers.js";
 import { buildProviderUnhandledDetail } from "./provider-unhandled-detail.js";
@@ -122,17 +127,29 @@ function threadInterruptedTitle(
   cause?: "host-connection-lost",
 ): string {
   if (cause === "host-connection-lost") {
-    return "Stopped — connection to host was lost";
+    return t(
+      "threadView.interrupted.hostConnectionLost",
+      "Stopped — connection to host was lost",
+    );
   }
   switch (reason) {
     case "host-removed":
-      return "Stopped because the machine was removed";
+      return t(
+        "threadView.interrupted.hostRemoved",
+        "Stopped because the machine was removed",
+      );
     case "manual-stop":
-      return "Stopped manually";
+      return t("threadView.interrupted.manualStop", "Stopped manually");
     case "host-daemon-restarted":
-      return "Stopped — host daemon restarted";
+      return t(
+        "threadView.interrupted.hostDaemonRestarted",
+        "Stopped — host daemon restarted",
+      );
     case "provider-turn-idle":
-      return "Stopped — provider turn stopped responding";
+      return t(
+        "threadView.interrupted.providerTurnIdle",
+        "Stopped — provider turn stopped responding",
+      );
     default:
       return assertNever(reason);
   }
@@ -140,14 +157,17 @@ function threadInterruptedTitle(
 
 function ownershipTitleWithParent(
   threadName: string,
-  verb: string,
+  action: OwnershipChangeAction,
   parentTitle: string | null,
 ): string {
   const parent =
     parentTitle !== null && parentTitle.trim().length > 0
       ? parentTitle.trim()
-      : "parent";
-  return withThreadName(threadName, `${verb} ${parent}`);
+      : getOwnershipParentFallback(action);
+  return withThreadName(
+    threadName,
+    `${getOwnershipChangeVerb(action)} ${parent}`,
+  );
 }
 
 function ownershipChangeOperationTitle(
@@ -161,31 +181,38 @@ function ownershipChangeOperationTitle(
         case "assign":
           return ownershipTitleWithParent(
             threadName,
-            OWNERSHIP_CHANGE_VERBS.assign,
+            action,
             meta.metadata?.nextParentThreadTitle ?? null,
           );
         case "release":
           return ownershipTitleWithParent(
             threadName,
-            OWNERSHIP_CHANGE_VERBS.release,
+            action,
             meta.metadata?.previousParentThreadTitle ?? null,
           );
         case "transfer":
           return ownershipTitleWithParent(
             threadName,
-            OWNERSHIP_CHANGE_VERBS.transfer,
+            action,
             meta.metadata?.nextParentThreadTitle ?? null,
           );
         case undefined:
-          return "Ownership change completed";
+          return t(
+            "threadView.ownership.completed",
+            "Ownership change completed",
+          );
         default:
           return assertNever(action);
       }
     }
     case "failed":
-      return "Ownership change failed";
+      return t("threadView.ownership.failed", "Ownership change failed");
     default:
-      return `Ownership change ${meta.rawStatus}`;
+      return t(
+        "threadView.ownership.status",
+        "Ownership change {status}",
+        { status: meta.rawStatus },
+      );
   }
 }
 
@@ -193,7 +220,7 @@ function threadOperationTitle(
   meta: EventProjectionThreadOperationMetadata | null,
   threadName: string,
 ): string {
-  if (!meta) return "Operation update";
+  if (!meta) return t("threadView.operation.update", "Operation update");
 
   switch (meta.operation) {
     case "ownership_change":
@@ -203,10 +230,13 @@ function threadOperationTitle(
         meta.rawOperation === THREAD_CONTEXT_CLEAR_OPERATION &&
         meta.status === "completed"
       ) {
-        return "Context cleared";
+        return t("threadView.operation.contextCleared", "Context cleared");
       }
       if (meta.rawOperation === WORKSPACE_FOLDERS_MISSING_OPERATION) {
-        return "Folders missing on this machine";
+        return t(
+          "threadView.operation.foldersMissing",
+          "Folders missing on this machine",
+        );
       }
       return `${capitalize(meta.rawOperation.replace(/_/g, " "))} ${
         meta.rawStatus
@@ -425,8 +455,12 @@ function pluginFormPresentation(
 ): ThreadEventItemPresentation {
   const base = interaction.payload.presentation ?? {
     label: {
-      pending: `Waiting for ${interaction.payload.title}`,
-      completed: `Submitted ${interaction.payload.title}`,
+      pending: t("threadView.pluginForm.waiting", "Waiting for {title}", {
+        title: interaction.payload.title,
+      }),
+      completed: t("threadView.pluginForm.submitted", "Submitted {title}", {
+        title: interaction.payload.title,
+      }),
     },
     icon: { glyph: "Toolbox" },
   };
@@ -554,7 +588,14 @@ export function parseOperationMessage(
   if (modelFallback !== null) {
     return op(decoded, meta, "warning", {
       opType: "warning",
-      title: `Model fallback: ${modelFallback.originalModel} → ${modelFallback.fallbackModel}`,
+      title: t(
+        "threadView.operation.modelFallback",
+        "Model fallback: {originalModel} → {fallbackModel}",
+        {
+          originalModel: modelFallback.originalModel,
+          fallbackModel: modelFallback.fallbackModel,
+        },
+      ),
       detail: modelFallback.message,
       status: "completed",
     });
@@ -567,10 +608,16 @@ export function parseOperationMessage(
 
     return op(decoded, meta, "provider-unhandled", {
       opType: "provider-unhandled",
-      title: `Unhandled ${providerDisplayName(
-        decoded.providerId,
-        options?.providerDisplayName,
-      )} event`,
+      title: t(
+        "threadView.operation.providerUnhandled",
+        "Unhandled {provider} event",
+        {
+          provider: providerDisplayName(
+            decoded.providerId,
+            options?.providerDisplayName,
+          ),
+        },
+      ),
       detail: buildProviderUnhandledDetail(decoded),
       status: "completed",
     });
@@ -585,7 +632,7 @@ export function parseOperationMessage(
       .map((entry) => {
         const source =
           entry.source === "shell"
-            ? "shell"
+            ? t("threadView.providerEnv.shell", "shell")
             : "plugin" in entry.source
               ? entry.source.plugin
               : entry.source.core;
@@ -596,7 +643,10 @@ export function parseOperationMessage(
       .join("\n");
     return op(decoded, meta, "provider-environment", {
       opType: "provider-environment",
-      title: "Provider environment resolved",
+      title: t(
+        "threadView.operation.providerEnvResolved",
+        "Provider environment resolved",
+      ),
       detail: detail || undefined,
       status: "completed",
     });
@@ -607,10 +657,10 @@ export function parseOperationMessage(
     const isDeprecation = category === "deprecation";
     const isConfig = category === "config";
     const title = isDeprecation
-      ? "Deprecation notice"
+      ? t("threadView.warning.deprecation", "Deprecation notice")
       : isConfig
-        ? "Configuration warning"
-        : decoded.summary?.trim() || "Warning";
+        ? t("threadView.warning.config", "Configuration warning")
+        : decoded.summary?.trim() || t("threadView.warning.default", "Warning");
     const detail = (
       isDeprecation || isConfig
         ? [decoded.summary, decoded.details]
@@ -637,10 +687,18 @@ export function parseOperationMessage(
   if (decoded.type === "system/provider-turn-watchdog") {
     return op(decoded, meta, "provider-turn-watchdog", {
       opType: "operation",
-      title: "Provider turn stopped responding",
-      detail: `No provider activity for ${Math.round(
-        decoded.elapsedMs / 1_000,
-      )}s after ${decoded.lastActivityEventType}`,
+      title: t(
+        "threadView.watchdog.title",
+        "Provider turn stopped responding",
+      ),
+      detail: t(
+        "threadView.watchdog.detail",
+        "No provider activity for {seconds}s after {eventType}",
+        {
+          seconds: Math.round(decoded.elapsedMs / 1_000),
+          eventType: decoded.lastActivityEventType,
+        },
+      ),
       status: "error",
     });
   }
@@ -686,13 +744,18 @@ export function parseOperationMessage(
     const messageDetail =
       decoded.operation === THREAD_CONTEXT_CLEAR_OPERATION &&
       decoded.status === "completed"
-        ? THREAD_CONTEXT_CLEARED_DETAIL
+        ? t(
+            "threadView.operation.contextClearedDetail",
+            THREAD_CONTEXT_CLEARED_DETAIL,
+          )
         : decoded.message.trim();
     const detailParts = [
       messageDetail.length > 0 && messageDetail !== title
         ? messageDetail
         : undefined,
-      branch ? `Branch: ${branch}` : undefined,
+      branch
+        ? t("threadView.operation.branch", "Branch: {branch}", { branch })
+        : undefined,
     ].filter((value): value is string => Boolean(value));
 
     return op(decoded, meta, "operation", {
@@ -712,7 +775,7 @@ export function parseOperationMessage(
     return {
       ...op(decoded, meta, `compaction`, {
         opType: "compaction",
-        title: "Context compacted",
+        title: t("threadView.operation.contextCompacted", "Context compacted"),
         status: "completed",
       }),
       id: messageId(
@@ -726,7 +789,7 @@ export function parseOperationMessage(
   if (decoded.type === "thread/context/cleared") {
     return op(decoded, meta, "context-clear", {
       opType: "context-clear",
-      title: "Context cleared",
+      title: t("threadView.operation.contextCleared", "Context cleared"),
       status: "completed",
     });
   }
@@ -743,16 +806,25 @@ export function interruptOperationMessage(
 
   switch (message.opType) {
     case "operation":
-      message.title = "Operation interrupted";
+      message.title = t(
+        "threadView.operation.interrupted",
+        "Operation interrupted",
+      );
       return;
     case "thread-provisioning":
       message.title = provisioningTitleForStatus("interrupted");
       return;
     case "compaction":
-      message.title = "Context compaction interrupted";
+      message.title = t(
+        "threadView.operation.compactionInterrupted",
+        "Context compaction interrupted",
+      );
       return;
     case "context-clear":
-      message.title = "Context clear interrupted";
+      message.title = t(
+        "threadView.operation.contextClearInterrupted",
+        "Context clear interrupted",
+      );
       return;
     default:
       return;

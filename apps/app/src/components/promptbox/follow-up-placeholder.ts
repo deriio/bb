@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import type { ThreadRuntimeDisplayStatus } from "@bb/domain";
 import { assertNever } from "@bb/core-ui";
 
@@ -6,19 +7,31 @@ export function getFollowUpPromptPlaceholder(
 ): string {
   switch (displayStatus) {
     case "provisioning":
-      return "Setting up workspace...";
+      return t("promptbox.followUp.provisioning", "Setting up workspace...");
     case "starting":
-      return "Starting thread...";
+      return t("promptbox.followUp.starting", "Starting thread...");
     case "stopping":
-      return "Queue a message to run after the stop";
+      return t(
+        "promptbox.followUp.stopping",
+        "Queue a message to run after the stop",
+      );
     case "waiting-for-host":
-      return "Queue a message for when the host reconnects";
+      return t(
+        "promptbox.followUp.waitingForHost",
+        "Queue a message for when the host reconnects",
+      );
     case "error":
-      return "Retry by sending a follow-up message";
+      return t(
+        "promptbox.followUp.error",
+        "Retry by sending a follow-up message",
+      );
     case "pending":
     case "idle":
     case "active":
-      return "Ask for a follow-up. @ to mention files, folders, sections, or threads";
+      return t(
+        "promptbox.followUp.default",
+        "Ask for a follow-up. @ to mention files, folders, sections, or threads",
+      );
     default:
       return assertNever(displayStatus);
   }
@@ -29,19 +42,25 @@ export function getCompactFollowUpPromptPlaceholder(
 ): string {
   switch (displayStatus) {
     case "provisioning":
-      return "Setting up...";
+      return t("promptbox.followUp.compact.provisioning", "Setting up...");
     case "starting":
-      return "Starting...";
+      return t("promptbox.followUp.compact.starting", "Starting...");
     case "stopping":
-      return "Queue for after the stop";
+      return t(
+        "promptbox.followUp.compact.stopping",
+        "Queue for after the stop",
+      );
     case "waiting-for-host":
-      return "Queue for when the host is back";
+      return t(
+        "promptbox.followUp.compact.waitingForHost",
+        "Queue for when the host is back",
+      );
     case "error":
-      return "Send a follow-up";
+      return t("promptbox.followUp.compact.error", "Send a follow-up");
     case "pending":
     case "idle":
     case "active":
-      return "Ask a follow-up";
+      return t("promptbox.followUp.compact.default", "Ask a follow-up");
     default:
       return assertNever(displayStatus);
   }

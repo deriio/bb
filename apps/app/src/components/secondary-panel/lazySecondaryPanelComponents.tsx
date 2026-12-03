@@ -1,4 +1,5 @@
 import { defineSplit, SplitLoadFailure } from "@/lib/define-split";
+import { useTranslation } from "@bb/i18n/react";
 import {
   useContext,
   useEffect,
@@ -194,6 +195,18 @@ export function preloadThreadSecondaryPanel(): void {
   void LazyThreadSecondaryPanel.preload();
 }
 
+function LoadingTerminalPlaceholder() {
+  const { t } = useTranslation();
+  return (
+    <div
+      role="status"
+      aria-label={t("panels.lazy.loadingTerminal", "Loading terminal")}
+    >
+      <SecondaryPanelContentSkeleton />
+    </div>
+  );
+}
+
 export const LazyThreadTerminalPanel = defineSplit({
   id: "thread-terminal-panel",
   load: () => {
@@ -202,11 +215,7 @@ export const LazyThreadTerminalPanel = defineSplit({
       (module) => module.ThreadTerminalPanel,
     );
   },
-  loading: () => (
-    <div role="status" aria-label="Loading terminal">
-      <SecondaryPanelContentSkeleton />
-    </div>
-  ),
+  loading: () => <LoadingTerminalPlaceholder />,
   tier: "intent",
 });
 
@@ -224,14 +233,22 @@ export const LazyBrowserTabDeck = defineSplit({
   tier: "intent",
 });
 
+function LoadingNewTabPlaceholder() {
+  const { t } = useTranslation();
+  return (
+    <div
+      role="status"
+      aria-label={t("panels.lazy.loadingNewTab", "Loading new tab")}
+    >
+      <SecondaryPanelContentSkeleton />
+    </div>
+  );
+}
+
 export const LazyNewTabPage = defineSplit({
   id: "new-tab-page",
   load: () => import("./NewTabPage").then((module) => module.NewTabPage),
-  loading: () => (
-    <div role="status" aria-label="Loading new tab">
-      <SecondaryPanelContentSkeleton />
-    </div>
-  ),
+  loading: () => <LoadingNewTabPlaceholder />,
   tier: "intent",
 });
 

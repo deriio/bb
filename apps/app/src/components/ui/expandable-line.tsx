@@ -1,4 +1,5 @@
 import { useRef, useState, type ReactNode } from "react";
+import { useTranslation } from "@bb/i18n/react";
 
 interface ExpandableLineProps {
   fullText: string;
@@ -13,6 +14,7 @@ export function ExpandableLine({
   children,
   collapsedClassName,
 }: ExpandableLineProps) {
+  const { t } = useTranslation();
   const [isExpanded, setIsExpanded] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const handleToggle = () => {
@@ -38,7 +40,11 @@ export function ExpandableLine({
       ]
         .filter(Boolean)
         .join(" ")}
-      title={isExpanded ? "Click to collapse" : fullText}
+      title={
+        isExpanded
+          ? t("pluginsUi.ui.expandableLine.collapseTitle", "Click to collapse")
+          : fullText
+      }
       aria-expanded={isExpanded}
     >
       {children}

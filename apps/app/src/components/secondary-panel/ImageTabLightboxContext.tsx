@@ -6,6 +6,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import { ImageLightbox } from "@/components/ui/image-lightbox";
 import { getWrappedImageIndex } from "@bb/shared-ui/lib/image-preview";
 import type { SecondaryPanelRenderableTab } from "./secondaryPanelTab";
@@ -113,15 +114,17 @@ export function ImageTabLightboxProvider({
     }),
     [isOpen, updateImage],
   );
+  const { t } = useTranslation();
+  const fallbackTitle = t("panels.imageLightbox.fallbackTitle", "Image preview");
 
   return (
     <ImageTabLightboxContext.Provider value={value}>
       {children}
       <ImageLightbox
-        imageAlt={image?.alt ?? "Image preview"}
+        imageAlt={image?.alt ?? fallbackTitle}
         imageSrc={isOpen ? (image?.src ?? null) : null}
         isOpen={isOpen}
-        title={image?.alt ?? "Image preview"}
+        title={image?.alt ?? fallbackTitle}
         hasMultipleImages={imageTabs.length > 1}
         onPrevious={() => step("previous")}
         onNext={() => step("next")}

@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import LaptopIcon from "@hugeicons/core-free-icons/LaptopIcon";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useState } from "react";
@@ -5,13 +6,14 @@ import { useState } from "react";
 import { copyPlainText } from "../lib/copy-plain-text";
 import { trackLandingEvent } from "./analytics";
 import type { CtaPlacement } from "./site";
-import { SITE_TITLE } from "./site";
+import { getSiteTitle } from "./site";
 
 export function SendToComputerButton({
   placement,
 }: {
   placement: CtaPlacement;
 }) {
+  const { t } = useTranslation();
   const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
   const send = async () => {
     trackLandingEvent({
@@ -22,8 +24,8 @@ export function SendToComputerButton({
     if (typeof navigator.share === "function") {
       try {
         await navigator.share({
-          title: SITE_TITLE,
-          text: "Download bb on your computer",
+          title: getSiteTitle(t),
+          text: t("web.install.shareText", "Download bb on your computer"),
           url,
         });
         return;
@@ -44,12 +46,14 @@ export function SendToComputerButton({
       onClick={() => void send()}
     >
       <HugeiconsIcon icon={LaptopIcon} className="btn-ic" />
-      Send download link
+      {t("web.install.sendLink", "Send download link")}
       <span
         className={status === "idle" ? "cmd-toast" : "cmd-toast show"}
         aria-hidden="true"
       >
-        {status === "failed" ? "Copy failed" : "Link copied"}
+        {status === "failed"
+          ? t("web.common.copyFailed", "Copy failed")
+          : t("web.install.linkCopied", "Link copied")}
       </span>
     </button>
   );

@@ -1,3 +1,4 @@
+import { useTranslation, type TranslatorFn } from "@bb/i18n/react";
 import { useRouter } from "expo-router";
 import { useEffect } from "react";
 import { Pressable, StyleSheet, View, type ViewStyle } from "react-native";
@@ -13,34 +14,61 @@ import { useTheme } from "@/theme";
 import { Icon, Text, type IconName } from "@/ui";
 import { connectEnrollHref } from "./hrefs";
 
-interface BannerCopy {
+interface BannerStyleConfig {
   icon: IconName;
-  message: (label: string) => string;
   destructive: boolean;
 }
 
-const COPY: Record<Exclude<ConnectionBannerKind, "hidden">, BannerCopy> = {
+const BANNER_CONFIG: Record<
+  Exclude<ConnectionBannerKind, "hidden">,
+  BannerStyleConfig
+> = {
   connecting: {
     icon: "Loading",
-    message: (label) => `Connecting to ${label}…`,
     destructive: false,
   },
   reconnecting: {
     icon: "ArrowReloadHorizontal",
-    message: (label) => `Connection to ${label} lost. Reconnecting…`,
     destructive: false,
   },
   "auth-required": {
     icon: "Lock",
-    message: (label) => `${label} needs to be paired again.`,
     destructive: true,
   },
   "auth-error": {
     icon: "AlertTriangle",
-    message: (label) => `Could not sign in to ${label}. Retrying…`,
     destructive: false,
   },
 };
+
+function bannerMessage(
+  t: TranslatorFn,
+  kind: Exclude<ConnectionBannerKind, "hidden">,
+  label: string,
+): string {
+  switch (kind) {
+    case "connecting":
+      return t("mobile.banner.connecting", "Connecting to {label}…", { label });
+    case "reconnecting":
+      return t(
+        "mobile.banner.reconnecting",
+        "Connection to {label} lost. Reconnecting…",
+        { label },
+      );
+    case "auth-required":
+      return t(
+        "mobile.banner.authRequired",
+        "{label} needs to be paired again.",
+        { label },
+      );
+    case "auth-error":
+      return t(
+        "mobile.banner.authError",
+        "Could not sign in to {label}. Retrying…",
+        { label },
+      );
+  }
+}
 
 const ENTER_MS = 220;
 const EXIT_MS = 160;
@@ -48,6 +76,7 @@ const EXIT_MS = 160;
 const CARD_RADIUS = 12;
 
 export function ConnectionBanner() {
+  const { t } = useTranslation();
   const router = useRouter();
   const kind = useConnectionBanner();
   const { activeProfile } = useProfiles();
@@ -58,13 +87,14 @@ export function ConnectionBanner() {
   }, [kind]);
 
   if (kind === "hidden" || !activeProfile) return null;
-  const copy = COPY[kind];
-  const color = copy.destructive ? tokens.destructiveText : tokens.warningText;
+  const config = BANNER_CONFIG[kind];
+  const color = config.destructive ? tokens.destructiveText : tokens.warningText;
   const reauth =
     kind === "auth-required" && activeProfile.mode === "connect"
       ? () => router.push(connectEnrollHref({ profileId: activeProfile.id }))
       : null;
-  const message = copy.message(activeProfile.label);
+  const message = bannerMessage(t, kind, activeProfile.label);
+  const signInAgainLabel = t("mobile.banner.signInAgain", "Sign in again");
   const cardStyle: ViewStyle = {
     flexDirection: "row",
     alignItems: "center",
@@ -73,13 +103,13 @@ export function ConnectionBanner() {
     paddingVertical: 10,
     borderRadius: CARD_RADIUS,
     borderCurve: "continuous",
-    backgroundColor: copy.destructive
+    backgroundColor: config.destructive
       ? tokens.surfaceDestructive
       : tokens.surfaceAttention,
   };
   const content = (
     <>
-      <Icon name={copy.icon} size={18} weight="semibold" color={color} />
+      <Icon name={config.icon} size={18} weight="semibold" color={color} />
       <Text
         variant="footnote"
         weight="medium"
@@ -103,7 +133,7 @@ export function ConnectionBanner() {
           testID="connection-banner-reauth"
         >
           <Text variant="footnote" weight="semibold" style={{ color }}>
-            Sign in again
+            {signInAgainLabel}
           </Text>
         </View>
       ) : null}
@@ -119,7 +149,7 @@ export function ConnectionBanner() {
         <Pressable
           testID="connection-banner"
           accessibilityRole="button"
-          accessibilityLabel={`${message} Sign in again`}
+          accessibilityLabel={`${message} ${signInAgainLabel}`}
           accessibilityLiveRegion="polite"
           onPress={reauth}
           style={({ pressed }) => [cardStyle, { opacity: pressed ? 0.7 : 1 }]}

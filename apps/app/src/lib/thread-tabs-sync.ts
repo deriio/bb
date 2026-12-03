@@ -1,4 +1,5 @@
 import { closeSecondaryPanelTabInState } from "@bb/client-core";
+import { t } from "@bb/i18n";
 import type { QueryClient } from "@tanstack/react-query";
 import {
   threadTabsSchema,
@@ -338,10 +339,15 @@ function enqueueThreadTabsWrite(
     .catch((error: unknown) => {
       didFail = true;
       if (!isThreadTabsConflict(error)) {
-        appToast.error("Couldn’t sync tabs", {
-          description:
-            error instanceof Error ? error.message : "Please try again.",
-        });
+        appToast.error(
+          t("appLib.threadTabs.syncFailed", "Couldn’t sync tabs"),
+          {
+            description:
+              error instanceof Error
+                ? error.message
+                : t("appLib.common.tryAgainPeriod", "Please try again."),
+          },
+        );
       }
     })
     .finally(() => {

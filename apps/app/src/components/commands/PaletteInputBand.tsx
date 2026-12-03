@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import type { ReactNode } from "react";
 
 export const PALETTE_INPUT_CLASS =
@@ -16,8 +17,13 @@ export function PaletteInputBand({ children }: { children: ReactNode }) {
   );
 }
 
-export const COMMAND_PALETTE_INPUT = {
-  label: "Search commands",
-  description: "Use Escape to close the command palette.",
-  placeholder: "Search commands…",
-};
+export function getCommandPaletteInput() {
+  return {
+    label: t("commands.palette.inputLabel", "Search commands"),
+    description: t(
+      "commands.palette.inputDescription",
+      "Use Escape to close the command palette.",
+    ),
+    placeholder: t("commands.palette.inputPlaceholder", "Search commands…"),
+  };
+}

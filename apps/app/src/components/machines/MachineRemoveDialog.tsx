@@ -1,3 +1,5 @@
+import { t } from "@bb/i18n";
+import { useTranslation } from "@bb/i18n/react";
 import type { Host } from "@bb/domain";
 import { Button } from "@bb/shared-ui/button";
 import {
@@ -19,21 +21,37 @@ export function serverMachineRemoveDisabledReason(
   serverMoveEnabled: boolean,
 ): string {
   return serverMoveEnabled
-    ? "The server machine can't be removed. Move the server to another machine first."
-    : "The server machine can't be removed.";
+    ? t(
+        "machines.remove.serverDisabledWithMove",
+        "The server machine can't be removed. Move the server to another machine first.",
+      )
+    : t(
+        "machines.remove.serverDisabled",
+        "The server machine can't be removed.",
+      );
 }
 
 export function machineRemovalConsequences(host: Host): string {
   if (host.type === "ephemeral") {
-    return "The compute and its saved snapshots are deleted. Its environments remain as read-only history.";
+    return t(
+      "machines.remove.consequenceEphemeral",
+      "The compute and its saved snapshots are deleted. Its environments remain as read-only history.",
+    );
   }
   if (host.machineProviderId !== null) {
-    return "The provider cleans up resources it owns. Its environments remain as read-only history.";
+    return t(
+      "machines.remove.consequenceProvider",
+      "The provider cleans up resources it owns. Its environments remain as read-only history.",
+    );
   }
-  return "Project checkouts stay on its disk, but its environments become read-only history and it cannot run new work until paired again.";
+  return t(
+    "machines.remove.consequenceManual",
+    "Project checkouts stay on its disk, but its environments become read-only history and it cannot run new work until paired again.",
+  );
 }
 
 function MachineThreadPreviewList({ hostId }: { hostId: string }) {
+  const { t, tp } = useTranslation();
   const preview = useMachineThreadPreview({
     hostId,
     limit: MACHINE_THREAD_PREVIEW_LIMIT,
@@ -41,10 +59,10 @@ function MachineThreadPreviewList({ hostId }: { hostId: string }) {
   if (preview.data === undefined || preview.data.total === 0) return null;
   const { threads, total } = preview.data;
   const hiddenCount = total - threads.length;
-  const summary =
-    total === 1
-      ? "1 unarchived thread on this machine:"
-      : `${total} unarchived threads on this machine:`;
+  const summary = tp("machines.remove.unarchivedThreads", total, {
+    one: "{count} unarchived thread on this machine:",
+    other: "{count} unarchived threads on this machine:",
+  });
   return (
     <div className="space-y-1 text-sm text-muted-foreground">
       <p>{summary}</p>
@@ -57,7 +75,13 @@ function MachineThreadPreviewList({ hostId }: { hostId: string }) {
           </li>
         ))}
       </ul>
-      {hiddenCount > 0 ? <p>and {hiddenCount} more</p> : null}
+      {hiddenCount > 0 ? (
+        <p>
+          {t("machines.remove.andMore", "and {count} more", {
+            count: hiddenCount,
+          })}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -71,6 +95,7 @@ export function MachineRemoveDialog({
   onOpenChange: (open: boolean) => void;
   onRemoved?: (host: Host) => void;
 }) {
+  const { t } = useTranslation();
   const removeHost = useRemoveHost();
   const force = target !== null && canForceRemoveMachine(target);
 
@@ -87,23 +112,26 @@ export function MachineRemoveDialog({
       {target === null ? null : (
         <>
           <DialogHeader>
-            <DialogTitle>Remove {target.name}?</DialogTitle>
+            <DialogTitle>
+              {t("machines.remove.title", "Remove {name}?", {
+                name: target.name,
+              })}
+            </DialogTitle>
             <DialogDescription>
-              {force ? (
-                <>
-                  Cleanup failed and {target.name} is not connected. Removing it
-                  now skips environment cleanup on the machine: files and
-                  worktrees left on its disk are not deleted, and its
-                  environments become read-only history. The machine provider's
-                  removal still runs. Use this only if the machine is gone or
-                  will not come back.
-                </>
-              ) : (
-                <>
-                  This revokes {target.name}'s access to this server.{" "}
-                  {machineRemovalConsequences(target)}
-                </>
-              )}
+              {force
+                ? t(
+                    "machines.remove.forceDescription",
+                    "Cleanup failed and {name} is not connected. Removing it now skips environment cleanup on the machine: files and worktrees left on its disk are not deleted, and its environments become read-only history. The machine provider's removal still runs. Use this only if the machine is gone or will not come back.",
+                    { name: target.name },
+                  )
+                : t(
+                    "machines.remove.normalDescription",
+                    "This revokes {name}'s access to this server. {consequences}",
+                    {
+                      name: target.name,
+                      consequences: machineRemovalConsequences(target),
+                    },
+                  )}
             </DialogDescription>
           </DialogHeader>
           <MachineThreadPreviewList hostId={target.id} />
@@ -111,7 +139,11 @@ export function MachineRemoveDialog({
             <p className="text-sm text-destructive" role="alert">
               {getMutationErrorMessage({
                 error: removeHost.error,
-                fallbackMessage: `Couldn't remove ${target.name}.`,
+                fallbackMessage: t(
+                  "machines.remove.error",
+                  "Couldn't remove {name}.",
+                  { name: target.name },
+                ),
               })}
             </p>
           ) : null}
@@ -132,7 +164,9 @@ export function MachineRemoveDialog({
                 )
               }
             >
-              {force ? "Remove anyway" : "Remove machine"}
+              {force
+                ? t("machines.remove.confirmForce", "Remove anyway")
+                : t("machines.remove.confirm", "Remove machine")}
             </Button>
           </DialogFooter>
         </>

@@ -11,6 +11,8 @@ import {
   type RefObject,
   type ReactNode,
 } from "react";
+import { t } from "@bb/i18n";
+import { useTranslation } from "@bb/i18n/react";
 import type {
   BbDesktopBrowserApi,
   BbDesktopBrowserControl,
@@ -233,12 +235,12 @@ function browserPageLoadErrorTitle(args: {
   url: string;
 }): string {
   if (isLocalOnlyUrl(args.url)) {
-    return "Server not reachable";
+    return t("panels.browser.error.serverNotReachable", "Server not reachable");
   }
   if (args.errorText.includes("ERR_BLOCKED_BY_CLIENT")) {
-    return "Page blocked";
+    return t("panels.browser.error.pageBlocked", "Page blocked");
   }
-  return "Page unavailable";
+  return t("panels.browser.error.pageUnavailable", "Page unavailable");
 }
 
 function BrowserChrome({
@@ -260,13 +262,14 @@ function BrowserChrome({
   reloadShortcut,
   pluginActions,
 }: BrowserChromeProps) {
+  const { t } = useTranslation();
   const isLoading = state?.isLoading ?? false;
   const security = getBrowserUrlSecurity(currentUrl);
   const addressValue = isEditing ? addressDraft : currentUrl;
   return (
     <div
       role="region"
-      aria-label="Browser navigation"
+      aria-label={t("panels.browser.navigationAriaLabel", "Browser navigation")}
       tabIndex={-1}
       className={cn(
         "relative h-11 shrink-0 overflow-hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring max-md:pointer-coarse:h-[52px]",
@@ -280,19 +283,23 @@ function BrowserChrome({
       >
         <BrowserChromeIconButton
           icon="ChevronLeft"
-          label="Go back"
+          label={t("panels.browser.goBack", "Go back")}
           disabled={!(state?.canGoBack ?? false)}
           onClick={onBack}
         />
         <BrowserChromeIconButton
           icon="ChevronRight"
-          label="Go forward"
+          label={t("panels.browser.goForward", "Go forward")}
           disabled={!(state?.canGoForward ?? false)}
           onClick={onForward}
         />
         <BrowserChromeIconButton
           icon={isLoading ? "X" : "RotateCcw"}
-          label={isLoading ? "Stop loading" : "Reload"}
+          label={
+            isLoading
+              ? t("panels.browser.stopLoading", "Stop loading")
+              : t("panels.browser.reload", "Reload")
+          }
           shortcut={isLoading ? null : reloadShortcut}
           onClick={onReloadOrStop}
         />
@@ -305,7 +312,10 @@ function BrowserChrome({
                   COARSE_POINTER_COMPACT_ICON_SIZE_SHRINK_CLASS,
                   "text-success",
                 )}
-                aria-label="Secure connection"
+                aria-label={t(
+                  "panels.browser.secureConnection",
+                  "Secure connection",
+                )}
               />
             ) : security === "insecure" ? (
               <Icon
@@ -314,7 +324,10 @@ function BrowserChrome({
                   COARSE_POINTER_COMPACT_ICON_SIZE_SHRINK_CLASS,
                   "text-warning",
                 )}
-                aria-label="Connection not secure"
+                aria-label={t(
+                  "panels.browser.insecureConnection",
+                  "Connection not secure",
+                )}
               />
             ) : (
               <Icon
@@ -335,8 +348,12 @@ function BrowserChrome({
               onKeyDown={onAddressKeyDown}
               aria-label={
                 locationShortcut
-                  ? `Address and search bar (${locationShortcut.label})`
-                  : "Address and search bar"
+                  ? t(
+                      "panels.browser.addressBarShortcut",
+                      "Address and search bar ({shortcut})",
+                      { shortcut: locationShortcut.label },
+                    )
+                  : t("panels.browser.addressBar", "Address and search bar")
               }
               aria-keyshortcuts={locationShortcut?.ariaKeyshortcuts}
               className={cn(
@@ -349,7 +366,7 @@ function BrowserChrome({
         {pluginActions}
         <BrowserChromeIconButton
           icon="ExternalLink"
-          label="Open in external browser"
+          label={t("panels.browser.openExternal", "Open in external browser")}
           disabled={currentUrl.length === 0}
           onClick={onOpenExternal}
         />
@@ -364,13 +381,17 @@ function BrowserChrome({
 }
 
 function BrowserUnavailable() {
+  const { t } = useTranslation();
   return (
     <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
       <span className="flex size-11 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground">
         <Icon name="Globe" className="size-6" aria-hidden />
       </span>
       <div className="text-sm font-medium text-foreground">
-        Browser tabs need the desktop app
+        {t(
+          "panels.browser.desktopRequiredTitle",
+          "Browser tabs need the desktop app",
+        )}
       </div>
       <p
         className={cn(
@@ -378,8 +399,10 @@ function BrowserUnavailable() {
           COARSE_POINTER_TEXT_SM_CLASS,
         )}
       >
-        The in-app web browser runs in the bb desktop app. Open this thread
-        there to browse the web.
+        {t(
+          "panels.browser.desktopRequiredBody",
+          "The in-app web browser runs in the bb desktop app. Open this thread there to browse the web.",
+        )}
       </p>
     </div>
   );
@@ -391,11 +414,23 @@ function BrowserPageLoadError({
   onRetry,
   url,
 }: BrowserPageLoadErrorProps) {
+  const { t } = useTranslation();
   const host = getBrowserUrlHost(url);
   const title = browserPageLoadErrorTitle({ errorText, url });
   const message = isLocalOnlyUrl(url)
-    ? `The browser could not reach ${host || "this local server"}. Start the server, then reload.`
-    : "The browser could not load this page. Try reloading or opening it externally.";
+    ? t(
+        "panels.browser.error.localUnreachable",
+        "The browser could not reach {host}. Start the server, then reload.",
+        {
+          host:
+            host ||
+            t("panels.browser.error.localServerFallback", "this local server"),
+        },
+      )
+    : t(
+        "panels.browser.error.genericLoad",
+        "The browser could not load this page. Try reloading or opening it externally.",
+      );
 
   return (
     <div className="flex h-full flex-col items-center justify-center px-6 text-center">
@@ -421,7 +456,7 @@ function BrowserPageLoadError({
             className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-background px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-state-hover"
           >
             <Icon name="RotateCcw" className="size-3.5" aria-hidden />
-            Reload
+            {t("panels.browser.reload", "Reload")}
           </button>
           <button
             type="button"
@@ -429,7 +464,7 @@ function BrowserPageLoadError({
             className="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-state-hover hover:text-foreground"
           >
             <Icon name="ExternalLink" className="size-3.5" aria-hidden />
-            Open externally
+            {t("panels.browser.openExternally", "Open externally")}
           </button>
         </div>
         <p className="max-w-full truncate pt-1 font-mono text-[11px] text-subtle-foreground">
@@ -456,6 +491,7 @@ export function BrowserTabContent({
   onUpdate,
   onOpenInNewTab,
 }: BrowserTabContentProps) {
+  const { t } = useTranslation();
   const locationShortcut = useAppCommandShortcut("browser.focusLocation");
   const reloadShortcut = useAppCommandShortcut("browser.reload");
   const findShortcut = useAppCommandShortcut("browser.find");
@@ -1085,14 +1121,18 @@ export function BrowserTabContent({
           className="flex shrink-0 items-center gap-3 border-b border-border bg-surface-recessed px-3 py-2 text-xs"
         >
           <span className="min-w-0 flex-1 truncate">
-            {control.controllerLabel} is controlling this tab
+            {t(
+              "panels.browser.controllingTab",
+              "{controller} is controlling this tab",
+              { controller: control.controllerLabel },
+            )}
           </span>
           <button
             type="button"
             className="rounded px-2 py-1 hover:bg-state-hover"
             onClick={() => desktopBrowser.releaseControl?.(tabId)}
           >
-            Stop
+            {t("panels.browser.stopControl", "Stop")}
           </button>
           <button
             type="button"
@@ -1102,7 +1142,7 @@ export function BrowserTabContent({
               desktopBrowser.focus?.(tabId);
             }}
           >
-            Take over
+            {t("panels.browser.takeOver", "Take over")}
           </button>
         </div>
       ) : null}

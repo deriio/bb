@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useTranslation } from "@bb/i18n/react";
 import * as SelectPrimitive from "@radix-ui/react-select";
 
 import { cn } from "../../lib/utils";
@@ -53,8 +54,11 @@ function useCompactSelectList(): CompactSelectContextValue | null {
   return inList ? compact : null;
 }
 
-function readTriggerLabel(trigger: HTMLButtonElement | null): string {
-  if (trigger === null) return "Options";
+function readTriggerLabel(
+  trigger: HTMLButtonElement | null,
+  fallback: string,
+): string {
+  if (trigger === null) return fallback;
   const ariaLabel = trigger.getAttribute("aria-label")?.trim();
   if (ariaLabel) return ariaLabel;
   const labelledBy = (trigger.getAttribute("aria-labelledby") ?? "")
@@ -67,7 +71,7 @@ function readTriggerLabel(trigger: HTMLButtonElement | null): string {
     .map((label) => label.textContent?.trim())
     .filter(Boolean)
     .join(" ");
-  return labels || "Options";
+  return labels || fallback;
 }
 
 function Select({
@@ -80,6 +84,8 @@ function Select({
   children,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Root>) {
+  const { t } = useTranslation();
+  const defaultSelectLabel = t("sharedUi.select.defaultLabel", "Options");
   const overlay = useResponsiveRoot(
     controlledOpen,
     controlledOnOpenChange,
@@ -118,9 +124,10 @@ function Select({
         onOpenChange(false);
       },
       listboxId,
-      label: readTriggerLabel(trigger),
+      label: readTriggerLabel(trigger, defaultSelectLabel),
     };
   }, [
+    defaultSelectLabel,
     handleValueChange,
     isCompactViewport,
     listboxId,

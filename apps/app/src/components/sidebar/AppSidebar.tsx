@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import {
   useCallback,
   useEffect,
@@ -105,6 +106,7 @@ export function AppSidebar({
   isSettingsActive,
   alternateBody,
 }: AppSidebarProps) {
+  const { t } = useTranslation();
   const placement = sidebarNavigationPlacement(navigation);
   const [desktopInfo] = useState(getBbDesktopInfo);
   const isFramed = useIsSidebarFramed();
@@ -301,8 +303,12 @@ export function AppSidebar({
                     id: "settings" as const,
                     href: settingsRoutePath,
                     ariaLabel: settingsShortcut
-                      ? `Settings (${settingsShortcut.label})`
-                      : "Settings",
+                      ? t(
+                          "sidebar.settingsWithShortcut",
+                          "Settings ({shortcut})",
+                          { shortcut: settingsShortcut.label },
+                        )
+                      : t("common.settings", "Settings"),
                     ariaKeyShortcuts: settingsShortcut?.ariaKeyshortcuts,
                     onActivate: () => {
                       closeOnMobile();

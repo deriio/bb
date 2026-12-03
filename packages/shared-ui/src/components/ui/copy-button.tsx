@@ -6,6 +6,7 @@ import {
   type ComponentPropsWithoutRef,
   type ReactNode,
 } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import { cn } from "../../lib/utils";
 import { HOVER_REVEAL_NO_HOVER_VISIBLE_CLASS } from "./hover-reveal";
 import { Icon } from "./icon";
@@ -49,16 +50,19 @@ export const CopyIconButton = forwardRef<
     onCopy,
     className,
     iconClassName,
-    label = "Copy to clipboard",
+    label,
     ...rest
   },
   ref,
 ) {
+  const { t } = useTranslation();
+  const resolvedLabel =
+    label ?? t("sharedUi.copyButton.copyToClipboard", "Copy to clipboard");
   return (
     <button
       ref={ref}
       type="button"
-      aria-label={label}
+      aria-label={resolvedLabel}
       {...rest}
       className={cn(
         `inline-flex size-5 cursor-pointer items-center justify-center text-muted-foreground ${CONTROL_HOVER_TRANSITION} hover:text-foreground focus-visible:opacity-100`,

@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { SidebarFooterCustomizeHeader } from "./SidebarFooterCustomizeHeader";
 import { useEffect, useRef } from "react";
 import { closestCenter, DndContext, type DragEndEvent } from "@dnd-kit/core";
@@ -26,6 +27,7 @@ const BADGE_CLASS =
 
 export function SidebarFooterCustomize({ onDone }: { onDone: () => void }) {
   const preferences = useSidebarFooterPreferences();
+  const { t } = useTranslation();
   const containerRef = useRef<HTMLDivElement>(null);
   const footerRowRef = useRef<HTMLDivElement>(null);
   const moreGlyphRef = useRef<HTMLSpanElement>(null);
@@ -72,7 +74,7 @@ export function SidebarFooterCustomize({ onDone }: { onDone: () => void }) {
         className="relative flex items-center gap-1 overflow-hidden bg-sidebar-accent px-3 py-2"
       >
         <ul
-          aria-label="Footer icons"
+          aria-label={t("sidebar.footer.iconsAriaLabel", "Footer icons")}
           className="flex min-w-0 flex-1 items-center justify-between gap-1"
           onClickCapture={footerDnd.onClickCapture}
         >
@@ -113,9 +115,12 @@ export function SidebarFooterCustomize({ onDone }: { onDone: () => void }) {
       </div>
       {preferences.more.length > 0 && (
         <>
-          <ZoneLabel label="More menu" />
+          <ZoneLabel label={t("sidebar.footer.moreMenu", "More menu")} />
           <ul
-            aria-label="More menu items"
+            aria-label={t(
+              "sidebar.footer.moreMenuItems",
+              "More menu items",
+            )}
             className="space-y-0.5 px-2"
             onClickCapture={moreDnd.onClickCapture}
           >
@@ -157,6 +162,7 @@ function FooterIconTile({
   reorderDisabled: boolean;
   onRemove: () => void;
 }) {
+  const { t } = useTranslation();
   const { dragBindings, setNodeRef, style } = useSidebarSortable({
     id: item.key,
     disabled: reorderDisabled,
@@ -171,7 +177,9 @@ function FooterIconTile({
             ref={setActivatorNodeRef}
             {...attributes}
             {...listeners}
-            aria-label={`Reorder ${item.label}`}
+            aria-label={t("sidebar.footer.reorder", "Reorder {label}", {
+              label: item.label,
+            })}
             data-footer-icon={item.key}
             className={cn(
               SIDEBAR_FOOTER_ACTION_CLASS,
@@ -186,7 +194,11 @@ function FooterIconTile({
       </Tooltip>
       <button
         type="button"
-        aria-label={`Remove ${item.label} from footer`}
+        aria-label={t(
+          "sidebar.footer.removeFromFooter",
+          "Remove {label} from footer",
+          { label: item.label },
+        )}
         data-footer-placement-toggle={item.key}
         className={cn(BADGE_CLASS, "absolute -top-1.5 right-0")}
         onPointerDown={(event) => event.stopPropagation()}
@@ -209,6 +221,7 @@ function MoreMenuRow({
   addDisabled: boolean;
   onAdd: () => void;
 }) {
+  const { t } = useTranslation();
   const { dragBindings, setNodeRef, style } = useSidebarSortable({
     id: item.key,
     disabled: reorderDisabled,
@@ -226,7 +239,9 @@ function MoreMenuRow({
         ref={setActivatorNodeRef}
         {...attributes}
         {...listeners}
-        aria-label={`Reorder ${item.label}`}
+        aria-label={t("sidebar.footer.reorder", "Reorder {label}", {
+          label: item.label,
+        })}
         className="flex size-6 shrink-0 cursor-grab touch-none items-center justify-center rounded-sm text-subtle-foreground/60 hover:text-sidebar-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring active:cursor-grabbing"
       >
         <Icon name="DragDropVertical" className="size-4" />
@@ -236,7 +251,9 @@ function MoreMenuRow({
       <span className="relative flex size-6 shrink-0 items-center justify-center">
         <button
           type="button"
-          aria-label={`Add ${item.label} to footer`}
+          aria-label={t("sidebar.footer.addToFooter", "Add {label} to footer", {
+            label: item.label,
+          })}
           data-footer-placement-toggle={item.key}
           disabled={addDisabled}
           className={cn(BADGE_CLASS, "relative")}

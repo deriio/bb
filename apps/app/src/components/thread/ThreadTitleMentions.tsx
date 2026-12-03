@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import {
   createContext,
   use,
@@ -561,13 +562,19 @@ function threadMentionResource(
   return threadResourceFromThread(threadId, thread);
 }
 
-const UNRESOLVED_THREAD_MENTION_LABEL = "Thread";
-const UNAVAILABLE_THREAD_MENTION_LABEL = "Unavailable thread";
 const SECTION_MENTION_PREFIXES = ["section:", "folder:"] as const;
+
+function getUnresolvedThreadMentionLabel(): string {
+  return t("thread.mentions.unresolvedThread", "Thread");
+}
+
+function getUnavailableThreadMentionLabel(): string {
+  return t("promptbox.mentions.unavailableThread", "Unavailable thread");
+}
 
 function unresolvedThreadMentionResource(
   threadId: string,
-  label = UNRESOLVED_THREAD_MENTION_LABEL,
+  label = getUnresolvedThreadMentionLabel(),
 ): PromptMentionResource {
   return {
     kind: "thread",
@@ -682,7 +689,9 @@ function threadTitleTextSegments(
         resource === null && unresolvedThreadId === null ? null : token,
       text:
         resource?.label ??
-        (serializedThreadId === null ? token : UNRESOLVED_THREAD_MENTION_LABEL),
+        (serializedThreadId === null
+          ? token
+          : getUnresolvedThreadMentionLabel()),
     });
     cursor = matchEnd;
   }
@@ -781,7 +790,7 @@ export function useThreadTitleDisplayText(title: string): string {
             : (resolvedThreadsById.get(segment.unresolvedThreadId)?.label ??
               (segment.serializedText?.startsWith("@thread:") === true &&
               unavailableThreadIds.has(segment.unresolvedThreadId)
-                ? UNAVAILABLE_THREAD_MENTION_LABEL
+                ? getUnavailableThreadMentionLabel()
                 : segment.text)),
         )
         .join(""),
@@ -967,8 +976,8 @@ function ResolvingThreadTitleMention({
         resource={unresolvedThreadMentionResource(
           threadId,
           unavailableIds.has(threadId)
-            ? UNAVAILABLE_THREAD_MENTION_LABEL
-            : UNRESOLVED_THREAD_MENTION_LABEL,
+            ? getUnavailableThreadMentionLabel()
+            : getUnresolvedThreadMentionLabel(),
         )}
         serializedText={serializedText}
       />

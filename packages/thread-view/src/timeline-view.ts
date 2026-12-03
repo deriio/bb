@@ -11,13 +11,13 @@ import type {
   TimelineTurnRow,
   TimelineWorkRow,
 } from "@bb/server-contract";
+import { t, tp } from "@bb/i18n";
 import { assertNever } from "./assert-never.js";
 import { parseSentThreadMessage } from "./tool-call-parsing.js";
 import {
   getFileChangeAction,
   type FileChangeAction,
 } from "./file-change-summary.js";
-import { plural } from "./format-helpers.js";
 import {
   getTimelineActivityIntentDetailDedupeKey,
   hasTimelineExplorationIntent,
@@ -322,13 +322,26 @@ function explorationDetail(counts: TimelineWorkSummaryCounts): string | null {
     .map((kind): string | null => {
       switch (kind) {
         case "files":
-          return counts.files > 0 ? plural(counts.files, "file") : null;
+          return counts.files > 0
+            ? tp("threadView.summary.files", counts.files, {
+                one: "{count} file",
+                other: "{count} files",
+              })
+            : null;
         case "searches":
           return counts.searches > 0
-            ? plural(counts.searches, "search", "searches")
+            ? tp("threadView.summary.searches", counts.searches, {
+                one: "{count} search",
+                other: "{count} searches",
+              })
             : null;
         case "lists":
-          return counts.lists > 0 ? plural(counts.lists, "list") : null;
+          return counts.lists > 0
+            ? tp("threadView.summary.lists", counts.lists, {
+                one: "{count} list",
+                other: "{count} lists",
+              })
+            : null;
         default:
           return assertNever(kind);
       }
@@ -399,15 +412,34 @@ function approvalStatusSummaryLabel(
   }
 
   const details = [
-    commands > 0 ? plural(commands, "command") : null,
-    fileChanges > 0 ? plural(fileChanges, "file change") : null,
-    tools > 0 ? plural(tools, "tool") : null,
+    commands > 0
+      ? tp("threadView.summary.approval.commands", commands, {
+          one: "{count} command",
+          other: "{count} commands",
+        })
+      : null,
+    fileChanges > 0
+      ? tp("threadView.summary.approval.fileChanges", fileChanges, {
+          one: "{count} file change",
+          other: "{count} file changes",
+        })
+      : null,
+    tools > 0
+      ? tp("threadView.summary.approval.tools", tools, {
+          one: "{count} tool",
+          other: "{count} tools",
+        })
+      : null,
   ].filter((detail): detail is string => detail !== null);
   const detail = details.join(", ");
 
   return status === "denied"
-    ? `Denied ${detail}`
-    : `Waiting for approval on ${detail}`;
+    ? t("threadView.summary.approval.denied", "Denied {detail}", { detail })
+    : t(
+        "threadView.summary.approval.waiting",
+        "Waiting for approval on {detail}",
+        { detail },
+      );
 }
 
 function getTimelineWorkSummaryCategory(
@@ -459,19 +491,54 @@ function getOrderedSummaryCategories(
   return categories;
 }
 
-const FILE_CHANGE_VERBS_PRESENT: Record<FileChangeAction, string> = {
-  created: "Creating",
-  deleted: "Deleting",
-  edited: "Editing",
-  renamed: "Renaming",
-};
-
-const FILE_CHANGE_VERBS_PAST: Record<FileChangeAction, string> = {
-  created: "Created",
-  deleted: "Deleted",
-  edited: "Edited",
-  renamed: "Renamed",
-};
+function formatFileChangeSummaryAction(
+  action: FileChangeAction,
+  count: number,
+  active: boolean,
+): string {
+  switch (action) {
+    case "created":
+      return active
+        ? tp("threadView.summary.fileCreatedActive", count, {
+            one: "Creating {count} file",
+            other: "Creating {count} files",
+          })
+        : tp("threadView.summary.fileCreatedPast", count, {
+            one: "Created {count} file",
+            other: "Created {count} files",
+          });
+    case "deleted":
+      return active
+        ? tp("threadView.summary.fileDeletedActive", count, {
+            one: "Deleting {count} file",
+            other: "Deleting {count} files",
+          })
+        : tp("threadView.summary.fileDeletedPast", count, {
+            one: "Deleted {count} file",
+            other: "Deleted {count} files",
+          });
+    case "edited":
+      return active
+        ? tp("threadView.summary.fileEditedActive", count, {
+            one: "Editing {count} file",
+            other: "Editing {count} files",
+          })
+        : tp("threadView.summary.fileEditedPast", count, {
+            one: "Edited {count} file",
+            other: "Edited {count} files",
+          });
+    case "renamed":
+      return active
+        ? tp("threadView.summary.fileRenamedActive", count, {
+            one: "Renaming {count} file",
+            other: "Renaming {count} files",
+          })
+        : tp("threadView.summary.fileRenamedPast", count, {
+            one: "Renamed {count} file",
+            other: "Renamed {count} files",
+          });
+  }
+}
 
 function fileChangeSummaryPhrase(
   counts: TimelineWorkSummaryCounts,
@@ -492,15 +559,11 @@ function fileChangeSummaryPhrase(
 
   if (present.length === 1) {
     const { action, count } = present[0]!;
-    const verb = active
-      ? FILE_CHANGE_VERBS_PRESENT[action]
-      : FILE_CHANGE_VERBS_PAST[action];
-    return `${verb} ${plural(count, "file")}`;
+    return formatFileChangeSummaryAction(action, count, active);
   }
 
   const total = present.reduce((sum, p) => sum + p.count, 0);
-  const verb = active ? "Editing" : "Edited";
-  return `${verb} ${plural(total, "file")}`;
+  return formatFileChangeSummaryAction("edited", total, active);
 }
 
 function completedSummaryPhrase(
@@ -510,10 +573,17 @@ function completedSummaryPhrase(
 ): string | null {
   switch (category) {
     case "exploration":
-      return exploration ? `Explored ${exploration}` : null;
+      return exploration
+        ? t("threadView.summary.explored", "Explored {detail}", {
+            detail: exploration,
+          })
+        : null;
     case "commands":
       return counts.commands > 0
-        ? `Ran ${plural(counts.commands, "command")}`
+        ? tp("threadView.summary.ranCommands", counts.commands, {
+            one: "Ran {count} command",
+            other: "Ran {count} commands",
+          })
         : null;
     case "fileChanges":
       return fileChangeSummaryPhrase(counts, false);
@@ -525,17 +595,31 @@ function completedSummaryPhrase(
       return imageViewSummaryPhrase(counts, false);
     case "delegations":
       return counts.delegations > 0
-        ? `Ran ${plural(counts.delegations, "subagent")}`
+        ? tp("threadView.summary.ranDelegations", counts.delegations, {
+            one: "Ran {count} subagent",
+            other: "Ran {count} subagents",
+          })
         : null;
     case "tools":
-      return counts.tools > 0 ? `Ran ${plural(counts.tools, "tool")}` : null;
+      return counts.tools > 0
+        ? tp("threadView.summary.ranTools", counts.tools, {
+            one: "Ran {count} tool",
+            other: "Ran {count} tools",
+          })
+        : null;
     case "planUpdates":
       return counts.planUpdates > 0
-        ? `Updated plan ${plural(counts.planUpdates, "time")}`
+        ? tp("threadView.summary.updatedPlan", counts.planUpdates, {
+            one: "Updated plan {count} time",
+            other: "Updated plan {count} times",
+          })
         : null;
     case "extensions":
       return counts.extensions > 0
-        ? `Ran ${plural(counts.extensions, "plugin step")}`
+        ? tp("threadView.summary.ranExtensions", counts.extensions, {
+            one: "Ran {count} plugin step",
+            other: "Ran {count} plugin steps",
+          })
         : null;
     default:
       return assertNever(category);
@@ -549,10 +633,17 @@ function activeSummaryPhrase(
 ): string | null {
   switch (category) {
     case "exploration":
-      return exploration ? `Exploring ${exploration}` : null;
+      return exploration
+        ? t("threadView.summary.exploring", "Exploring {detail}", {
+            detail: exploration,
+          })
+        : null;
     case "commands":
       return counts.commands > 0
-        ? `Running ${plural(counts.commands, "command")}`
+        ? tp("threadView.summary.runningCommands", counts.commands, {
+            one: "Running {count} command",
+            other: "Running {count} commands",
+          })
         : null;
     case "fileChanges":
       return fileChangeSummaryPhrase(counts, true);
@@ -564,17 +655,28 @@ function activeSummaryPhrase(
       return imageViewSummaryPhrase(counts, true);
     case "delegations":
       return counts.delegations > 0
-        ? `Running ${plural(counts.delegations, "subagent")}`
+        ? tp("threadView.summary.runningDelegations", counts.delegations, {
+            one: "Running {count} subagent",
+            other: "Running {count} subagents",
+          })
         : null;
     case "tools":
       return counts.tools > 0
-        ? `Running ${plural(counts.tools, "tool")}`
+        ? tp("threadView.summary.runningTools", counts.tools, {
+            one: "Running {count} tool",
+            other: "Running {count} tools",
+          })
         : null;
     case "planUpdates":
-      return counts.planUpdates > 0 ? "Updating plan" : null;
+      return counts.planUpdates > 0
+        ? t("threadView.summary.updatingPlan", "Updating plan")
+        : null;
     case "extensions":
       return counts.extensions > 0
-        ? `Running ${plural(counts.extensions, "plugin step")}`
+        ? tp("threadView.summary.runningExtensions", counts.extensions, {
+            one: "Running {count} plugin step",
+            other: "Running {count} plugin steps",
+          })
         : null;
     default:
       return assertNever(category);
@@ -593,14 +695,26 @@ function webResearchSummaryPhrase(
 ): string | null {
   const parts: string[] = [];
   if (counts.webSearches > 0) {
-    parts.push(plural(counts.webSearches, "search query", "search queries"));
+    parts.push(
+      tp("threadView.summary.searchQueries", counts.webSearches, {
+        one: "{count} search query",
+        other: "{count} search queries",
+      }),
+    );
   }
   if (counts.webFetches > 0) {
-    parts.push(plural(counts.webFetches, "web page"));
+    parts.push(
+      tp("threadView.summary.webPages", counts.webFetches, {
+        one: "{count} web page",
+        other: "{count} web pages",
+      }),
+    );
   }
   if (parts.length === 0) return null;
-  const verb = active ? "Researching" : "Researched";
-  return `${verb} ${parts.join(", ")}`;
+  const detail = parts.join(", ");
+  return active
+    ? t("threadView.summary.researching", "Researching {detail}", { detail })
+    : t("threadView.summary.researched", "Researched {detail}", { detail });
 }
 
 function imageViewSummaryPhrase(
@@ -608,8 +722,15 @@ function imageViewSummaryPhrase(
   active: boolean,
 ): string | null {
   if (counts.imageViews === 0) return null;
-  const verb = active ? "Viewing" : "Viewed";
-  return `${verb} ${plural(counts.imageViews, "image")}`;
+  return active
+    ? tp("threadView.summary.viewingImages", counts.imageViews, {
+        one: "Viewing {count} image",
+        other: "Viewing {count} images",
+      })
+    : tp("threadView.summary.viewedImages", counts.imageViews, {
+        one: "Viewed {count} image",
+        other: "Viewed {count} images",
+      });
 }
 
 function imageGenerationSummaryPhrase(
@@ -617,8 +738,15 @@ function imageGenerationSummaryPhrase(
   active: boolean,
 ): string | null {
   if (counts.imageGenerations === 0) return null;
-  const verb = active ? "Generating" : "Generated";
-  return `${verb} ${plural(counts.imageGenerations, "image")}`;
+  return active
+    ? tp("threadView.summary.generatingImages", counts.imageGenerations, {
+        one: "Generating {count} image",
+        other: "Generating {count} images",
+      })
+    : tp("threadView.summary.generatedImages", counts.imageGenerations, {
+        one: "Generated {count} image",
+        other: "Generated {count} images",
+      });
 }
 
 interface TimelineWorkSummaryLabelParts {
@@ -649,7 +777,12 @@ export function buildTimelineWorkSummaryLabelParts(
     .filter((phrase): phrase is string => phrase !== null);
 
   if (phrases.length === 0) {
-    return { verb: active ? "Working" : "Worked", rest: "" };
+    return {
+      verb: active
+        ? t("threadView.summary.working", "Working")
+        : t("threadView.summary.worked", "Worked"),
+      rest: "",
+    };
   }
 
   return splitVerbAndRest(joinSummaryPhrases(phrases));

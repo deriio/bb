@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import {
   MOBILE_BRIDGE_VERSION,
   buildBridgeInjectionScript,
@@ -61,6 +62,7 @@ const ANDROID_VERSION_CODE = Number(nativeBuildVersion);
 const IDLE_SESSION = { status: "idle" } as const;
 
 export function ProfileWebViewScreen() {
+  const { t } = useTranslation();
   const { tokens } = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -158,7 +160,7 @@ export function ProfileWebViewScreen() {
       if (!canSwitchToProfile(profiles, activeProfile?.id ?? null, id)) return;
       router.setParams({ profileId: undefined, path: undefined });
       setActiveProfile(id).catch((error: unknown) => {
-        toast.error("Could not switch server", {
+        toast.error(t("mobile.servers.switchError", "Could not switch server"), {
           description: describeError(error),
         });
       });
@@ -308,7 +310,7 @@ export function ProfileWebViewScreen() {
             </Text>
             {screen.action === "retry" ? (
               <Button testID="shell-retry" onPress={retry}>
-                Try again
+                {t("mobile.common.tryAgain", "Try again")}
               </Button>
             ) : null}
             {screen.action === "re-pair" ? (
@@ -322,7 +324,7 @@ export function ProfileWebViewScreen() {
                   )
                 }
               >
-                Pair again
+                {t("mobile.webview.pairAgain", "Pair again")}
               </Button>
             ) : null}
             <Button
@@ -330,7 +332,7 @@ export function ProfileWebViewScreen() {
               testID="shell-device-settings"
               onPress={openDeviceSettings}
             >
-              Device settings
+              {t("mobile.webview.deviceSettings", "Device settings")}
             </Button>
           </View>
         </EmptyStatePanel>
@@ -441,7 +443,9 @@ export function ProfileWebViewScreen() {
         onError={(event) =>
           setLoad({
             kind: "failed",
-            detail: event.nativeEvent.description || "Unknown error",
+            detail:
+              event.nativeEvent.description ||
+              t("mobile.webview.unknownError", "Unknown error"),
           })
         }
         onHttpError={(event) => {
@@ -465,7 +469,7 @@ export function ProfileWebViewScreen() {
             testID="shell-server-error-device-settings"
             onPress={openDeviceSettings}
           >
-            Device settings
+            {t("mobile.webview.deviceSettings", "Device settings")}
           </Button>
         </View>
       ) : null}

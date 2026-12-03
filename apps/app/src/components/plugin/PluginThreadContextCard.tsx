@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { useAtom } from "jotai";
+import { useTranslation } from "@bb/i18n/react";
 import type { ExperimentalThreadContextCardProps } from "@get-bb/plugin-sdk";
 import { Button } from "@bb/shared-ui/button";
 import { CHROME_SUBTLE_ICON_BUTTON_FOREGROUND_CLASS } from "@bb/shared-ui/chrome-style-tokens";
@@ -415,6 +416,7 @@ const CARD_CLASS =
   "overflow-y-auto overflow-x-hidden rounded-md border border-border bg-popover p-2 text-popover-foreground";
 
 export function ThreadContextCard() {
+  const { t } = useTranslation();
   const state = usePaneState();
   const [pinned] = useAtom(pinnedAtom);
   const probeRef = useRef<HTMLSpanElement>(null);
@@ -437,7 +439,10 @@ export function ThreadContextCard() {
       {state.layout !== "banner" ? (
         <div
           role="group"
-          aria-label="Thread context"
+          aria-label={t(
+            "pluginsUi.threadContextCard.label",
+            "Thread context",
+          )}
           data-thread-context-card=""
           hidden={!isCardShown(state, pinned)}
           className={cn(
@@ -462,12 +467,15 @@ const HEADER_BUTTON_CLASS = cn(
 );
 
 export function ThreadContextCardHeaderButton() {
+  const { t } = useTranslation();
   const state = usePaneState();
   const [pinned, setPinned] = useAtom(pinnedAtom);
   if (state === null) return null;
   if (state.layout !== "banner") {
     const shown = isCardShown(state, pinned);
-    const label = shown ? "Unpin thread context" : "Pin thread context";
+    const label = shown
+      ? t("pluginsUi.threadContextCard.unpin", "Unpin thread context")
+      : t("pluginsUi.threadContextCard.pin", "Pin thread context");
     return (
       <Tooltip>
         <TooltipTrigger asChild>
@@ -492,6 +500,10 @@ export function ThreadContextCardHeaderButton() {
       </Tooltip>
     );
   }
+  const threadContextLabel = t(
+    "pluginsUi.threadContextCard.label",
+    "Thread context",
+  );
   return (
     <Popover open={state.popoverOpen} onOpenChange={state.setPopoverOpen}>
       <Tooltip>
@@ -501,24 +513,24 @@ export function ThreadContextCardHeaderButton() {
               type="button"
               variant="ghost"
               size="icon"
-              aria-label="Thread context"
+              aria-label={threadContextLabel}
               className={HEADER_BUTTON_CLASS}
             >
               <Icon name="LayoutList" />
             </Button>
           </PopoverTrigger>
         </TooltipTrigger>
-        <TooltipContent>Thread context</TooltipContent>
+        <TooltipContent>{threadContextLabel}</TooltipContent>
       </Tooltip>
       <PopoverContent
         align="end"
-        mobileTitle="Thread context"
+        mobileTitle={threadContextLabel}
         onOpenAutoFocus={(event) => event.preventDefault()}
         className="max-h-[min(36rem,calc(100dvh-6rem))] w-72 overflow-y-auto p-0 shadow-none"
       >
         <div
           role="group"
-          aria-label="Thread context"
+          aria-label={threadContextLabel}
           data-thread-context-card=""
           className="overflow-hidden p-2"
           onClick={(event) => {

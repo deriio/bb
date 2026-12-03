@@ -1,3 +1,5 @@
+import { t } from "@bb/i18n";
+import { useTranslation } from "@bb/i18n/react";
 import {
   createContext,
   memo,
@@ -935,8 +937,14 @@ const ConversationRowContent = memo(function ConversationRowContent({
               window.location.origin,
             ).toString(),
             {
-              successMessage: "Message link copied",
-              errorMessage: "Failed to copy message link",
+              successMessage: t(
+                "thread.timeline.messageLinkCopied",
+                "Message link copied",
+              ),
+              errorMessage: t(
+                "thread.timeline.messageLinkCopyFailed",
+                "Failed to copy message link",
+              ),
             },
           );
         };
@@ -1072,16 +1080,19 @@ const ConversationRowContent = memo(function ConversationRowContent({
 });
 
 function TimelineUnreadDivider() {
+  const { t } = useTranslation();
   return (
     <div
       role="separator"
-      aria-label="New messages"
+      aria-label={t("thread.timeline.newMessages", "New messages")}
       className={cn(
         "flex items-center gap-2 px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-timeline-accent",
       )}
       data-testid="thread-unread-divider"
     >
-      <span className="shrink-0">New</span>
+      <span className="shrink-0">
+        {t("thread.timeline.newBadge", "New")}
+      </span>
       <span className="h-px min-w-0 flex-1 bg-timeline-accent" aria-hidden />
     </div>
   );
@@ -1337,7 +1348,7 @@ function TimelineDetailLoadError({
         className="h-7 cursor-pointer border-destructive px-2 text-destructive hover:text-destructive"
       >
         <Icon name="RotateCcw" />
-        Retry
+        {t("common.retry", "Retry")}
       </Button>
     </div>
   );
@@ -1350,13 +1361,19 @@ function LoadEarlierTimelineDetailRow({
   isLoading: boolean;
   onClick: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <TimelineActionRowHeader
       disabled={isLoading}
       onClick={onClick}
       summaryClassName={PAST_ROW_DIM_CLASS_NAME}
     >
-      {isLoading ? "Loading earlier activity..." : "Load earlier activity"}
+      {isLoading
+        ? t(
+            "thread.timeline.loadingEarlierActivity",
+            "Loading earlier activity...",
+          )
+        : t("thread.timeline.loadEarlierActivity", "Load earlier activity")}
     </TimelineActionRowHeader>
   );
 }
@@ -1684,7 +1701,9 @@ function SentThreadMessageRow({
       resolveMentionLink={context.resolveMentionLink}
       sourceIsPluginSideChat={false}
       sourceKind="agent-recipient"
-      sourceName={recipient?.title ?? "Agent"}
+      sourceName={
+        recipient?.title ?? t("promptbox.banner.queue.agent", "Agent")
+      }
       sourceProjectId={recipient?.projectId ?? null}
       sourceThreadId={message.threadId}
       systemMessageKind="unlabeled"

@@ -6,6 +6,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import type { SystemAppUpdateResult } from "@bb/server-contract";
 import { terminalOutputToPlainText } from "@bb/text-utils";
 import { Button } from "@bb/shared-ui/button";
@@ -50,6 +51,7 @@ export function AppUpdateHost({
   onRevisionChanged?: () => void;
   restartPatienceMs?: number;
 } = {}) {
+  const { t } = useTranslation();
   const status = useAppUpdateStatus();
   const acknowledge = useAcknowledgeAppUpdate();
   const announcedResultIds = useRef(new Set<string>());
@@ -93,12 +95,12 @@ export function AppUpdateHost({
         ? {}
         : { description: presentation.description }),
       action: {
-        label: "Details",
+        label: t("upd.details", "Details"),
         onClick: () => openAppUpdateResultDetails(pendingResult),
       },
       duration: FAILURE_TOAST_DURATION_MS,
     });
-  }, [acknowledgeResult, pendingResult]);
+  }, [acknowledgeResult, pendingResult, t]);
 
   return (
     <>
@@ -119,12 +121,15 @@ export function AppUpdateHost({
             { id: result.id },
             {
               onError: (error) => {
-                appToast.error("Couldn't dismiss the update result", {
-                  description: getMutationErrorMessage({
-                    error,
-                    fallbackMessage: "Try again.",
-                  }),
-                });
+                appToast.error(
+                  t("upd.dismissErr", "Couldn't dismiss the update result"),
+                  {
+                    description: getMutationErrorMessage({
+                      error,
+                      fallbackMessage: t("upd.tryAgain", "Try again."),
+                    }),
+                  },
+                );
               },
               onSuccess: closeAppUpdateResultDetails,
             },
@@ -144,6 +149,7 @@ export function AppUpdateRestartingOverlay({
   patienceMs: number;
   targetRevision: string;
 }) {
+  const { t } = useTranslation();
   const titleId = useId();
   const descriptionId = useId();
   const layerRef = useRef<HTMLDivElement>(null);
@@ -176,18 +182,26 @@ export function AppUpdateRestartingOverlay({
               id={titleId}
               className="text-base leading-tight font-semibold tracking-tight text-foreground"
             >
-              Updating bb to {targetRevision}
+              {t("upd.updatingTo", "Updating bb to {target}", {
+                target: targetRevision,
+              })}
             </h2>
             <p id={descriptionId} className="text-sm text-muted-foreground">
               {overdue
-                ? "bb hasn't come back yet. A source rebuild can take a few minutes; if it doesn't return, check the terminal running bb."
-                : "bb is restarting into the new version. This page reconnects on its own when it is back."}
+                ? t(
+                    "upd.overdue",
+                    "bb hasn't come back yet. A source rebuild can take a few minutes; if it doesn't return, check the terminal running bb.",
+                  )
+                : t(
+                    "upd.restarting",
+                    "bb is restarting into the new version. This page reconnects on its own when it is back.",
+                  )}
             </p>
           </div>
           {overdue ? (
             <div className="flex justify-end">
               <Button type="button" variant="outline" onClick={onDismiss}>
-                Dismiss
+                {t("common.dismiss", "Dismiss")}
               </Button>
             </div>
           ) : null}
@@ -208,6 +222,7 @@ export function AppUpdateResultDialog({
   onClose: () => void;
   onDismiss: (result: SystemAppUpdateResult) => void;
 }) {
+  const { t } = useTranslation();
   const [lastShownResult, setLastShownResult] =
     useState<SystemAppUpdateResult | null>(result);
   if (result !== null && result !== lastShownResult) {
@@ -236,15 +251,18 @@ export function AppUpdateResultDialog({
               <DialogTitle>{presentation.title}</DialogTitle>
               <DialogDescription>
                 {presentation.description ??
-                  "bb kept running the version it had before."}
+                  t(
+                    "upd.keptPrev",
+                    "bb kept running the version it had before.",
+                  )}
               </DialogDescription>
             </DialogHeader>
             {log === "" ? null : (
               <div className="relative overflow-hidden rounded-md border bg-background">
                 <CopyButton
                   text={log}
-                  label="Copy update log"
-                  successMessage="Update log copied"
+                  label={t("upd.copyLog", "Copy update log")}
+                  successMessage={t("upd.copiedLog", "Update log copied")}
                   className="absolute right-2 top-2 z-10 opacity-70 transition-opacity hover:opacity-100 focus-visible:opacity-100"
                   iconClassName="size-3"
                 />
@@ -258,7 +276,7 @@ export function AppUpdateResultDialog({
             )}
             <DialogFooter>
               <Button type="button" variant="outline" onClick={onClose}>
-                Close
+                {t("common.close", "Close")}
               </Button>
               {current.acknowledged ? null : (
                 <Button
@@ -266,7 +284,7 @@ export function AppUpdateResultDialog({
                   disabled={dismissPending}
                   onClick={() => onDismiss(current)}
                 >
-                  Dismiss
+                  {t("common.dismiss", "Dismiss")}
                 </Button>
               )}
             </DialogFooter>

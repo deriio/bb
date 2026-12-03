@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { useMemo, type ComponentProps, type ReactNode } from "react";
 import type { ExperimentalThreadEnvironment } from "@get-bb/plugin-sdk";
 import { cn } from "@bb/shared-ui/lib/utils";
@@ -67,6 +68,7 @@ function ThreadDetailSecondaryContentBody({
   renderHostedPanel,
   secondaryPanel,
 }: ThreadDetailSecondaryContentProps) {
+  const { t } = useTranslation();
   const paneContext = useOptionalPaneContext();
   const composerHost = usePluginComposerHost();
   const { renderBrowserDeck, ...threadSecondaryPanelProps } = secondaryPanel;
@@ -96,7 +98,10 @@ function ThreadDetailSecondaryContentBody({
         panelGroupKey="thread-detail"
         resetKey={threadId}
         contentKey={threadId}
-        drawerLabel="Thread details"
+        drawerLabel={t(
+          "threadDetail.secondaryPanel.drawerLabel",
+          "Thread details",
+        )}
         drawerFallback={drawerFallback}
         mainPanelId="thread-detail-timeline-panel"
         mainHeader={header}

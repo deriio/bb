@@ -1,3 +1,5 @@
+import { t } from "@bb/i18n";
+import { useTranslation } from "@bb/i18n/react";
 import { useEffect, useState, type FormEvent } from "react";
 import type { ThreadQueuedMessage } from "@bb/domain";
 import { Button } from "@bb/shared-ui/button";
@@ -96,14 +98,19 @@ async function saveQueuedMessageSendTime({
     onDone();
     appToast.success(
       sendAt === null
-        ? "Send time removed"
-        : `Sending ${formatScheduleTime(sendAt, Date.now())}`,
+        ? t("promptbox.banner.sendTime.removed", "Send time removed")
+        : t("promptbox.banner.sendTime.sendingAt", "Sending {time}", {
+            time: formatScheduleTime(sendAt, Date.now()),
+          }),
     );
   } catch (saveError: unknown) {
     setError(
       getMutationErrorMessage({
         error: saveError,
-        fallbackMessage: "Failed to change when the queued message sends",
+        fallbackMessage: t(
+          "promptbox.banner.sendTime.changeFailed",
+          "Failed to change when the queued message sends",
+        ),
         lifecycleOperation: "update_queued_message",
       }),
     );
@@ -125,6 +132,7 @@ function QueuedMessageSendTimeForm({
   onDone: () => void;
   onChangeSendTime: (request: QueuedMessageSendTimeRequest) => Promise<void>;
 }) {
+  const { t } = useTranslation();
   const [now, setNow] = useState(() => Date.now());
   const [selection, setSelection] = useState(() =>
     initialSelection(queuedMessage.sendAt, now),
@@ -168,9 +176,14 @@ function QueuedMessageSendTimeForm({
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Change send time</DialogTitle>
+        <DialogTitle>
+          {t("promptbox.banner.sendTime.title", "Change send time")}
+        </DialogTitle>
         <DialogDescription>
-          Choose when this message should send.
+          {t(
+            "promptbox.banner.sendTime.description",
+            "Choose when this message should send.",
+          )}
         </DialogDescription>
       </DialogHeader>
       <form className="flex flex-col gap-4 text-sm" onSubmit={handleSubmit}>
@@ -197,7 +210,7 @@ function QueuedMessageSendTimeForm({
             type="button"
             variant="ghost"
           >
-            Remove send time
+            {t("promptbox.banner.sendTime.remove", "Remove send time")}
           </Button>
           <Button
             disabled={busy}
@@ -205,10 +218,12 @@ function QueuedMessageSendTimeForm({
             type="button"
             variant="outline"
           >
-            Cancel
+            {t("common.cancel", "Cancel")}
           </Button>
           <Button disabled={busy || !preview.ok} type="submit">
-            {busy ? "Saving…" : "Save"}
+            {busy
+              ? t("promptbox.banner.sendTime.saving", "Saving…")
+              : t("common.save", "Save")}
           </Button>
         </div>
       </form>

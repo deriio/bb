@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import { UPDATE_ACTION_ICON } from "@bb/domain/update-state";
 import { Button } from "@bb/shared-ui/button";
 import { Icon } from "@bb/shared-ui/icon";
@@ -49,14 +50,17 @@ export function PluginRowSignalView({
   onStatusClick: (trigger: HTMLButtonElement) => void;
   statusPresentation?: "standalone" | "badge";
 }) {
+  const { t } = useTranslation();
   if (signal.kind === "update") {
     const readableVersion = isReadablePluginVersion(signal.version)
       ? signal.version
       : null;
     const updateDescription =
       readableVersion === null
-        ? "Update available"
-        : `Update to ${readableVersion}`;
+        ? t("pluginsUi.rowSignal.updateAvailable", "Update available")
+        : t("pluginsUi.rowSignal.updateTo", "Update to {version}", {
+            version: readableVersion,
+          });
     return (
       <TooltipProvider delayDuration={250}>
         <Tooltip>

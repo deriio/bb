@@ -1,6 +1,7 @@
 import type { PluginCatalogSearchEntry } from "@/hooks/queries/plugin-catalog-queries";
 import { usePluginCollectionParams } from "./usePluginCollectionParams";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useIsCompactViewport } from "@bb/shared-ui/hooks/use-compact-viewport";
 import { Icon } from "@bb/shared-ui/icon";
@@ -48,6 +49,7 @@ export function BrowsePluginsTab({
   onOpenPlugin: (pluginId: string, trigger: HTMLButtonElement) => void;
   onInstallFromSource: () => void;
 }) {
+  const { t, tp } = useTranslation();
   const isCompact = useIsCompactViewport();
   const {
     searchParams,
@@ -89,10 +91,12 @@ export function BrowsePluginsTab({
   const notifiedSavedResultsError = useRef(false);
   useEffect(() => {
     if (savedResultsError && !notifiedSavedResultsError.current) {
-      appToast.warning("Couldn’t refresh plugins.");
+      appToast.warning(
+        t("pluginsUi.browse.refreshWarning", "Couldn’t refresh plugins."),
+      );
     }
     notifiedSavedResultsError.current = savedResultsError;
-  }, [savedResultsError]);
+  }, [savedResultsError, t]);
   const selectedShelf = useMemo(
     () =>
       shelfKey === null
@@ -213,7 +217,7 @@ export function BrowsePluginsTab({
               className="-ml-1 inline-flex items-center gap-1 rounded-sm px-1 text-xs text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
               <Icon name="ChevronLeft" className="size-3" aria-hidden />
-              Browse plugins
+              {t("pluginsUi.browse.backLink", "Browse plugins")}
             </Link>
             {selectedShelf === undefined ? null : (
               <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold text-foreground">
@@ -228,7 +232,11 @@ export function BrowsePluginsTab({
                 </span>{" "}
                 <span className="rounded-md bg-muted px-2 py-1 text-2xs font-medium tabular-nums text-subtle-foreground">
                   {selectedShelf.entries.length.toLocaleString()}{" "}
-                  {selectedShelf.entries.length === 1 ? "plugin" : "plugins"}
+                  {tp(
+                    "pluginsUi.browse.pluginWord",
+                    selectedShelf.entries.length,
+                    { one: "plugin", other: "plugins" },
+                  )}
                 </span>
               </h1>
             )}
@@ -237,7 +245,10 @@ export function BrowsePluginsTab({
           <>
             {isCompact ? (
               <ResourceTabDescription>
-                {PLUGINS_BROWSE_DESCRIPTION}
+                {t(
+                  "pluginsUi.collection.browseDescription",
+                  PLUGINS_BROWSE_DESCRIPTION,
+                )}
               </ResourceTabDescription>
             ) : (
               <div className="flex items-center justify-between gap-3">
@@ -275,30 +286,51 @@ export function BrowsePluginsTab({
             (shelfKey !== null &&
               trimmedQuery !== "" &&
               searchQuery.isPending) ? (
-              <ResourceListState state="loading" message="Loading plugins" />
+              <ResourceListState
+                state="loading"
+                message={t("pluginsUi.overview.loading", "Loading plugins")}
+              />
             ) : activeQuery.isError && entries.length === 0 ? (
               <ResourceListState
                 state="error"
-                message="The plugin catalog is not available."
+                message={t(
+                  "pluginsUi.browse.catalogUnavailable",
+                  "The plugin catalog is not available.",
+                )}
                 onRetry={() => void activeQuery.refetch()}
               />
             ) : shelfKey !== null && selectedShelf === undefined ? (
-              <ResourceListState state="empty" message="Shelf not found." />
+              <ResourceListState
+                state="empty"
+                message={t(
+                  "pluginsUi.browse.shelfNotFound",
+                  "Shelf not found.",
+                )}
+              />
             ) : entries.length === 0 ? (
               <ResourceListState
                 state="empty"
-                message="No plugins match this search."
+                message={t(
+                  "pluginsUi.browse.emptySearch",
+                  "No plugins match this search.",
+                )}
               />
             ) : searchQuery.isError && searchQuery.data === undefined ? (
               <ResourceListState
                 state="error"
-                message="The plugin search is not available."
+                message={t(
+                  "pluginsUi.browse.searchUnavailable",
+                  "The plugin search is not available.",
+                )}
                 onRetry={() => void searchQuery.refetch()}
               />
             ) : filteredEntries.length === 0 ? (
               <ResourceListState
                 state="empty"
-                message="No plugins match these category filters."
+                message={t(
+                  "pluginsUi.browse.emptyCategoryFilters",
+                  "No plugins match these category filters.",
+                )}
               />
             ) : shelvesMode && trimmedQuery === "" ? null : (
               <PluginCatalogGrid
@@ -344,6 +376,7 @@ function BrowseShelf({
   onUninstall?: (entry: PluginCatalogSearchEntry) => void;
   onOpenPlugin: (pluginId: string, trigger: HTMLButtonElement) => void;
 }) {
+  const { t } = useTranslation();
   const [searchParams] = useSearchParams();
   const shelfParams = new URLSearchParams(searchParams);
   shelfParams.set("shelf", shelf.key);
@@ -384,9 +417,13 @@ function BrowseShelf({
                 pathname: getPluginsRoutePath(),
                 search: shelfParams.toString(),
               }}
-              aria-label={`View all ${shelf.label}`}
+              aria-label={t(
+                "pluginsUi.browse.viewAllAriaLabel",
+                "View all {label}",
+                { label: shelf.label },
+              )}
             >
-              View all
+              {t("pluginsUi.browse.viewAll", "View all")}
             </Link>
           </ResourceShelfAction>
         ) : undefined

@@ -1,3 +1,5 @@
+import { t as translate, tp as translatePlural } from "@bb/i18n";
+import { useTranslation } from "@bb/i18n/react";
 import { pluginInstallBadge } from "@bb/domain/plugin-install-badge";
 import { PluginBrandIcon } from "@bb/shared-ui/plugin-icon";
 import { useState, type ReactNode } from "react";
@@ -38,14 +40,16 @@ export function pluginInstallCountPresentation(
   const badge = pluginInstallBadge(entry, now);
   if (badge === null) return undefined;
   if (badge.kind === "builtin") {
+    const label = translate("pluginsUi.pluginUi.builtIn", "Built in");
     return {
-      display: "Built in",
-      accessibleLabel: "Built in",
+      display: label,
+      accessibleLabel: label,
       tone: "builtin",
     };
   }
   if (badge.kind === "new") {
-    return { display: "New", accessibleLabel: "New", tone: "new" };
+    const label = translate("pluginsUi.pluginUi.new", "New");
+    return { display: label, accessibleLabel: label, tone: "new" };
   }
   return countPresentation(badge.installs);
 }
@@ -53,7 +57,17 @@ export function pluginInstallCountPresentation(
 function countPresentation(installs: number): PluginInstallCountPresentation {
   return {
     display: PLUGIN_INSTALL_COUNT_FORMATTER.format(installs),
-    accessibleLabel: `${installs.toLocaleString()} ${installs === 1 ? "install" : "installs"}`,
+    accessibleLabel: translate(
+      "pluginsUi.pluginUi.installsCount",
+      "{formatted} {installWord}",
+      {
+        formatted: installs.toLocaleString(),
+        installWord: translatePlural("pluginsUi.pluginUi.installWord", installs, {
+          one: "install",
+          other: "installs",
+        }),
+      },
+    ),
     tone: "count",
   };
 }
@@ -321,6 +335,7 @@ export function KeyValueGrid({
 }
 
 export function FullTrustWarning() {
+  const { t } = useTranslation();
   return (
     <p
       className="flex items-start gap-1.5 text-2xs leading-snug text-subtle-foreground"
@@ -328,8 +343,10 @@ export function FullTrustWarning() {
     >
       <Icon name="Lock" className="mt-0.5 size-3 shrink-0" />
       <span>
-        Plugins run as full-trust code with access to your computer. Only
-        install from sources you trust.
+        {t(
+          "pluginsUi.pluginUi.fullTrustWarning",
+          "Plugins run as full-trust code with access to your computer. Only install from sources you trust.",
+        )}
       </span>
     </p>
   );
@@ -342,6 +359,7 @@ export function RollbackNote({
   fromVersion: string;
   toVersion: string;
 }) {
+  const { t } = useTranslation();
   return (
     <div
       className="flex gap-2.5 rounded-lg border border-border bg-muted/30 px-3 py-2.5 text-xs text-muted-foreground"
@@ -349,8 +367,11 @@ export function RollbackNote({
     >
       <Icon name="RotateCcw" className="mt-0.5 size-3.5 shrink-0" />
       <span>
-        Your plugin data is snapshotted first — if {toVersion} fails to start,
-        bb restores {fromVersion} and its data automatically.
+        {t(
+          "pluginsUi.pluginUi.rollbackNote",
+          "Your plugin data is snapshotted first — if {toVersion} fails to start, bb restores {fromVersion} and its data automatically.",
+          { toVersion, fromVersion },
+        )}
       </span>
     </div>
   );

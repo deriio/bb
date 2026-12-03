@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import type { BranchPickerProps } from "@get-bb/plugin-sdk";
 import { BranchPicker } from "@bb/shared-ui/branch-picker";
 import { usePluginBranches } from "./usePluginBranchPickerState";
@@ -12,6 +13,7 @@ export function PluginBranchPicker({
   placeholder,
   disabled,
 }: BranchPickerProps) {
+  const { t } = useTranslation();
   const [searchQuery, setSearchQuery] = useState("");
   const { branches, remoteBranches, isLoading, refresh } = usePluginBranches({
     hostId,
@@ -20,7 +22,8 @@ export function PluginBranchPicker({
   });
   const enabled = hostId !== null && projectId !== null;
   const prefix = label === undefined ? "" : `${label} `;
-  const emptyLabel = placeholder ?? "Select branch";
+  const emptyLabel =
+    placeholder ?? t("pluginsUi.branchPicker.selectBranch", "Select branch");
   const triggerLabel = value === null ? emptyLabel : `${prefix}${value}`;
   const handleOpenChange = useCallback(
     (open: boolean) => {

@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import {
   formatTimelinePath,
   type TimelinePathDisplayMode,
@@ -82,13 +83,13 @@ export function getFileChangeAction(change: FileChangeLike): FileChangeAction {
 export function getFileChangeActionPastTense(action: FileChangeAction): string {
   switch (action) {
     case "created":
-      return "Created";
+      return t("threadView.fileChange.past.created", "Created");
     case "deleted":
-      return "Deleted";
+      return t("threadView.fileChange.past.deleted", "Deleted");
     case "renamed":
-      return "Renamed";
+      return t("threadView.fileChange.past.renamed", "Renamed");
     case "edited":
-      return "Edited";
+      return t("threadView.fileChange.past.edited", "Edited");
   }
 }
 
@@ -97,13 +98,13 @@ export function getFileChangeActionPresentTense(
 ): string {
   switch (action) {
     case "created":
-      return "Creating";
+      return t("threadView.fileChange.present.created", "Creating");
     case "deleted":
-      return "Deleting";
+      return t("threadView.fileChange.present.deleted", "Deleting");
     case "renamed":
-      return "Renaming";
+      return t("threadView.fileChange.present.renamed", "Renaming");
     case "edited":
-      return "Editing";
+      return t("threadView.fileChange.present.edited", "Editing");
   }
 }
 
@@ -112,13 +113,55 @@ export function getFileChangeActionInfinitive(
 ): string {
   switch (action) {
     case "created":
-      return "create";
+      return t("threadView.fileChange.infinitive.created", "create");
     case "deleted":
-      return "delete";
+      return t("threadView.fileChange.infinitive.deleted", "delete");
     case "renamed":
-      return "rename";
+      return t("threadView.fileChange.infinitive.renamed", "rename");
     case "edited":
-      return "edit";
+      return t("threadView.fileChange.infinitive.edited", "edit");
+  }
+}
+
+export function getFileChangeActionFailedTitle(
+  action: FileChangeAction,
+): string {
+  switch (action) {
+    case "created":
+      return t("threadView.fileChange.failed.created", "Failed to create");
+    case "deleted":
+      return t("threadView.fileChange.failed.deleted", "Failed to delete");
+    case "renamed":
+      return t("threadView.fileChange.failed.renamed", "Failed to rename");
+    case "edited":
+      return t("threadView.fileChange.failed.edited", "Failed to edit");
+  }
+}
+
+export function getFileChangeActionInterruptedTitle(
+  action: FileChangeAction,
+): string {
+  switch (action) {
+    case "created":
+      return t(
+        "threadView.fileChange.interrupted.created",
+        "Interrupted while creating",
+      );
+    case "deleted":
+      return t(
+        "threadView.fileChange.interrupted.deleted",
+        "Interrupted while deleting",
+      );
+    case "renamed":
+      return t(
+        "threadView.fileChange.interrupted.renamed",
+        "Interrupted while renaming",
+      );
+    case "edited":
+      return t(
+        "threadView.fileChange.interrupted.edited",
+        "Interrupted while editing",
+      );
   }
 }
 

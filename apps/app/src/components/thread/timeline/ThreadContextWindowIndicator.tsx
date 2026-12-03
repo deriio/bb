@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { useId, useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@bb/shared-ui/popover";
 import type { ThreadContextWindowUsage } from "@bb/server-contract";
@@ -30,6 +31,7 @@ export function ThreadContextWindowCard({
   usage,
   className,
 }: ThreadContextWindowCardProps) {
+  const { t } = useTranslation();
   const details = usage.snapshot?.categories.length
     ? usage.snapshot
     : undefined;
@@ -48,7 +50,9 @@ export function ThreadContextWindowCard({
 
   const usedTokensLabel = formatCompactTokenCount(usage.usedTokens);
   const windowTokensLabel = formatCompactTokenCount(usage.modelContextWindow);
-  const titleLabel = usage.estimated ? "Estimated context" : "Context window";
+  const titleLabel = usage.estimated
+    ? t("thread.timeline.estimatedContext", "Estimated context")
+    : t("thread.timeline.contextWindow", "Context window");
   const costLabel = usage.cost ? formatUsageCost(usage.cost) : null;
 
   return (
@@ -72,7 +76,9 @@ export function ThreadContextWindowCard({
             {titleLabel}
           </span>
           <span className={cn("font-medium tabular-nums", toneClass)}>
-            {usedPercent}% used
+            {t("thread.timeline.percentUsed", "{percent}% used", {
+              percent: usedPercent,
+            })}
           </span>
         </div>
         <div
@@ -113,9 +119,15 @@ export function ThreadContextWindowCard({
             >
               {usedTokensLabel}
             </span>{" "}
-            / {windowTokensLabel} tokens
+            {t("thread.timeline.tokensUnit", "/ {window} tokens", {
+              window: windowTokensLabel,
+            })}
           </span>
-          <span>{leftPercent}% left</span>
+          <span>
+            {t("thread.timeline.percentLeft", "{percent}% left", {
+              percent: leftPercent,
+            })}
+          </span>
         </div>
         {costLabel ? (
           <div
@@ -124,7 +136,7 @@ export function ThreadContextWindowCard({
               details && detailsExpanded && "order-3",
             )}
           >
-            <span>Session cost</span>
+            <span>{t("thread.timeline.sessionCost", "Session cost")}</span>
             <span>{costLabel}</span>
           </div>
         ) : null}
@@ -146,7 +158,9 @@ export function ThreadContextWindowCard({
             aria-controls={detailsId}
             onClick={() => setDetailsExpanded((value) => !value)}
           >
-            {detailsExpanded ? "Hide details" : "Show details"}
+            {detailsExpanded
+              ? t("thread.pending.hideDetails", "Hide details")
+              : t("thread.pending.showDetails", "Show details")}
             <svg
               viewBox="0 0 16 16"
               fill="none"
@@ -172,6 +186,7 @@ export function ThreadContextWindowIndicator({
   usage,
   defaultOpen,
 }: ThreadContextWindowIndicatorProps) {
+  const { t } = useTranslation();
   const details = usage.snapshot?.categories.length
     ? usage.snapshot
     : undefined;
@@ -200,7 +215,9 @@ export function ThreadContextWindowIndicator({
         ? "text-warning-text"
         : "text-muted-foreground";
 
-  const titleLabel = usage.estimated ? "Estimated context" : "Context window";
+  const titleLabel = usage.estimated
+    ? t("thread.timeline.estimatedContext", "Estimated context")
+    : t("thread.timeline.contextWindow", "Context window");
 
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
@@ -209,7 +226,11 @@ export function ThreadContextWindowIndicator({
           type="button"
           {...triggerHoverProps}
           className="-m-1 inline-flex size-8 cursor-pointer max-md:pointer-coarse:my-0 max-md:pointer-coarse:-mr-3 max-md:pointer-coarse:-ml-1 max-md:pointer-coarse:h-11 max-md:w-auto max-md:gap-1.5 max-md:pointer-coarse:pl-2 max-md:pointer-coarse:pr-3.5 items-center justify-center rounded-full transition-colors hover:bg-state-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          aria-label={`Context window ${usedPercent}% used`}
+          aria-label={t(
+            "thread.timeline.contextWindowAria",
+            "Context window {percent}% used",
+            { percent: usedPercent },
+          )}
         >
           <span
             aria-hidden="true"

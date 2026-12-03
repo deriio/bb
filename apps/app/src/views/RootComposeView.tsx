@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { AppPanelTabsPublisher } from "@/lib/app-panel-tabs";
 import { appendQuoteAndAttachmentsToDraft } from "@bb/client-core";
 import type { ComposerAttachment, NewThreadRequest } from "@get-bb/plugin-sdk";
@@ -244,8 +245,11 @@ export function RootComposeRightPanelToggle({
   isOpen,
   onToggle,
 }: RootComposeRightPanelToggleProps) {
+  const { t } = useTranslation();
   const shortcut = useAppCommandShortcut("panel.toggle");
-  const rightPanelLabel = isOpen ? "Hide right panel" : "Show right panel";
+  const rightPanelLabel = isOpen
+    ? t("shell.hidePanel", "Hide right panel")
+    : t("shell.showPanel", "Show right panel");
   const rightPanelIconName = RIGHT_PANEL_TOGGLE_ICON_NAME;
 
   return (
@@ -471,6 +475,7 @@ function RootComposeSurface({
   rootComposeProjectId,
   setRootComposeProjectId,
 }: RootComposeSurfaceProps) {
+  const { t } = useTranslation();
   const paneContext = useOptionalPaneContext();
   const isFocusedPane = paneContext?.isFocused ?? true;
   const location = useLocation();
@@ -1385,7 +1390,7 @@ function RootComposeSurface({
     return (
       <PageShell contentClassName="min-h-full items-center justify-center">
         <p className="py-12 text-center text-sm text-destructive">
-          Failed to load projects.
+          {t("compose.projectsErr", "Failed to load projects.")}
         </p>
       </PageShell>
     );

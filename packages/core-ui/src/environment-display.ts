@@ -1,4 +1,5 @@
 import type { Environment } from "@bb/domain";
+import { t } from "@bb/i18n";
 
 type EnvironmentDisplayHostLocality = "local" | "remote";
 
@@ -104,24 +105,29 @@ export function formatEnvironmentDisplay({
         : null);
   const lifecycleLabel =
     lifecycle === "removed"
-      ? "Unavailable — machine removed"
+      ? t("coreUi.env.lifecycle.removed", "Unavailable — machine removed")
       : lifecycle === "removing"
-        ? "Machine removal in progress"
+        ? t("coreUi.env.lifecycle.removing", "Machine removal in progress")
         : lifecycle === "cleanup-failed"
-          ? "Machine cleanup failed"
+          ? t("coreUi.env.lifecycle.cleanupFailed", "Machine cleanup failed")
           : lifecycle === "destroyed"
-            ? "Environment unavailable"
+            ? t("coreUi.env.lifecycle.destroyed", "Environment unavailable")
             : lifecycle === "provisioning"
-              ? "Provisioning"
+              ? t("coreUi.env.lifecycle.provisioning", "Provisioning")
               : null;
   const providerLabel = resolveEnvironmentProviderLabel(
     environment.environmentProviderId,
     providerLookup,
   );
-  const localityLabel = host.locality === "remote" ? "Remote" : "Local";
+  const localityLabel =
+    host.locality === "remote"
+      ? t("coreUi.env.locality.remote", "Remote")
+      : t("coreUi.env.locality.local", "Local");
   const namedLabel =
     providerLabel ??
-    (host.locality === "remote" ? "Working remotely" : "Working locally");
+    (host.locality === "remote"
+      ? t("coreUi.env.workingRemotely", "Working remotely")
+      : t("coreUi.env.workingLocally", "Working locally"));
   const namedCompactLabel = providerLabel ?? localityLabel;
 
   return {

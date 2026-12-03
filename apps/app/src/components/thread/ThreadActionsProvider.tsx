@@ -1,3 +1,4 @@
+import { t, tp } from "@bb/i18n";
 import {
   createContext,
   useCallback,
@@ -131,10 +132,6 @@ const ThreadArchiveDialog = defineSplit<
   keepMounted: true,
 });
 
-function describeThreadCount(count: number): string {
-  return count === 1 ? "1 thread" : `${count} threads`;
-}
-
 const ARCHIVE_UNDO_TOAST_DURATION_MS = 10_000;
 
 async function restoreArchivedThreads(
@@ -149,7 +146,10 @@ async function restoreArchivedThreads(
   } catch (error) {
     showMutationErrorToast({
       error,
-      fallbackMessage: "Failed to restore archived threads",
+      fallbackMessage: t(
+        "thread.actions.restoreArchivedFailed",
+        "Failed to restore archived threads",
+      ),
     });
   }
 }
@@ -321,7 +321,7 @@ export function ThreadActionsProvider({
         kind: "thread",
         id: thread.id,
         name: getThreadDisplayTitle(thread),
-        label: "Thread name",
+        label: t("threadDetail.header.threadName", "Thread name"),
         onSave: (title) => renameThreadAsync(thread.id, title),
         ownerKey: "thread-actions",
         presentation: "dialog",
@@ -356,7 +356,10 @@ export function ThreadActionsProvider({
         if (controller.signal.aborted) return null;
         showMutationErrorToast({
           error,
-          fallbackMessage: "Failed to check thread state",
+          fallbackMessage: t(
+            "thread.actions.checkStateFailed",
+            "Failed to check thread state",
+          ),
         });
         return null;
       }
@@ -478,8 +481,8 @@ export function ThreadActionsProvider({
       if (destination !== null) viewedRouteRef.current = destination;
       appToast.success(
         singleThread !== null || archivedThreadIds.length === 1
-          ? "Thread archived"
-          : "Threads archived",
+          ? t("thread.actions.threadArchived", "Thread archived")
+          : t("thread.actions.threadsArchived", "Threads archived"),
         {
           description: singleThread ? (
             <ArchivedThreadToastDescription
@@ -495,10 +498,13 @@ export function ThreadActionsProvider({
               }}
             />
           ) : (
-            `Archived ${describeThreadCount(archivedThreadIds.length)}`
+            tp("thread.actions.archivedCount", archivedThreadIds.length, {
+              one: "Archived {count} thread",
+              other: "Archived {count} threads",
+            })
           ),
           cancel: {
-            label: "Undo",
+            label: t("thread.actions.undo", "Undo"),
             onClick: () => {
               void restoreArchivedThreads(
                 archivedThreadIds,
@@ -534,7 +540,10 @@ export function ThreadActionsProvider({
       } catch (error) {
         showMutationErrorToast({
           error,
-          fallbackMessage: "Failed to archive environment threads",
+          fallbackMessage: t(
+            "thread.actions.archiveEnvFailed",
+            "Failed to archive environment threads",
+          ),
         });
         throw error;
       }
@@ -554,7 +563,10 @@ export function ThreadActionsProvider({
       if (failure !== undefined) {
         showMutationErrorToast({
           error: failure.reason,
-          fallbackMessage: "Failed to archive some threads",
+          fallbackMessage: t(
+            "thread.actions.archiveSomeFailed",
+            "Failed to archive some threads",
+          ),
           lifecycleOperation: "archive_thread",
         });
       }
@@ -707,7 +719,10 @@ export function ThreadActionsProvider({
             onError: (error) => {
               showMutationErrorToast({
                 error,
-                fallbackMessage: "Failed to mark thread unread",
+                fallbackMessage: t(
+                  "thread.actions.markUnreadFailed",
+                  "Failed to mark thread unread",
+                ),
               });
             },
           },
@@ -720,7 +735,10 @@ export function ThreadActionsProvider({
           onError: (error) => {
             showMutationErrorToast({
               error,
-              fallbackMessage: "Failed to mark thread read",
+              fallbackMessage: t(
+                "thread.actions.markReadFailed",
+                "Failed to mark thread read",
+              ),
             });
           },
         },

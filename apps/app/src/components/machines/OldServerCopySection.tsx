@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { t } from "@bb/i18n";
+import { useTranslation } from "@bb/i18n/react";
 import type { Host, LastServerMove } from "@bb/domain";
 import { Button } from "@bb/shared-ui/button";
 import {
@@ -32,10 +34,18 @@ export function oldServerCopyDescription(
   host: Host,
   lastMove: LastServerMove,
 ): string {
-  const base = `The server moved from ${host.name} to ${lastMove.toHostName}. The old server data is still on ${host.name}, locked so bb won't start a server from it. Keep it as a backup, or delete it once the new server works.`;
+  const base = t(
+    "machines.oldServerCopy.description",
+    "The server moved from {fromName} to {toName}. The old server data is still on {fromName}, locked so bb won't start a server from it. Keep it as a backup, or delete it once the new server works.",
+    { fromName: host.name, toName: lastMove.toHostName },
+  );
   return host.status === "connected"
     ? base
-    : `${base} ${host.name} has to be online to delete it.`;
+    : t(
+        "machines.oldServerCopy.descriptionOfflineSuffix",
+        "{base} {name} has to be online to delete it.",
+        { base, name: host.name },
+      );
 }
 
 export function OldServerCopySection({
@@ -45,6 +55,7 @@ export function OldServerCopySection({
   host: Host;
   lastMove: LastServerMove;
 }) {
+  const { t } = useTranslation();
   const deleteOldCopy = useDeleteOldServerCopy();
   const [confirmOpen, setConfirmOpen] = useState(false);
 
@@ -69,18 +80,29 @@ export function OldServerCopySection({
         }}
       >
         <DialogHeader>
-          <DialogTitle>Delete the old server copy?</DialogTitle>
+          <DialogTitle>
+            {t(
+              "machines.oldServerCopy.confirmTitle",
+              "Delete the old server copy?",
+            )}
+          </DialogTitle>
           <DialogDescription>
-            This permanently deletes the database, settings and plugin data{" "}
-            {host.name} kept when the server moved to {lastMove.toHostName}. The
-            server on {lastMove.toHostName} is not affected.
+            {t(
+              "machines.oldServerCopy.confirmDescription",
+              "This permanently deletes the database, settings and plugin data {fromName} kept when the server moved to {toName}. The server on {toName} is not affected.",
+              { fromName: host.name, toName: lastMove.toHostName },
+            )}
           </DialogDescription>
         </DialogHeader>
         {deleteOldCopy.isError ? (
           <p className="text-sm text-destructive-text" role="alert">
             {getMutationErrorMessage({
               error: deleteOldCopy.error,
-              fallbackMessage: `Couldn't delete the old server copy on ${host.name}.`,
+              fallbackMessage: t(
+                "machines.oldServerCopy.deleteError",
+                "Couldn't delete the old server copy on {name}.",
+                { name: host.name },
+              ),
             })}
           </p>
         ) : null}
@@ -95,14 +117,24 @@ export function OldServerCopySection({
                   setConfirmOpen(false);
                   appToast.success(
                     result.deleted
-                      ? `Deleted the old server copy on ${host.name}`
-                      : `No old server copy was left on ${host.name}`,
+                      ? t(
+                          "machines.oldServerCopy.deletedToast",
+                          "Deleted the old server copy on {name}",
+                          { name: host.name },
+                        )
+                      : t(
+                          "machines.oldServerCopy.noneLeftToast",
+                          "No old server copy was left on {name}",
+                          { name: host.name },
+                        ),
                   );
                 },
               })
             }
           >
-            {deleteOldCopy.isPending ? "Deleting…" : "Delete old copy"}
+            {deleteOldCopy.isPending
+              ? t("machines.oldServerCopy.deleting", "Deleting…")
+              : t("machines.oldServerCopy.deleteButton", "Delete old copy")}
           </Button>
         </DialogFooter>
       </ConfirmDeleteDialog>
@@ -119,9 +151,10 @@ export function OldServerCopySectionView({
   lastMove: LastServerMove;
   onDelete: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <SettingsSection
-      title="Old server copy"
+      title={t("machines.oldServerCopy.sectionTitle", "Old server copy")}
       description={oldServerCopyDescription(host, lastMove)}
     >
       <SettingsRowList>
@@ -133,7 +166,7 @@ export function OldServerCopySectionView({
             disabled={host.status !== "connected"}
             onClick={onDelete}
           >
-            Delete old copy
+            {t("machines.oldServerCopy.deleteButton", "Delete old copy")}
           </Button>
         </SettingsRow>
       </SettingsRowList>

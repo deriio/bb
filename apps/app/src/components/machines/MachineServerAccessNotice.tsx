@@ -1,12 +1,10 @@
 import { Link } from "react-router-dom";
+import { useTranslation } from "@bb/i18n/react";
 import { Button } from "@bb/shared-ui/button";
 import { Icon } from "@bb/shared-ui/icon";
 import { useSystemConfig } from "@/hooks/queries/system-queries";
 import { useSystemMachineProviders } from "@/hooks/queries/machine-provider-queries";
-import {
-  MACHINE_SERVER_ACCESS_TITLE,
-  machineServerAccessBlockedReason,
-} from "./machine-server-access";
+import { machineServerAccessBlockedReason } from "./machine-server-access";
 import { getSettingsTargetPath } from "@/components/settings/settings-sections";
 
 export function PluginMachineServerAccessNotice({
@@ -32,6 +30,7 @@ export function MachineServerAccessNoticeContent({
 }: {
   reason: string | null;
 }) {
+  const { t } = useTranslation();
   if (reason === null) return null;
   return (
     <div className="@container w-full">
@@ -47,7 +46,10 @@ export function MachineServerAccessNoticeContent({
           />
           <div className="min-w-0">
             <p className="text-sm font-medium text-foreground">
-              {MACHINE_SERVER_ACCESS_TITLE}
+              {t(
+                "machines.serverAccess.title",
+                "Machines cannot reach this bb yet",
+              )}
             </p>
             <p className="mt-0.5 text-xs leading-snug text-subtle-foreground">
               {reason}
@@ -61,7 +63,7 @@ export function MachineServerAccessNoticeContent({
           className="w-full shrink-0 @md:w-auto"
         >
           <Link to={getSettingsTargetPath({ section: "machines" })}>
-            Set up machine access
+            {t("machines.serverAccess.setupButton", "Set up machine access")}
             <Icon name="ArrowRight" />
           </Link>
         </Button>

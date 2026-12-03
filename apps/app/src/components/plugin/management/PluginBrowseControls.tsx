@@ -5,6 +5,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { t as translate } from "@bb/i18n";
+import { useTranslation } from "@bb/i18n/react";
 import { Icon, type IconName } from "@bb/shared-ui/icon";
 import {
   DropdownMenu,
@@ -38,11 +40,19 @@ const PLUGIN_BROWSE_SORTS = [
   "most-installed",
 ] as const satisfies readonly PluginBrowseSort[];
 
-const PLUGIN_BROWSE_SORT_LABELS: Record<PluginBrowseSort, string> = {
-  name: "Name",
-  "recently-added": "Published",
-  "most-installed": "Installs",
-};
+function getPluginBrowseSortLabels(): Record<PluginBrowseSort, string> {
+  return {
+    name: translate("pluginsUi.browseControls.sort.name", "Name"),
+    "recently-added": translate(
+      "pluginsUi.browseControls.sort.published",
+      "Published",
+    ),
+    "most-installed": translate(
+      "pluginsUi.browseControls.sort.installs",
+      "Installs",
+    ),
+  };
+}
 
 const PLUGIN_BROWSE_SORT_ICONS: Record<
   PluginBrowseSort,
@@ -53,26 +63,38 @@ const PLUGIN_BROWSE_SORT_ICONS: Record<
   "most-installed": { asc: "SortingOneNine", desc: "SortingNineOne" },
 };
 
-const PLUGIN_BROWSE_SORT_DIRECTIONS: Record<
+function getPluginBrowseSortDirections(): Record<
   PluginBrowseSort,
   Record<PluginBrowseSortDirection, string>
-> = {
-  name: { asc: "A–Z", desc: "Z–A" },
-  "recently-added": { asc: "Oldest first", desc: "Newest first" },
-  "most-installed": { asc: "Fewest first", desc: "Most first" },
-};
+> {
+  return {
+    name: {
+      asc: translate("pluginsUi.browseControls.dir.nameAsc", "A–Z"),
+      desc: translate("pluginsUi.browseControls.dir.nameDesc", "Z–A"),
+    },
+    "recently-added": {
+      asc: translate("pluginsUi.browseControls.dir.oldest", "Oldest first"),
+      desc: translate("pluginsUi.browseControls.dir.newest", "Newest first"),
+    },
+    "most-installed": {
+      asc: translate("pluginsUi.browseControls.dir.fewest", "Fewest first"),
+      desc: translate("pluginsUi.browseControls.dir.most", "Most first"),
+    },
+  };
+}
 
 export function pluginBrowseSortOptions(
   hasInstallCounts: boolean,
   selected: PluginBrowseSort | null = null,
   direction: PluginBrowseSortDirection = "asc",
 ) {
+  const sortLabels = getPluginBrowseSortLabels();
   return PLUGIN_BROWSE_SORTS.map((sort) => {
     const optionDirection =
       sort === selected ? direction : sort === "name" ? "asc" : "desc";
     return {
       id: sort,
-      label: PLUGIN_BROWSE_SORT_LABELS[sort],
+      label: sortLabels[sort],
       leading: (
         <Icon
           name={PLUGIN_BROWSE_SORT_ICONS[sort][optionDirection]}
@@ -93,7 +115,7 @@ export function PluginCollectionToolbar({
   sortDirection,
   installsKnown,
   changeSearchParams,
-  searchPlaceholder = "Search plugins",
+  searchPlaceholder,
   action,
   sourceFilter,
 }: {
@@ -113,6 +135,14 @@ export function PluginCollectionToolbar({
   installsKnown: boolean;
   changeSearchParams: (change: (next: URLSearchParams) => void) => void;
 }) {
+  const { t } = useTranslation();
+  const resolvedSearchPlaceholder =
+    searchPlaceholder ??
+    t("pluginsUi.browseControls.searchLabel", "Search plugins");
+  const defaultLabel = t("pluginsUi.browseControls.default", "Default");
+  const allLabel = t("pluginsUi.browseControls.all", "All");
+  const sortLabels = getPluginBrowseSortLabels();
+  const sortDirections = getPluginBrowseSortDirections();
   const search = usePluginSearchDraft(query, changeSearchParams);
   const sortProps = {
     value: sort,
@@ -120,7 +150,7 @@ export function PluginCollectionToolbar({
     compact: true,
     clearInFooter: true,
     showHeading: false,
-    placeholderLabel: "Default",
+    placeholderLabel: defaultLabel,
     options: pluginBrowseSortOptions(installsKnown, sort, sortDirection),
     onChange: (value: string) =>
       changeSearchParams((next) => {
@@ -149,7 +179,7 @@ export function PluginCollectionToolbar({
   const sourceProps = sourceFilter
     ? {
         ...sourceFilter,
-        label: "Source",
+        label: t("pluginsUi.browseControls.source", "Source"),
         icon: "Download" as const,
         compact: true,
         clearInFooter: true,
@@ -162,21 +192,21 @@ export function PluginCollectionToolbar({
       : PLUGIN_BROWSE_SORT_ICONS[sort][sortDirection];
   const sortSummary =
     sort === null
-      ? "Default"
-      : `${PLUGIN_BROWSE_SORT_LABELS[sort]} · ${PLUGIN_BROWSE_SORT_DIRECTIONS[sort][sortDirection]}`;
+      ? defaultLabel
+      : `${sortLabels[sort]} · ${sortDirections[sort][sortDirection]}`;
   const controls = [
     ...(showCategoryFilter
       ? [
           {
             id: "category",
-            label: "Category",
+            label: t("pluginsUi.browseControls.category", "Category"),
             icon: "SlidersHorizontal",
             active: selectedCategories.length > 0,
             summary:
               categoryOptions
                 .filter((option) => selectedCategories.includes(option.id))
                 .map((option) => option.label)
-                .join(", ") || "All",
+                .join(", ") || allLabel,
             content: <PluginCategoryOptions {...categoryProps} />,
           } satisfies PluginControlPage,
         ]
@@ -185,7 +215,7 @@ export function PluginCollectionToolbar({
       ? [
           {
             id: "source",
-            label: "Source",
+            label: t("pluginsUi.browseControls.source", "Source"),
             icon: sourceProps.icon,
             active: sourceProps.selectedValues.length > 0,
             summary:
@@ -194,14 +224,14 @@ export function PluginCollectionToolbar({
                   sourceProps.selectedValues.includes(option.id),
                 )
                 .map((option) => option.label)
-                .join(", ") || "All",
+                .join(", ") || allLabel,
             content: <ResourceMultiSelectMenuItems {...sourceProps} />,
           } satisfies PluginControlPage,
         ]
       : []),
     {
       id: "sort",
-      label: "Sort",
+      label: t("pluginsUi.browseControls.sortLabel", "Sort"),
       icon: sortIcon,
       active: sort !== null,
       summary: sortSummary,
@@ -216,8 +246,11 @@ export function PluginCollectionToolbar({
         expandSearchOnFocus
         action={action}
         searchValue={search.value}
-        searchLabel={searchPlaceholder}
-        searchPlaceholder="Search plugins..."
+        searchLabel={resolvedSearchPlaceholder}
+        searchPlaceholder={t(
+          "pluginsUi.browseControls.searchPlaceholder",
+          "Search plugins...",
+        )}
         onSearchChange={search.change}
         controls={
           <>
@@ -231,7 +264,11 @@ export function PluginCollectionToolbar({
               {...sortProps}
               showLabel
               triggerIcon={sortIcon}
-              tooltip={`Sort: ${sortSummary}`}
+              tooltip={t(
+                "pluginsUi.browseControls.sortTooltip",
+                "Sort: {summary}",
+                { summary: sortSummary },
+              )}
             />
           </>
         }
@@ -314,6 +351,7 @@ function PluginControlsMenu({
 }: {
   pages: readonly PluginControlPage[];
 }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [pageId, setPageId] = useState<string | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -345,6 +383,11 @@ function PluginControlsMenu({
     return () => cancelAnimationFrame(frame);
   }, [open, pageId]);
 
+  const filterAndSortLabel = t(
+    "pluginsUi.browseControls.filterAndSort",
+    "Filter & sort",
+  );
+
   return (
     <DropdownMenu
       open={open}
@@ -358,9 +401,9 @@ function PluginControlsMenu({
     >
       <DropdownMenuTrigger asChild>
         <ResourceControlButton
-          label="Filter & sort"
+          label={filterAndSortLabel}
           tooltip={
-            activeLabels.length ? activeLabels.join("; ") : "Filter & sort"
+            activeLabels.length ? activeLabels.join("; ") : filterAndSortLabel
           }
           icon="FilterHorizontal"
           active={activeLabels.length > 0}
@@ -370,7 +413,7 @@ function PluginControlsMenu({
       <DropdownMenuContent
         ref={contentRef}
         align="end"
-        mobileTitle={page?.label ?? "Filter & sort"}
+        mobileTitle={page?.label ?? filterAndSortLabel}
         className="w-72 md:p-0.5"
       >
         {page ? (
@@ -383,7 +426,7 @@ function PluginControlsMenu({
               }}
             >
               <Icon name="ChevronLeft" className="size-4" />
-              Filter & sort
+              {filterAndSortLabel}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             {page.content}
@@ -445,6 +488,7 @@ type PluginCategoryFilterProps = {
 };
 
 export function PluginBrowseCategoryFilter(props: PluginCategoryFilterProps) {
+  const { t } = useTranslation();
   const { options, value } = props;
   const [open, setOpen] = useState(false);
   const selectedOptions = value.flatMap((selectedId) => {
@@ -453,15 +497,23 @@ export function PluginBrowseCategoryFilter(props: PluginCategoryFilterProps) {
   });
   const accessibleSelectionLabel =
     selectedOptions.length === 0
-      ? "All categories"
+      ? t("pluginsUi.browseControls.allCategories", "All categories")
       : selectedOptions.map((option) => option.label).join(", ");
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <ResourceControlButton
-          label={`Filter plugins by category: ${accessibleSelectionLabel}`}
-          text="Category"
-          tooltip={`Category: ${accessibleSelectionLabel}`}
+          label={t(
+            "pluginsUi.browseControls.filterCategoryAriaLabel",
+            "Filter plugins by category: {selection}",
+            { selection: accessibleSelectionLabel },
+          )}
+          text={t("pluginsUi.browseControls.category", "Category")}
+          tooltip={t(
+            "pluginsUi.browseControls.categoryTooltip",
+            "Category: {selection}",
+            { selection: accessibleSelectionLabel },
+          )}
           icon="SlidersHorizontal"
           count={value.length}
           trailingIcon="ChevronDown"
@@ -471,7 +523,10 @@ export function PluginBrowseCategoryFilter(props: PluginCategoryFilterProps) {
       </PopoverTrigger>
       <PopoverContent
         align="end"
-        mobileTitle="Filter plugins by category"
+        mobileTitle={t(
+          "pluginsUi.browseControls.filterCategoryMobileTitle",
+          "Filter plugins by category",
+        )}
         className="w-72 p-1.5 md:p-0.5"
       >
         {open ? <PluginCategoryOptions {...props} /> : null}
@@ -485,6 +540,7 @@ function PluginCategoryOptions({
   value,
   onChange,
 }: PluginCategoryFilterProps) {
+  const { t, tp } = useTranslation();
   const [scrollbarScrolling, setScrollbarScrolling] = useState(false);
   const selected = new Set(value);
   const [listElement, setListElement] = useState<HTMLDivElement | null>(null);
@@ -553,7 +609,10 @@ function PluginCategoryOptions({
           ref={attachList}
           data-scrollbar-scrolling={scrollbarScrolling ? "true" : undefined}
           role="listbox"
-          aria-label="Plugin categories"
+          aria-label={t(
+            "pluginsUi.browseControls.pluginCategories",
+            "Plugin categories",
+          )}
           aria-multiselectable={true}
           className="transient-scrollbar max-h-64 overflow-y-auto"
           onScroll={revealScrollbarWhileScrolling}
@@ -564,7 +623,10 @@ function PluginCategoryOptions({
               className="px-2 py-6 text-center text-xs text-muted-foreground"
               role="status"
             >
-              No categories are available.
+              {t(
+                "pluginsUi.browseControls.noCategories",
+                "No categories are available.",
+              )}
             </p>
           ) : (
             options.map((option) => {
@@ -573,7 +635,19 @@ function PluginCategoryOptions({
                   key={option.id}
                   type="button"
                   role="option"
-                  aria-label={`${option.label}, ${option.count.toLocaleString()} ${option.count === 1 ? "plugin" : "plugins"}`}
+                  aria-label={t(
+                    "pluginsUi.browseControls.categoryOptionAriaLabel",
+                    "{label}, {count} {pluginWord}",
+                    {
+                      label: option.label,
+                      count: option.count.toLocaleString(),
+                      pluginWord: tp(
+                        "pluginsUi.browse.pluginWord",
+                        option.count,
+                        { one: "plugin", other: "plugins" },
+                      ),
+                    },
+                  )}
                   aria-selected={selected.has(option.id)}
                   onClick={() => toggle(option.id)}
                   className="flex w-full items-center gap-2 rounded-sm px-1.5 py-1 text-left text-xs outline-none hover:bg-state-hover focus-visible:bg-state-hover focus-visible:text-foreground md:gap-1.5"
@@ -612,7 +686,7 @@ function PluginCategoryOptions({
           onClick={clearSelection}
           className="flex w-full items-center rounded-sm px-2 py-1 text-left text-xs text-muted-foreground outline-none hover:bg-state-hover hover:text-foreground focus-visible:bg-state-hover focus-visible:text-foreground disabled:pointer-events-none disabled:opacity-50"
         >
-          Clear filter
+          {t("pluginsUi.browseControls.clearFilter", "Clear filter")}
         </button>
       </div>
     </>

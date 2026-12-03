@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { Button } from "@bb/shared-ui/button";
 import { Icon, type IconName } from "@bb/shared-ui/icon";
 import { cn } from "@bb/shared-ui/lib/utils";
@@ -38,6 +39,7 @@ export function VoiceRecordingBar({
   onSend,
   onCancel,
 }: VoiceRecordingBarProps) {
+  const { t } = useTranslation();
   const isTranscribing = state === "transcribing";
   const isConfirming = isTranscribing && delivery === "insert";
   const isSending = isTranscribing && delivery === "send";
@@ -54,7 +56,9 @@ export function VoiceRecordingBar({
         size="icon"
         variant="ghost"
         aria-label={
-          isTranscribing ? "Cancel transcription" : "Cancel recording"
+          isTranscribing
+            ? t("promptbox.voice.cancelTranscription", "Cancel transcription")
+            : t("promptbox.voice.cancelRecording", "Cancel recording")
         }
         onClick={onCancel}
         className={CONTROL_BUTTON_CLASS}
@@ -68,7 +72,9 @@ export function VoiceRecordingBar({
           <WaveformVisualizer stream={stream} active={!isTranscribing} />
         </div>
         <span className="sr-only" aria-live="polite">
-          {isTranscribing ? "Transcribing" : "Recording"}
+          {isTranscribing
+            ? t("promptbox.voice.transcribing", "Transcribing")
+            : t("promptbox.voice.recording", "Recording")}
         </span>
       </div>
       {state === "recording" && microphoneWarning ? (
@@ -85,8 +91,14 @@ export function VoiceRecordingBar({
               variant="secondary"
               aria-label={
                 isConfirming
-                  ? "Transcribing voice input"
-                  : "Stop and add to draft"
+                  ? t(
+                      "promptbox.voice.transcribingVoiceInput",
+                      "Transcribing voice input",
+                    )
+                  : t(
+                      "promptbox.voice.stopAndAddToDraft",
+                      "Stop and add to draft",
+                    )
               }
               disabled={isTranscribing}
               onClick={onConfirm}
@@ -105,7 +117,9 @@ export function VoiceRecordingBar({
               )}
             </Button>
           </TooltipTrigger>
-          <TooltipContent side="top">Add to draft</TooltipContent>
+          <TooltipContent side="top">
+            {t("promptbox.voice.addToDraft", "Add to draft")}
+          </TooltipContent>
         </Tooltip>
         <Tooltip>
           <TooltipTrigger asChild>
@@ -114,7 +128,12 @@ export function VoiceRecordingBar({
               size="icon"
               variant="default"
               aria-label={
-                isSending ? "Transcribing and sending" : "Send voice input"
+                isSending
+                  ? t(
+                      "promptbox.voice.transcribingAndSending",
+                      "Transcribing and sending",
+                    )
+                  : t("promptbox.voice.sendVoiceInput", "Send voice input")
               }
               disabled={isTranscribing}
               onClick={onSend}
@@ -130,7 +149,9 @@ export function VoiceRecordingBar({
               )}
             </Button>
           </TooltipTrigger>
-          <TooltipContent side="top">Send</TooltipContent>
+          <TooltipContent side="top">
+            {t("promptbox.voice.send", "Send")}
+          </TooltipContent>
         </Tooltip>
       </TooltipProvider>
     </div>

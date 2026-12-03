@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import {
   invalidateApplicationLinkApprovals,
   writeApplicationLinkApprovals,
@@ -72,12 +73,18 @@ export function openApplicationUrl(url: string): void {
       invalidateApplicationLinkApprovals(appQueryClient);
     })
     .catch((error: unknown) => {
-      appToast.error("Couldn't open application link", {
-        description:
-          error instanceof Error
-            ? error.message
-            : "Check that the destination app is installed.",
-      });
+      appToast.error(
+        t("appLib.appUrl.openFailed", "Couldn't open application link"),
+        {
+          description:
+            error instanceof Error
+              ? error.message
+              : t(
+                  "appLib.appUrl.checkInstalled",
+                  "Check that the destination app is installed.",
+                ),
+        },
+      );
     });
 }
 
@@ -85,14 +92,24 @@ async function dispatchApplicationUrl(url: string): Promise<void> {
   const desktop = getBbDesktopInfo();
   if (desktop !== null) {
     if (!desktop.openApplicationUrl)
-      throw new Error("Update the BB desktop app to open application links.");
+      throw new Error(
+        t(
+          "appLib.appUrl.updateDesktop",
+          "Update the BB desktop app to open application links.",
+        ),
+      );
     await desktop.openApplicationUrl(url);
     return;
   }
   const native = getNativeShell();
   if (native !== null) {
     if (native.handshake.bridgeVersion < 3)
-      throw new Error("Update the BB mobile app to open application links.");
+      throw new Error(
+        t(
+          "appLib.appUrl.updateMobile",
+          "Update the BB mobile app to open application links.",
+        ),
+      );
     await native.request("open-application", { url });
     return;
   }

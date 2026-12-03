@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import { Button } from "./button";
 import { Icon } from "./icon";
 import { observeSharedResize } from "../../lib/shared-resize-observer";
@@ -281,6 +282,7 @@ export function ResourceInfiniteScrollSentinel({
   loading?: boolean;
   onLoadMore: () => void;
 }) {
+  const { t } = useTranslation();
   const ref = useRef<HTMLDivElement>(null);
   const loadMore = useEffectEvent(() => {
     onLoadMore();
@@ -327,7 +329,7 @@ export function ResourceInfiniteScrollSentinel({
           role="status"
           aria-live="polite"
         >
-          Loading more…
+          {t("sharedUi.resourcePagination.loadingMore", "Loading more…")}
         </span>
       ) : null}
     </div>
@@ -363,6 +365,7 @@ export function ResourcePagination({
   onPageChange: (page: number) => void;
   scrollTargetId?: string;
 }) {
+  const { t } = useTranslation();
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
   if (total <= pageSize) return null;
 
@@ -376,11 +379,18 @@ export function ResourcePagination({
 
   return (
     <nav
-      aria-label="Results pagination"
+      aria-label={t(
+        "sharedUi.resourcePagination.ariaLabel",
+        "Results pagination",
+      )}
       className="flex flex-wrap items-center justify-between gap-2 px-1"
     >
       <span className="text-xs text-subtle-foreground">
-        {`${firstItem}–${lastItem} of ${total}`}
+        {t(
+          "sharedUi.resourcePagination.rangeSummary",
+          "{first}–{last} of {total}",
+          { first: firstItem, last: lastItem, total },
+        )}
       </span>
       <div className="flex items-center gap-1">
         <Button
@@ -391,10 +401,14 @@ export function ResourcePagination({
           onClick={() => changePage(safePage - 1)}
         >
           <Icon name="ChevronLeft" aria-hidden />
-          Previous
+          {t("sharedUi.resourcePagination.previous", "Previous")}
         </Button>
         <span className="min-w-24 text-center text-xs text-muted-foreground">
-          Page {safePage + 1} of {pageCount}
+          {t(
+            "sharedUi.resourcePagination.pageOf",
+            "Page {page} of {pageCount}",
+            { page: safePage + 1, pageCount },
+          )}
         </span>
         <Button
           type="button"
@@ -403,7 +417,7 @@ export function ResourcePagination({
           disabled={safePage >= pageCount - 1}
           onClick={() => changePage(safePage + 1)}
         >
-          Next
+          {t("sharedUi.resourcePagination.next", "Next")}
           <Icon name="ChevronRight" aria-hidden />
         </Button>
       </div>

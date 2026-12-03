@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import {
   ConfirmDeleteDialog,
   ConfirmDeleteDialogContent,
@@ -45,11 +46,16 @@ export function ProjectDeleteDialogContent({
   pending,
   onDelete,
 }: ProjectDeleteDialogContentProps) {
+  const { t } = useTranslation();
   return (
     <ConfirmDeleteDialogContent
-      title="Remove project?"
-      description={`Remove "${target.name}" and all of its threads? This cannot be undone.`}
-      confirmLabel="Remove project"
+      title={t("dialogs.projectDelete.title", "Remove project?")}
+      description={t(
+        "dialogs.projectDelete.description",
+        'Remove "{name}" and all of its threads? This cannot be undone.',
+        { name: target.name },
+      )}
+      confirmLabel={t("dialogs.projectDelete.confirm", "Remove project")}
       pending={pending}
       onConfirm={() => onDelete(target.id)}
     />

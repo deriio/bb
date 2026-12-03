@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import { isVideoAttachment } from "@/lib/video-attachments";
 import { VideoThumbnail } from "@bb/shared-ui/video-thumbnail";
 import { useState } from "react";
@@ -267,10 +268,16 @@ export function ConversationAttachments({
         </div>
       ) : null}
       <ImageLightbox
-        title="Attached media preview"
+        title={t(
+          "thread.timeline.attachedMediaTitle",
+          "Attached media preview",
+        )}
         mediaType={currentImageItem?.mediaType}
         imageSrc={currentImageItem?.src ?? null}
-        imageAlt={currentImageItem?.alt ?? "Attached image"}
+        imageAlt={
+          currentImageItem?.alt ??
+          t("thread.timeline.attachedImage", "Attached image")
+        }
         hasMultipleImages={hasMultipleImages}
         onPrevious={() => {
           setExpandedImageIndex(

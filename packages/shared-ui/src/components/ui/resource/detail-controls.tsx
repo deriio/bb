@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import { Button } from "../button";
 import { Icon, type IconName } from "../icon";
 import {
@@ -23,9 +24,9 @@ function withTooltip(control: ReactNode, tooltip: ReactNode | undefined) {
 
 export function ResourceInstallControl({
   accessibleLabel,
-  label = "Install",
+  label,
   icon = "Download",
-  pendingLabel = "Installing",
+  pendingLabel,
   pending = false,
   disabled = false,
   presentation = "label",
@@ -46,6 +47,10 @@ export function ResourceInstallControl({
   className?: string;
   onAction: () => void;
 }) {
+  const { t } = useTranslation();
+  const resolvedLabel = label ?? t("sharedUi.resource.install", "Install");
+  const resolvedPendingLabel =
+    pendingLabel ?? t("sharedUi.resource.installing", "Installing");
   const countId = useId();
   const control = (
     <Button
@@ -70,12 +75,12 @@ export function ResourceInstallControl({
       {pending ? (
         <span className="inline-flex items-center justify-center gap-1.5">
           <Icon name="Loading" className="size-3.5 animate-spin" aria-hidden />
-          {presentation === "label" ? pendingLabel : null}
+          {presentation === "label" ? resolvedPendingLabel : null}
         </span>
       ) : (
         <span className="inline-flex items-center justify-center gap-1.5">
           <Icon name={icon} className="size-3.5" aria-hidden />
-          {presentation === "label" ? label : null}
+          {presentation === "label" ? resolvedLabel : null}
         </span>
       )}
       {count === undefined ? null : (
@@ -99,6 +104,7 @@ export function ResourceInstalledControl({
   accessibleLabel: string;
   count?: { display: string; accessibleLabel: string };
 }) {
+  const { t } = useTranslation();
   return (
     <span
       aria-label={accessibleLabel}
@@ -106,7 +112,7 @@ export function ResourceInstalledControl({
     >
       <span className="inline-flex items-center gap-1">
         <Icon name="Check" className="size-3.5" aria-hidden />
-        Installed
+        {t("sharedUi.resource.installed", "Installed")}
         {count === undefined ? null : (
           <span
             aria-label={count.accessibleLabel}

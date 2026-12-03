@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import { t as translate, tp as translatePlural } from "@bb/i18n";
+import { useTranslation } from "@bb/i18n/react";
 import type { Host } from "@bb/domain";
 import type {
   CliSkillMachineStatus,
@@ -25,10 +27,24 @@ interface CliSkillsSettingsSectionContentProps {
   statusBadge: string | null;
 }
 
-function installDescription(hasConnectedMachine: boolean): string {
+function installDescription(
+  hasConnectedMachine: boolean,
+  t: (
+    key:
+      | "settings.cliSkills.descriptionConnected"
+      | "settings.cliSkills.descriptionDisconnected",
+    defaultMessage: string,
+  ) => string,
+): string {
   return hasConnectedMachine
-    ? "Install them into ~/.agents/skills and ~/.claude/skills so agents outside bb can use the bb CLI."
-    : "Connect a machine to install them into ~/.agents/skills and ~/.claude/skills.";
+    ? t(
+        "settings.cliSkills.descriptionConnected",
+        "Install them into ~/.agents/skills and ~/.claude/skills so agents outside bb can use the bb CLI.",
+      )
+    : t(
+        "settings.cliSkills.descriptionDisconnected",
+        "Connect a machine to install them into ~/.agents/skills and ~/.claude/skills.",
+      );
 }
 
 export function summarizeMachineStatuses(
@@ -39,15 +55,33 @@ export function summarizeMachineStatuses(
   const installed = known.filter((status) => status === "installed").length;
   if (installed === known.length) {
     return known.length > 1
-      ? `Installed on ${known.length} machines`
-      : "Installed";
+      ? translatePlural(
+          "settings.cliSkills.installedMachines",
+          known.length,
+          {
+            one: "Installed on {count} machine",
+            other: "Installed on {count} machines",
+          },
+          { count: known.length },
+        )
+      : translate("settings.cliSkills.installedBadge", "Installed");
   }
   if (installed > 0) {
-    return `Installed on ${installed} of ${known.length} machines`;
+    const total = translatePlural(
+      "settings.cliSkills.totalMachines",
+      known.length,
+      { one: "{count} machine", other: "{count} machines" },
+      { count: known.length },
+    );
+    return translate(
+      "settings.cliSkills.installedPartial",
+      "Installed on {installed} of {total}",
+      { installed, total },
+    );
   }
   return known.some((status) => status === "outdated")
-    ? "Out of date"
-    : "Not installed";
+    ? translate("settings.cliSkills.outdatedBadge", "Out of date")
+    : translate("settings.cliSkills.notInstalledBadge", "Not installed");
 }
 
 export function CliSkillsSettingsSectionContent({
@@ -56,13 +90,14 @@ export function CliSkillsSettingsSectionContent({
   pending,
   statusBadge,
 }: CliSkillsSettingsSectionContentProps) {
+  const { t } = useTranslation();
   return (
-    <SettingsSection title="Skills">
+    <SettingsSection title={t("settings.cliSkills.sectionTitle", "Skills")}>
       <SettingsWithControl
         controlPlacement="trailing"
-        label={CLI_SKILLS_SETTING_LABEL}
+        label={t("settings.cliSkills.label", CLI_SKILLS_SETTING_LABEL)}
         {...(statusBadge === null ? {} : { labelBadge: statusBadge })}
-        description={installDescription(hasConnectedMachine)}
+        description={installDescription(hasConnectedMachine, t)}
       >
         <Button
           type="button"
@@ -70,9 +105,14 @@ export function CliSkillsSettingsSectionContent({
           size="sm"
           disabled={!hasConnectedMachine || pending}
           onClick={onOpenPicker}
-          aria-label={`Install ${CLI_SKILLS_SETTING_LABEL}`}
+          aria-label={t(
+            "settings.cliSkills.installAria",
+            "Install bb CLI skills",
+          )}
         >
-          {pending ? "Installing…" : "Install"}
+          {pending
+            ? t("settings.cliSkills.installing", "Installing…")
+            : t("settings.cliSkills.install", "Install")}
         </Button>
       </SettingsWithControl>
     </SettingsSection>
@@ -84,9 +124,13 @@ function reportInstallResults(result: SystemInstallCliSkillsResponse): void {
   const failed = result.results.filter((entry) => !entry.ok);
   if (installed.length > 0) {
     appToast.success(
-      `Installed the bb CLI skills on ${installed
-        .map((entry) => entry.hostName)
-        .join(", ")}`,
+      translate(
+        "settings.cliSkills.toastInstalled",
+        "Installed the bb CLI skills on {hosts}",
+        {
+          hosts: installed.map((entry) => entry.hostName).join(", "),
+        },
+      ),
     );
   }
   for (const entry of failed) {

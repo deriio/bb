@@ -10,6 +10,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { useAtom, useAtomValue, useStore } from "jotai";
+import { useTranslation } from "@bb/i18n/react";
 import { isMacKeyboardPlatform } from "@bb/domain";
 import { useIsCompactViewport } from "@bb/shared-ui/hooks/use-compact-viewport";
 import { Icon } from "@bb/shared-ui/icon";
@@ -53,7 +54,7 @@ import { windowPaletteThreadSearchText } from "@/lib/command-palette/palette-thr
 import { PaletteThreadViewMenu } from "./PaletteThreadViewMenu";
 import {
   PaletteStatusMessage,
-  THREAD_SEARCH_INPUT,
+  getThreadSearchInput,
   threadSearchModeChip,
 } from "./ThreadSearchPalettePlaceholder";
 import {
@@ -65,8 +66,6 @@ import { isImeComposing, isNonImeKey } from "@bb/shared-ui/lib/ime-keyboard";
 
 const GROUP_LIMIT = 6;
 const ARCHIVED_BESIDE_ACTIVE_LIMIT = 3;
-
-const NO_MATCHING_THREADS_MESSAGE = "No matching threads";
 
 interface ThreadSearchOption {
   lifecycle: ThreadArchiveFilter;
@@ -103,6 +102,8 @@ export function ThreadSearchPaletteMode({
   onExit: () => void;
   runAfterClose: (run: () => void) => void;
 }) {
+  const { t } = useTranslation();
+  const threadSearchInput = getThreadSearchInput();
   const listId = useId();
   const optionIdPrefix = useId();
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -379,20 +380,27 @@ export function ThreadSearchPaletteMode({
     (!searchResultsAreCurrent ||
       threadSearch.isDebouncing ||
       threadSearch.isLoading);
+  const noMatchingThreadsMessage = t(
+    "commands.threadSearch.noMatchingThreads",
+    "No matching threads",
+  );
   let emptyMessage: string | null = null;
   if (result.rows.length === 0) {
     emptyMessage =
       isLoading || isRecentLoading
         ? result.isRecent
-          ? "Loading threads"
-          : "Searching threads"
+          ? t("commands.threadSearch.loadingThreads", "Loading threads")
+          : t("commands.threadSearch.searchingThreads", "Searching threads")
         : hasLoadError
-          ? "Couldn’t load threads"
+          ? t("commands.threadSearch.loadError", "Couldn’t load threads")
           : trimmedQuery.length === 1 && !lifecycles.includes("active")
-            ? "Type at least 2 characters"
+            ? t(
+                "commands.threadSearch.typeMoreChars",
+                "Type at least 2 characters",
+              )
             : result.isRecent
-              ? NO_THREADS_MESSAGE
-              : NO_MATCHING_THREADS_MESSAGE;
+              ? t("commands.threadSearch.noThreads", NO_THREADS_MESSAGE)
+              : noMatchingThreadsMessage;
   }
 
   return (
@@ -400,10 +408,17 @@ export function ThreadSearchPaletteMode({
       activeDescendantId={activeDescendantId}
       inputDescription={
         canSplit
-          ? `Use ${splitModifier}+Enter to open in split. Use Escape to return to commands.`
-          : "Use Escape to return to commands."
+          ? t(
+              "commands.threadSearch.inputDescWithSplit",
+              "Use {modifier}+Enter to open in split. Use Escape to return to commands.",
+              { modifier: splitModifier },
+            )
+          : t(
+              "commands.threadSearch.inputDesc",
+              "Use Escape to return to commands.",
+            )
       }
-      inputLabel={THREAD_SEARCH_INPUT.label}
+      inputLabel={threadSearchInput.label}
       inputAccessory={
         <div className="max-w-[45%] shrink-0">
           <PaletteThreadViewMenu
@@ -421,7 +436,7 @@ export function ThreadSearchPaletteMode({
       }
       inputRef={inputRef}
       listId={listId}
-      listLabel="Threads"
+      listLabel={t("commands.threadSearch.listLabel", "Threads")}
       listRef={listRef}
       modeChip={threadSearchModeChip(onExit, isCompact)}
       onInputChange={(value) => {
@@ -433,7 +448,7 @@ export function ThreadSearchPaletteMode({
         if (listRef.current !== null) listRef.current.scrollTop = 0;
       }}
       onInputKeyDown={handleInputKeyDown}
-      placeholder={THREAD_SEARCH_INPUT.placeholder}
+      placeholder={threadSearchInput.placeholder}
       value={query}
     >
       {emptyMessage === null ? (
@@ -475,8 +490,14 @@ export function ThreadSearchPaletteMode({
                         option.row !== null
                           ? undefined
                           : lifecycle === "archived"
-                            ? "Show more archived threads"
-                            : "Show more threads"
+                            ? t(
+                                "commands.threadSearch.showMoreArchived",
+                                "Show more archived threads",
+                              )
+                            : t(
+                                "commands.threadSearch.showMoreThreads",
+                                "Show more threads",
+                              )
                       }
                       className={cn(
                         "flex min-w-0 flex-1 items-center rounded-md px-2 py-1.5",
@@ -487,7 +508,7 @@ export function ThreadSearchPaletteMode({
                     >
                       {option.row === null ? (
                         <>
-                          Show more
+                          {t("commands.threadSearch.showMore", "Show more")}
                           <Icon
                             name="ChevronDown"
                             className="size-3.5"
@@ -501,7 +522,10 @@ export function ThreadSearchPaletteMode({
                     {option.row !== null && splitAvailable ? (
                       <button
                         type="button"
-                        aria-label="Open in split"
+                        aria-label={t(
+                          "commands.threadSearch.openInSplit",
+                          "Open in split",
+                        )}
                         aria-hidden={
                           index !== activeIndex || !canSplit || undefined
                         }
@@ -517,7 +541,12 @@ export function ThreadSearchPaletteMode({
                           selectOption(option, index, true);
                         }}
                       >
-                        <span className="mr-1">Open in split</span>
+                        <span className="mr-1">
+                          {t(
+                            "commands.threadSearch.openInSplit",
+                            "Open in split",
+                          )}
+                        </span>
                         <PaletteShortcut>{`${splitModifier} ↵`}</PaletteShortcut>
                       </button>
                     ) : null}
@@ -528,7 +557,7 @@ export function ThreadSearchPaletteMode({
           );
         })
       ) : showThreadListEmptyState ||
-        emptyMessage === NO_MATCHING_THREADS_MESSAGE ? (
+        emptyMessage === noMatchingThreadsMessage ? (
         <ThreadListEmptyState
           message={emptyMessage}
           className="justify-center px-3 py-4"

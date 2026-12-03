@@ -2,6 +2,7 @@ import type {
   WorkspaceOpenTargetIcon,
   WorkspaceOpenTargetId,
 } from "@bb/host-daemon-contract";
+import { t } from "@bb/i18n";
 
 const WORKSPACE_OPEN_TARGET_FALLBACK_LABELS: Record<
   string,
@@ -11,10 +12,8 @@ const WORKSPACE_OPEN_TARGET_FALLBACK_LABELS: Record<
   antigravity: "Antigravity",
   bbedit: "BBEdit",
   cursor: "Cursor",
-  "default-app": "Default App",
   "devin-desktop": "Devin Desktop",
   emacs: "Emacs",
-  "file-manager": "File Manager",
   finder: "Finder",
   ghostty: "Ghostty",
   goland: "GoLand",
@@ -25,7 +24,6 @@ const WORKSPACE_OPEN_TARGET_FALLBACK_LABELS: Record<
   rider: "Rider",
   rustrover: "RustRover",
   "sublime-text": "Sublime Text",
-  terminal: "Terminal",
   textmate: "TextMate",
   "vscode-insiders": "VS Code Insiders",
   vscode: "VS Code",
@@ -39,7 +37,16 @@ const WORKSPACE_OPEN_TARGET_FALLBACK_LABELS: Record<
 export function getWorkspaceOpenTargetFallbackLabel(
   targetId: WorkspaceOpenTargetId,
 ): string {
-  return WORKSPACE_OPEN_TARGET_FALLBACK_LABELS[targetId] ?? targetId;
+  switch (targetId) {
+    case "default-app":
+      return t("workspaceOpenTarget.defaultApp", "Default App");
+    case "file-manager":
+      return t("workspaceOpenTarget.fileManager", "File Manager");
+    case "terminal":
+      return t("workspaceOpenTarget.terminal", "Terminal");
+    default:
+      return WORKSPACE_OPEN_TARGET_FALLBACK_LABELS[targetId] ?? targetId;
+  }
 }
 
 export function getWorkspaceOpenTargetFallbackIcon(

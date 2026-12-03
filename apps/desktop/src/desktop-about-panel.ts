@@ -1,3 +1,5 @@
+import { t, tp } from "@bb/i18n";
+
 export interface DesktopAboutFacts {
   applicationName: string;
   buildDate: string;
@@ -30,12 +32,11 @@ export interface DesktopAboutDialogOptions {
 
 export const ABOUT_DIALOG_COPY_BUTTON_LABEL = "Copy";
 const ABOUT_DIALOG_DISMISS_BUTTON_LABEL = "OK";
-const UNKNOWN_VALUE = "unknown";
 const MILLISECONDS_PER_DAY = 86_400_000;
 
 function displayValue(value: string): string {
   const trimmed = value.trim();
-  return trimmed.length === 0 ? UNKNOWN_VALUE : trimmed;
+  return trimmed.length === 0 ? t("desktop.about.unknown", "unknown") : trimmed;
 }
 
 export function formatBuildAge(
@@ -51,15 +52,18 @@ export function formatBuildAge(
     Math.floor((nowMs - buildMs) / MILLISECONDS_PER_DAY),
   );
   if (days === 0) {
-    return "today";
+    return t("desktop.about.buildAgeToday", "today");
   }
-  return days === 1 ? "1 day old" : `${days} days old`;
+  return tp("desktop.about.buildAgeDays", days, {
+    one: "{count} day old",
+    other: "{count} days old",
+  });
 }
 
 function formatBuildDate(buildDate: string, nowMs: number | null): string {
   const trimmed = buildDate.trim();
   if (trimmed.length === 0) {
-    return UNKNOWN_VALUE;
+    return t("desktop.about.unknown", "unknown");
   }
   if (nowMs === null) {
     return trimmed;
@@ -73,13 +77,21 @@ export function buildDesktopAboutDetails(
   nowMs: number | null,
 ): string {
   const lines: [string, string][] = [
-    ["Version", facts.version],
-    ["Build Type", facts.channel === "nightly" ? "Nightly" : "Stable"],
-    ["Commit", facts.commit],
-    ["Date", formatBuildDate(facts.buildDate, nowMs)],
-    ["Plugin SDK", facts.pluginSdkVersion],
-    ["Electron", facts.electronVersion],
-    ["OS", `${facts.osType} ${facts.osArch} ${facts.osRelease}`],
+    [t("desktop.about.version", "Version"), facts.version],
+    [
+      t("desktop.about.buildType", "Build Type"),
+      facts.channel === "nightly"
+        ? t("desktop.about.channelNightly", "Nightly")
+        : t("desktop.about.channelStable", "Stable"),
+    ],
+    [t("desktop.about.commit", "Commit"), facts.commit],
+    [t("desktop.about.date", "Date"), formatBuildDate(facts.buildDate, nowMs)],
+    [t("desktop.about.pluginSdk", "Plugin SDK"), facts.pluginSdkVersion],
+    [t("desktop.about.electron", "Electron"), facts.electronVersion],
+    [
+      t("desktop.about.os", "OS"),
+      `${facts.osType} ${facts.osArch} ${facts.osRelease}`,
+    ],
   ];
   return lines
     .map(([label, value]) => `${label}: ${displayValue(value)}`)
@@ -92,8 +104,8 @@ export function createDesktopAboutDialogOptions(
 ): DesktopAboutDialogOptions {
   return {
     buttons: [
-      ABOUT_DIALOG_DISMISS_BUTTON_LABEL,
-      ABOUT_DIALOG_COPY_BUTTON_LABEL,
+      t("desktop.about.ok", ABOUT_DIALOG_DISMISS_BUTTON_LABEL),
+      t("desktop.about.copy", ABOUT_DIALOG_COPY_BUTTON_LABEL),
     ],
     cancelId: 0,
     copyButtonId: 1,

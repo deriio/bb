@@ -1,3 +1,5 @@
+import { t } from "@bb/i18n";
+import { tp } from "@bb/i18n";
 import { useComposedRefs } from "@radix-ui/react-compose-refs";
 import {
   forwardRef,
@@ -38,7 +40,7 @@ import {
   type ThreadActionMenuSurface,
 } from "./ThreadActionMenuItems";
 
-const MENU_LABEL = "Thread actions";
+const MENU_LABEL_KEY = "threadDetail.view.threadActions" as const;
 
 function ThreadActionsMenuItems({
   thread,
@@ -143,7 +145,7 @@ export function ThreadActionsMenu({
         side={side}
         align={align}
         sideOffset={sideOffset}
-        mobileTitle={MENU_LABEL}
+        mobileTitle={t(MENU_LABEL_KEY, "Thread actions")}
         onCloseAutoFocus={onCloseAutoFocus}
       >
         <ThreadActionsMenuItems
@@ -197,8 +199,11 @@ export function ThreadActionsContextMenu({
       {...props}
       label={
         selection === null
-          ? MENU_LABEL
-          : `Actions for ${describeThreadCount(selection.length)}`
+          ? t(MENU_LABEL_KEY, "Thread actions")
+          : tp("thread.actions.forCount", selection.length, {
+              one: "Actions for {count} thread",
+              other: "Actions for {count} threads",
+            })
       }
       disabled={disabled}
       dragging={dragging}
@@ -222,10 +227,6 @@ export function ThreadActionsContextMenu({
   );
 }
 
-function describeThreadCount(count: number): string {
-  return count === 1 ? "1 thread" : `${count} threads`;
-}
-
 function ThreadBulkMenuItems({
   threads,
   inline,
@@ -244,7 +245,10 @@ function ThreadBulkMenuItems({
       {drawerStep === null ? (
         <>
           <Label className="text-muted-foreground">
-            {describeThreadCount(threads.length)} selected
+            {tp("thread.actions.selectedCount", threads.length, {
+              one: "{count} thread selected",
+              other: "{count} threads selected",
+            })}
           </Label>
           {groups.length > 0 ? <ActionMenuSeparator surface={surface} /> : null}
         </>

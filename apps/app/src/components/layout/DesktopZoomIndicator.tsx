@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import {
   BB_DESKTOP_MAX_ZOOM_PERCENT,
   BB_DESKTOP_MIN_ZOOM_PERCENT,
@@ -16,6 +17,7 @@ const HIDE_DELAY_MS = 2000;
 const FADE_OUT_MS = 150;
 
 export function DesktopZoomIndicator() {
+  const { t } = useTranslation();
   const desktop = getBbDesktopInfo();
   const onZoomChange = desktop?.onZoomChange;
   const zoom = desktop?.zoom;
@@ -58,7 +60,7 @@ export function DesktopZoomIndicator() {
     >
       <div
         role="toolbar"
-        aria-label="Zoom"
+        aria-label={t("zoom.label", "Zoom")}
         className={cn(
           "mt-2 mr-3 flex items-center gap-1 rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md",
           fading &&
@@ -85,7 +87,7 @@ export function DesktopZoomIndicator() {
           variant="ghost"
           size="icon"
           className="size-7"
-          aria-label="Zoom out"
+          aria-label={t("zoom.out", "Zoom out")}
           disabled={zoomPercent <= BB_DESKTOP_MIN_ZOOM_PERCENT}
           onClick={() => zoom?.("out")}
         >
@@ -96,7 +98,7 @@ export function DesktopZoomIndicator() {
           variant="ghost"
           size="icon"
           className="size-7"
-          aria-label="Zoom in"
+          aria-label={t("zoom.in", "Zoom in")}
           disabled={zoomPercent >= BB_DESKTOP_MAX_ZOOM_PERCENT}
           onClick={() => zoom?.("in")}
         >
@@ -108,11 +110,11 @@ export function DesktopZoomIndicator() {
           variant="ghost"
           size="sm"
           className="h-7 px-2"
-          aria-label="Reset zoom"
+          aria-label={t("zoom.reset", "Reset zoom")}
           disabled={zoomPercent === 100}
           onClick={() => zoom?.("reset")}
         >
-          Reset
+          {t("common.reset", "Reset")}
         </Button>
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import type { ConnectCredential } from "@bb/connect-client";
 import {
   Stack,
@@ -47,6 +48,7 @@ interface FieldError {
 }
 
 export function ConnectEnrollScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const navigation = useNavigation();
   const colors = useBadgeColors();
@@ -121,8 +123,12 @@ export function ConnectEnrollScreen() {
       });
       toast.success(
         reauth
-          ? `Paired ${reauth.label} again`
-          : `Paired with ${redeemed.profile.label}`,
+          ? t("mobile.connect.reauthSuccess", "Paired {label} again", {
+              label: reauth.label,
+            })
+          : t("mobile.connect.pairSuccess", "Paired with {label}", {
+              label: redeemed.profile.label,
+            }),
       );
     } catch (error) {
       setPhase({ kind: "failed", failure: describeEnrollmentError(error) });
@@ -156,26 +162,34 @@ export function ConnectEnrollScreen() {
   };
 
   if (phase.kind === "enrolled") {
+    const doneLabel = t("mobile.common.done", "Done");
     return (
       <>
         <Stack.Screen
           options={{
-            title: reauth ? "Paired again" : "Paired with bb connect",
+            title: reauth
+              ? t("mobile.connect.enrolled.reauthTitle", "Paired again")
+              : t("mobile.connect.enrolled.title", "Paired with bb connect"),
           }}
         />
         {IS_IOS ? (
           <Stack.Toolbar placement="right">
             <Stack.Toolbar.Button
               variant="done"
-              accessibilityLabel="Done"
+              accessibilityLabel={doneLabel}
               onPress={done}
             >
-              Done
+              {doneLabel}
             </Stack.Toolbar.Button>
           </Stack.Toolbar>
         ) : null}
         <GroupedScreen testID="connect-enrolled-screen">
-          <SettingsSection footnote="Manage this phone’s access in getbb.app → Machines.">
+          <SettingsSection
+            footnote={t(
+              "mobile.connect.enrolled.footnote",
+              "Manage this phone’s access in getbb.app → Machines.",
+            )}
+          >
             <View
               className="flex-row items-center gap-3 px-4 py-3"
               testID="connect-enrolled-card"
@@ -206,32 +220,36 @@ export function ConnectEnrollScreen() {
             iconPosition="right"
             testID="connect-done"
           >
-            Done
+            {doneLabel}
           </Button>
         </GroupedScreen>
       </>
     );
   }
 
+  const cancelLabel = t("mobile.common.cancel", "Cancel");
+
   return (
     <>
       <Stack.Screen
         options={{
           title: reauth
-            ? `Sign in again to ${reauth.label}`
+            ? t("mobile.connect.reauthTitle", "Sign in again to {label}", {
+                label: reauth.label,
+              })
             : firstRun
-              ? "Connect to getbb.app"
-              : "Pair with bb connect",
+              ? t("mobile.connect.firstRunTitle", "Connect to getbb.app")
+              : t("mobile.connect.title", "Pair with bb connect"),
         }}
       />
       {IS_IOS ? (
         <Stack.Toolbar placement="left">
           <Stack.Toolbar.Button
-            accessibilityLabel="Cancel"
+            accessibilityLabel={cancelLabel}
             disabled={busy}
             onPress={() => router.back()}
           >
-            Cancel
+            {cancelLabel}
           </Stack.Toolbar.Button>
         </Stack.Toolbar>
       ) : null}
@@ -239,12 +257,22 @@ export function ConnectEnrollScreen() {
         <SettingsSection
           footnote={
             reauth
-              ? "Generate a new pairing code on the server to reconnect this phone. Your saved server keeps its place."
-              : "Pair this phone with your bb server through getbb.app. Generate a code in bb Settings → Mobile → Add mobile device, or run `bb connect machine-code`."
+              ? t(
+                  "mobile.connect.reauthFootnote",
+                  "Generate a new pairing code on the server to reconnect this phone. Your saved server keeps its place.",
+                )
+              : t(
+                  "mobile.connect.pairFootnote",
+                  "Pair this phone with your bb server through getbb.app. Generate a code in bb Settings → Mobile → Add mobile device, or run `bb connect machine-code`.",
+                )
           }
         >
           <GroupedRow
-            title={scanning ? "Stop scanning" : "Scan QR code"}
+            title={
+              scanning
+                ? t("mobile.connect.stopScanning", "Stop scanning")
+                : t("mobile.connect.scanQr", "Scan QR code")
+            }
             badge={{
               icon: "GridView",
               symbol: "qrcode.viewfinder",
@@ -260,7 +288,7 @@ export function ConnectEnrollScreen() {
         ) : null}
 
         <SettingsSection
-          title="Pairing code"
+          title={t("mobile.connect.codeTitle", "Pairing code")}
           footnote={
             fieldError?.field === "code" ? (
               <Text variant="footnote" tone="destructive">
@@ -290,16 +318,22 @@ export function ConnectEnrollScreen() {
         </SettingsSection>
 
         <SettingsSection
-          title="Server (handle or URL)"
+          title={t("mobile.connect.serverTitle", "Server (handle or URL)")}
           footnote={
             fieldError?.field === "server" ? (
               <Text variant="footnote" tone="destructive">
                 {fieldError.message}
               </Text>
             ) : reauth ? (
-              "The server is fixed when signing in again."
+              t(
+                "mobile.connect.serverFixedFootnote",
+                "The server is fixed when signing in again.",
+              )
             ) : (
-              "Optional: the code already names the server. A URL also sets the bb connect address for self-hosted gates."
+              t(
+                "mobile.connect.serverOptionalFootnote",
+                "Optional: the code already names the server. A URL also sets the bb connect address for self-hosted gates.",
+              )
             )
           }
         >
@@ -307,7 +341,10 @@ export function ConnectEnrollScreen() {
             <Input
               value={server}
               onChangeText={setServer}
-              placeholder="bee or https://bee.getbb.app"
+              placeholder={t(
+                "mobile.connect.serverPlaceholder",
+                "bee or https://bee.getbb.app",
+              )}
               keyboardType="url"
               autoCapitalize="none"
               autoCorrect={false}
@@ -324,14 +361,17 @@ export function ConnectEnrollScreen() {
 
         {showAdvanced ? (
           <SettingsSection
-            title="bb connect address"
+            title={t("mobile.connect.apexTitle", "bb connect address")}
             footnote={
               fieldError?.field === "apexUrl" ? (
                 <Text variant="footnote" tone="destructive">
                   {fieldError.message}
                 </Text>
               ) : (
-                "The self-hosted bb connect gate this phone pairs through."
+                t(
+                  "mobile.connect.apexFootnote",
+                  "The self-hosted bb connect gate this phone pairs through.",
+                )
               )
             }
           >
@@ -359,7 +399,7 @@ export function ConnectEnrollScreen() {
             onPress={() => setShowAdvanced(true)}
             testID="connect-advanced-toggle"
           >
-            Self-hosted bb connect…
+            {t("mobile.connect.selfHostedToggle", "Self-hosted bb connect…")}
           </Button>
         )}
 
@@ -388,12 +428,12 @@ export function ConnectEnrollScreen() {
             testID="connect-submit"
           >
             {phase.kind === "redeeming"
-              ? "Pairing…"
+              ? t("mobile.connect.pairing", "Pairing…")
               : phase.kind === "saving"
-                ? "Saving…"
+                ? t("mobile.addServer.saving", "Saving…")
                 : reauth
-                  ? "Sign in again"
-                  : "Pair"}
+                  ? t("mobile.banner.signInAgain", "Sign in again")
+                  : t("mobile.connect.pair", "Pair")}
           </Button>
           {!reauth ? (
             <Button
@@ -402,7 +442,7 @@ export function ConnectEnrollScreen() {
               disabled={busy}
               testID="connect-use-direct"
             >
-              Use a direct URL instead
+              {t("mobile.connect.useDirectUrl", "Use a direct URL instead")}
             </Button>
           ) : null}
         </View>
@@ -412,12 +452,15 @@ export function ConnectEnrollScreen() {
 }
 
 function SessionStatusLine({ session }: { session: SessionState | null }) {
+  const { t } = useTranslation();
   const { tokens } = useTheme();
   if (session === null || session.status === "idle") {
     return (
       <View className="flex-row items-center gap-2 pt-1">
         <Spinner size="small" />
-        <Text variant="caption">Activating…</Text>
+        <Text variant="caption">
+          {t("mobile.connect.session.activating", "Activating…")}
+        </Text>
       </View>
     );
   }
@@ -427,7 +470,7 @@ function SessionStatusLine({ session }: { session: SessionState | null }) {
         <View className="flex-row items-center gap-2 pt-1">
           <Spinner size="small" />
           <Text variant="caption" testID="connect-session-authenticating">
-            Signing in…
+            {t("mobile.connect.session.signingIn", "Signing in…")}
           </Text>
         </View>
       );
@@ -445,7 +488,7 @@ function SessionStatusLine({ session }: { session: SessionState | null }) {
             tone="success"
             testID="connect-session-authenticated"
           >
-            Signed in
+            {t("mobile.connect.session.signedIn", "Signed in")}
           </Text>
         </View>
       );
@@ -457,7 +500,10 @@ function SessionStatusLine({ session }: { session: SessionState | null }) {
           selectable
           testID="connect-session-auth-required"
         >
-          bb connect could not sign this phone in. Try pairing with a new code.
+          {t(
+            "mobile.connect.session.authRequired",
+            "bb connect could not sign this phone in. Try pairing with a new code.",
+          )}
         </Text>
       );
     case "error":
@@ -468,7 +514,11 @@ function SessionStatusLine({ session }: { session: SessionState | null }) {
           selectable
           testID="connect-session-error"
         >
-          Could not sign in yet ({session.detail}). Retrying…
+          {t(
+            "mobile.connect.session.error",
+            "Could not sign in yet ({detail}). Retrying…",
+            { detail: session.detail },
+          )}
         </Text>
       );
   }

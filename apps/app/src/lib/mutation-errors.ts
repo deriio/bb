@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import { extractErrorMessage, toRecord } from "@bb/core-ui";
 import { appToast } from "@/components/ui/app-toast";
 import { asHttpError, getHttpErrorMessage } from "./http-error";
@@ -127,7 +128,10 @@ export function getMutationErrorMessage({
   }
 
   if (isNetworkTransportError(error)) {
-    return NETWORK_TRANSPORT_ERROR_MESSAGE;
+    return t(
+      "appLib.errors.networkTransport",
+      NETWORK_TRANSPORT_ERROR_MESSAGE,
+    );
   }
 
   const extractedMessage = extractErrorMessage(error);
@@ -169,8 +173,8 @@ export function showMutationErrorToast({
     lifecycleOperation,
   }).replace(TRAILING_PERIOD_PATTERN, "");
   if (message === GENERIC_REQUEST_FAILED_MESSAGE) {
-    appToast.error("Request failed", {
-      description: "Please try again",
+    appToast.error(t("appLib.errors.requestFailed", "Request failed"), {
+      description: t("appLib.common.tryAgain", "Please try again"),
     });
     return;
   }

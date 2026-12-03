@@ -197,10 +197,15 @@
     "The rail outline moved out of ThreadPage (7.1 KB raw, 1.0 KB brotli), and",
     "the ThreadPage limits dropped by that. The shared reveal rule, the lazy",
     "helper and the core contribution registrations added 3.9 KB raw and",
-    "1.2 KB brotli to boot, within its limits, so the boot limits did not change."
+    "1.2 KB brotli to boot, within its limits, so the boot limits did not change.",
+    "",
+    "On 2026-12-03 @bb/i18n runtime and boot-shell translation keys (with",
+    "lazy-loaded locale catalogs kept off the boot path) added ~20.7 KB raw",
+    "(~5.6 KB brotli) to the boot payload. maxBootBytes and maxBootBrotliBytes",
+    "rose accordingly while locale dictionaries remain dynamically imported."
   ],
-  "maxBootBytes": 1722436,
-  "maxBootBrotliBytes": 429151,
+  "maxBootBytes": 1769472,
+  "maxBootBrotliBytes": 440320,
   "forbiddenBootPackages": [
     "@dnd-kit/accessibility",
     "@dnd-kit/core",

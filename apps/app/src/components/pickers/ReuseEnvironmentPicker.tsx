@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import { Button } from "@bb/shared-ui/button";
 import { cn } from "@bb/shared-ui/lib/utils";
 import {
@@ -128,6 +129,7 @@ export function ReuseEnvironmentPicker({
   disabled = false,
   modal,
 }: ReuseEnvironmentPickerProps) {
+  const { t } = useTranslation();
   const { providers } = useSystemEnvironmentProviders();
   const resolveTitle = useResolveThreadTitle();
   const [open, setOpen] = useState(false);
@@ -155,7 +157,13 @@ export function ReuseEnvironmentPicker({
   };
   const trigger =
     activeOption === null
-      ? { label: "Pick an environment", icon: REUSE_ENVIRONMENT_ICON_NAME }
+      ? {
+          label: t(
+            "pickers.reuseEnvironment.pickEnvironment",
+            "Pick an environment",
+          ),
+          icon: REUSE_ENVIRONMENT_ICON_NAME,
+        }
       : reuseThreadOptionDisplay(activeOption, providers);
   return (
     <Popover open={open} onOpenChange={handleOpenChange} modal={modal}>
@@ -164,7 +172,7 @@ export function ReuseEnvironmentPicker({
           type="button"
           variant="ghost"
           size="sm"
-          aria-label="Environment"
+          aria-label={t("pickers.reuseEnvironment.ariaLabel", "Environment")}
           disabled={disabled}
           data-promptbox-icon-only-control=""
           className={cn(
@@ -197,18 +205,33 @@ export function ReuseEnvironmentPicker({
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        aria-label="Reuse an existing environment"
-        mobileTitle="Environment"
+        aria-label={t(
+          "pickers.reuseEnvironment.reuseTitle",
+          "Reuse an existing environment",
+        )}
+        mobileTitle={t("pickers.reuseEnvironment.ariaLabel", "Environment")}
         className={cn(
           OPTION_MENU_CONTENT_CLASS_NAME,
           "flex max-h-[min(var(--radix-popover-content-available-height),calc(100dvh-0.5rem))] w-auto max-w-80 min-w-52 flex-col overflow-hidden p-0 max-md:min-h-0 max-md:w-full max-md:flex-1",
         )}
       >
-        <Command label="Search environments" shouldFilter={false}>
+        <Command
+          label={t(
+            "pickers.reuseEnvironment.searchEnvironments",
+            "Search environments",
+          )}
+          shouldFilter={false}
+        >
           {showSearch ? (
             <CommandInput
-              aria-label="Search environments"
-              placeholder="Search environments"
+              aria-label={t(
+                "pickers.reuseEnvironment.searchEnvironments",
+                "Search environments",
+              )}
+              placeholder={t(
+                "pickers.reuseEnvironment.searchEnvironments",
+                "Search environments",
+              )}
               value={searchQuery}
               onValueChange={setSearchQuery}
               className="h-8 text-xs"
@@ -217,14 +240,25 @@ export function ReuseEnvironmentPicker({
           <CommandList className="min-h-0 max-h-none flex-1 overscroll-contain">
             {options.length === 0 ? (
               <div className="px-2 py-2 text-xs text-muted-foreground">
-                Nothing to reuse yet.
+                {t(
+                  "pickers.reuseEnvironment.nothingToReuse",
+                  "Nothing to reuse yet.",
+                )}
               </div>
             ) : (
               <>
                 <CommandEmpty className="px-2 py-2 text-xs text-muted-foreground">
-                  No environments match.
+                  {t(
+                    "pickers.reuseEnvironment.noMatch",
+                    "No environments match.",
+                  )}
                 </CommandEmpty>
-                <CommandGroup heading="Reuse an existing environment">
+                <CommandGroup
+                  heading={t(
+                    "pickers.reuseEnvironment.reuseTitle",
+                    "Reuse an existing environment",
+                  )}
+                >
                   {visibleOptions.map((option) => (
                     <ReuseEnvironmentMenuItem
                       key={option.environmentId}
@@ -260,6 +294,7 @@ function ReuseEnvironmentMenuItem({
   isSelected,
   onSelect,
 }: ReuseEnvironmentMenuItemProps) {
+  const { t } = useTranslation();
   const previewThreads = option.threads.slice(0, REUSE_THREAD_PREVIEW_LIMIT);
   const additionalCount = option.threads.length - previewThreads.length;
   const { label, icon, secondaryText } = reuseThreadOptionDisplay(
@@ -313,7 +348,9 @@ function ReuseEnvironmentMenuItem({
           ))}
           {additionalCount > 0 ? (
             <span className="text-muted-foreground">
-              +{additionalCount} more
+              {t("pickers.reuseEnvironment.moreCount", "+{count} more", {
+                count: additionalCount,
+              })}
             </span>
           ) : null}
         </span>

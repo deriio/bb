@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import type { ShowcaseScenes } from "@/components/showcase-hero/showcase-archetype";
 import {
   Bar,
@@ -15,10 +16,15 @@ interface SceneProps {
 }
 
 function KanbanScene({ accentToken }: SceneProps) {
+  const { t } = useTranslation();
   const columns = [
-    { label: "Todo", cards: 3 },
-    { label: "In progress", cards: 2, active: true },
-    { label: "Review", cards: 2 },
+    { label: t("pluginsUi.browseHero.scene.kanban.todo", "Todo"), cards: 3 },
+    {
+      label: t("pluginsUi.browseHero.scene.kanban.inProgress", "In progress"),
+      cards: 2,
+      active: true,
+    },
+    { label: t("pluginsUi.browseHero.scene.kanban.review", "Review"), cards: 2 },
   ];
   return (
     <div className="grid h-full grid-cols-3 gap-1.5 p-2">
@@ -70,11 +76,12 @@ function KanbanScene({ accentToken }: SceneProps) {
 }
 
 function DashboardScene({ accentToken }: SceneProps) {
+  const { t } = useTranslation();
   const bars = [42, 61, 38, 78, 55, 88, 70];
   const stats = [
-    { label: "Deploys", value: "18" },
-    { label: "Open PRs", value: "7" },
-    { label: "CI pass", value: "96%" },
+    { label: t("pluginsUi.browseHero.scene.dashboard.deploys", "Deploys"), value: "18" },
+    { label: t("pluginsUi.browseHero.scene.dashboard.openPrs", "Open PRs"), value: "7" },
+    { label: t("pluginsUi.browseHero.scene.dashboard.ciPass", "CI pass"), value: "96%" },
   ];
   return (
     <div className="flex h-full flex-col gap-2 p-2">
@@ -105,7 +112,9 @@ function DashboardScene({ accentToken }: SceneProps) {
         ))}
       </div>
       <SceneCard className="flex min-h-0 flex-1 flex-col gap-1.5">
-        <SceneLabel>Throughput</SceneLabel>
+        <SceneLabel>
+          {t("pluginsUi.browseHero.scene.dashboard.throughput", "Throughput")}
+        </SceneLabel>
         <div className="flex min-h-0 flex-1 items-end gap-1">
           {bars.map((height, index) => (
             <div
@@ -127,9 +136,11 @@ function DashboardScene({ accentToken }: SceneProps) {
 }
 
 function VideoEditorScene({ accentToken }: SceneProps) {
+  const { t } = useTranslation();
   const tracks = [
     {
-      label: "Video",
+      kind: "video",
+      label: t("pluginsUi.browseHero.scene.video.trackVideo", "Video"),
       height: "h-3.5",
       clips: [
         { width: "24%", active: false },
@@ -138,7 +149,8 @@ function VideoEditorScene({ accentToken }: SceneProps) {
       ],
     },
     {
-      label: "Audio",
+      kind: "audio",
+      label: t("pluginsUi.browseHero.scene.video.trackAudio", "Audio"),
       height: "h-2",
       clips: [
         { width: "42%", active: false },
@@ -147,7 +159,8 @@ function VideoEditorScene({ accentToken }: SceneProps) {
       ],
     },
     {
-      label: "Captions",
+      kind: "captions",
+      label: t("pluginsUi.browseHero.scene.video.trackCaptions", "Captions"),
       height: "h-1.5",
       clips: [
         { width: "16%", active: false },
@@ -160,7 +173,9 @@ function VideoEditorScene({ accentToken }: SceneProps) {
   return (
     <div className="flex h-full flex-col gap-1.5 p-2">
       <div className="flex items-center gap-1">
-        <SceneLabel>Launch video</SceneLabel>
+        <SceneLabel>
+          {t("pluginsUi.browseHero.scene.video.title", "Launch video")}
+        </SceneLabel>
         <span
           className="ml-auto rounded-full px-1.5 py-0.5 font-mono text-2xs font-medium tabular-nums"
           style={{
@@ -168,7 +183,7 @@ function VideoEditorScene({ accentToken }: SceneProps) {
             color: accentInk(accentToken, 62),
           }}
         >
-          first cut · 00:42
+          {t("pluginsUi.browseHero.scene.video.badge", "first cut · 00:42")}
         </span>
       </div>
       <SceneCard className="relative flex min-h-0 flex-1 flex-col justify-center gap-2">
@@ -179,7 +194,7 @@ function VideoEditorScene({ accentToken }: SceneProps) {
         />
         {tracks.map((track) => (
           <div
-            key={track.label}
+            key={track.kind}
             className="grid grid-cols-[3.25rem_minmax(0,1fr)] items-center gap-1.5"
           >
             <span
@@ -196,11 +211,11 @@ function VideoEditorScene({ accentToken }: SceneProps) {
                   style={{
                     width: clip.width,
                     background:
-                      track.label === "Audio"
+                      track.kind === "audio"
                         ? accentTint("--success", 30)
                         : clip.active
                           ? accentTint(accentToken, 36)
-                          : neutral(track.label === "Captions" ? 16 : 12),
+                          : neutral(track.kind === "captions" ? 16 : 12),
                   }}
                 />
               ))}
@@ -213,13 +228,19 @@ function VideoEditorScene({ accentToken }: SceneProps) {
         style={{ borderColor: accentTint(accentToken, 40) }}
       >
         <span className="text-2xs" style={{ color: neutral(46) }}>
-          captions and music added
+          {t(
+            "pluginsUi.browseHero.scene.video.captionsAdded",
+            "captions and music added",
+          )}
         </span>
         <span
           className="text-2xs font-medium"
           style={{ color: accentInk(accentToken, 62) }}
         >
-          → rendering first cut
+          {t(
+            "pluginsUi.browseHero.scene.video.rendering",
+            "→ rendering first cut",
+          )}
         </span>
       </div>
     </div>
@@ -227,6 +248,7 @@ function VideoEditorScene({ accentToken }: SceneProps) {
 }
 
 function ChiefOfStaffScene({ accentToken }: SceneProps) {
+  const { t, tp } = useTranslation();
   const lanes = [
     { worktree: "feat/billing", agents: 4, progress: 72, blocked: false },
     { worktree: "fix/auth", agents: 3, progress: 45, blocked: true },
@@ -235,7 +257,9 @@ function ChiefOfStaffScene({ accentToken }: SceneProps) {
   return (
     <div className="flex h-full flex-col gap-1.5 p-2">
       <div className="flex items-center justify-between">
-        <SceneLabel>Working for you</SceneLabel>
+        <SceneLabel>
+          {t("pluginsUi.browseHero.scene.chief.title", "Working for you")}
+        </SceneLabel>
         <span
           className="rounded-full px-1.5 py-0.5 text-2xs font-medium tabular-nums"
           style={{
@@ -243,7 +267,9 @@ function ChiefOfStaffScene({ accentToken }: SceneProps) {
             color: accentInk(accentToken, 60),
           }}
         >
-          12 running
+          {t("pluginsUi.browseHero.scene.chief.running", "{count} running", {
+            count: 12,
+          })}
         </span>
       </div>
       {lanes.map((lane) => (
@@ -260,14 +286,19 @@ function ChiefOfStaffScene({ accentToken }: SceneProps) {
                   color: accentInk("--warning", 62),
                 }}
               >
-                needs you
+                {t("pluginsUi.browseHero.scene.chief.needsYou", "needs you")}
               </span>
             ) : (
               <span
                 className="ml-auto text-2xs tabular-nums"
                 style={{ color: neutral(38) }}
               >
-                {lane.agents} agents
+                {tp(
+                  "pluginsUi.browseHero.scene.chief.agentsCount",
+                  lane.agents,
+                  { one: "{count} agent", other: "{count} agents" },
+                  { count: lane.agents },
+                )}
               </span>
             )}
           </div>
@@ -298,15 +329,30 @@ function ChiefOfStaffScene({ accentToken }: SceneProps) {
 }
 
 function PrototypingLabScene({ accentToken }: SceneProps) {
+  const { t, tp } = useTranslation();
   const prototypes = [
-    { name: "Guided", state: "ready" },
-    { name: "One page", state: "ready" },
-    { name: "Express", state: "building" },
+    {
+      id: "guided",
+      name: t("pluginsUi.browseHero.scene.proto.guided", "Guided"),
+      state: "ready",
+    },
+    {
+      id: "one-page",
+      name: t("pluginsUi.browseHero.scene.proto.onePage", "One page"),
+      state: "ready",
+    },
+    {
+      id: "express",
+      name: t("pluginsUi.browseHero.scene.proto.express", "Express"),
+      state: "building",
+    },
   ];
   return (
     <div className="flex h-full flex-col gap-1.5 p-2">
       <div className="flex items-center gap-1.5">
-        <SceneLabel>Checkout flow</SceneLabel>
+        <SceneLabel>
+          {t("pluginsUi.browseHero.scene.proto.title", "Checkout flow")}
+        </SceneLabel>
         <span
           className="ml-auto rounded-full px-1.5 py-0.5 text-2xs font-medium"
           style={{
@@ -314,7 +360,12 @@ function PrototypingLabScene({ accentToken }: SceneProps) {
             color: accentInk(accentToken, 62),
           }}
         >
-          3 prototypes
+          {tp(
+            "pluginsUi.browseHero.scene.proto.count",
+            3,
+            { one: "{count} prototype", other: "{count} prototypes" },
+            { count: 3 },
+          )}
         </span>
       </div>
       <div className="grid min-h-0 flex-1 grid-cols-3 gap-1">
@@ -322,7 +373,7 @@ function PrototypingLabScene({ accentToken }: SceneProps) {
           const ready = prototype.state === "ready";
           return (
             <SceneCard
-              key={prototype.name}
+              key={prototype.id}
               className="flex min-h-0 flex-col gap-1 p-1.5"
               style={
                 ready
@@ -349,7 +400,11 @@ function PrototypingLabScene({ accentToken }: SceneProps) {
                   {prototype.name}
                 </span>
               </div>
-              <SceneLabel>{ready ? "ready" : "building"}</SceneLabel>
+              <SceneLabel>
+                {ready
+                  ? t("pluginsUi.browseHero.scene.proto.ready", "ready")
+                  : t("pluginsUi.browseHero.scene.proto.building", "building")}
+              </SceneLabel>
               <Bar width={index % 2 === 0 ? "78%" : "62%"} strength={14} />
               <Bar width={index % 2 === 0 ? "58%" : "74%"} strength={10} />
               <SceneCard className="mt-auto flex min-h-0 flex-1 flex-col gap-1 border-dashed p-1">
@@ -380,13 +435,21 @@ function PrototypingLabScene({ accentToken }: SceneProps) {
         style={{ borderColor: accentTint(accentToken, 40) }}
       >
         <span className="text-2xs" style={{ color: neutral(46) }}>
-          2 prototypes ready
+          {tp(
+            "pluginsUi.browseHero.scene.proto.readyCount",
+            2,
+            { one: "{count} prototype ready", other: "{count} prototypes ready" },
+            { count: 2 },
+          )}
         </span>
         <span
           className="text-2xs font-medium"
           style={{ color: accentInk(accentToken, 62) }}
         >
-          → compare side by side
+          {t(
+            "pluginsUi.browseHero.scene.proto.compare",
+            "→ compare side by side",
+          )}
         </span>
       </div>
     </div>
@@ -394,15 +457,18 @@ function PrototypingLabScene({ accentToken }: SceneProps) {
 }
 
 function InboxScene({ accentToken }: SceneProps) {
+  const { t } = useTranslation();
   const rows = [
-    { width: "76%", kind: "bug", cluster: "×4", active: true },
-    { width: "58%", kind: "question", cluster: null, active: false },
-    { width: "68%", kind: "bug", cluster: "×2", active: false },
+    { width: "76%", kind: "bug" as const, cluster: "×4", active: true },
+    { width: "58%", kind: "question" as const, cluster: null, active: false },
+    { width: "68%", kind: "bug" as const, cluster: "×2", active: false },
   ];
   return (
     <div className="flex h-full flex-col gap-1.5 p-2">
       <div className="flex items-center gap-1">
-        <SceneLabel>Inbox</SceneLabel>
+        <SceneLabel>
+          {t("pluginsUi.browseHero.scene.inbox.title", "Inbox")}
+        </SceneLabel>
         <span
           className="ml-auto rounded-full px-1.5 py-0.5 text-2xs font-medium tabular-nums"
           style={{
@@ -410,7 +476,9 @@ function InboxScene({ accentToken }: SceneProps) {
             color: accentInk(accentToken, 62),
           }}
         >
-          9 open
+          {t("pluginsUi.browseHero.scene.inbox.openCount", "{count} open", {
+            count: 9,
+          })}
         </span>
       </div>
       {rows.map((row, index) => (
@@ -437,7 +505,9 @@ function InboxScene({ accentToken }: SceneProps) {
                 : { background: neutral(7), color: neutral(48) }
             }
           >
-            {row.kind}
+            {row.kind === "bug"
+              ? t("pluginsUi.browseHero.scene.inbox.kindBug", "bug")
+              : t("pluginsUi.browseHero.scene.inbox.kindQuestion", "question")}
           </span>
           <Bar width={row.width} strength={row.active ? 22 : 14} />
           {row.cluster !== null ? (
@@ -455,13 +525,16 @@ function InboxScene({ accentToken }: SceneProps) {
         style={{ borderColor: accentTint(accentToken, 40) }}
       >
         <span className="font-mono text-2xs" style={{ color: neutral(46) }}>
-          reply drafted
+          {t("pluginsUi.browseHero.scene.inbox.replyDrafted", "reply drafted")}
         </span>
         <span
           className="text-2xs font-medium"
           style={{ color: accentInk(accentToken, 62) }}
         >
-          → fix thread opened
+          {t(
+            "pluginsUi.browseHero.scene.inbox.fixThreadOpened",
+            "→ fix thread opened",
+          )}
         </span>
       </div>
     </div>

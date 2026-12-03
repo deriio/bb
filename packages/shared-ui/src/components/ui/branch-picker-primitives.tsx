@@ -7,6 +7,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import { cn } from "../../lib/utils";
 import {
   COARSE_POINTER_COMPACT_ICON_SIZE_SHRINK_CLASS,
@@ -258,8 +259,12 @@ export function BranchPickerSearch({
   query,
   onQueryChange,
   ariaLabel,
-  placeholder = "Search branches",
+  placeholder,
 }: BranchPickerSearchProps) {
+  const { t } = useTranslation();
+  const resolvedPlaceholder =
+    placeholder ??
+    t("sharedUi.branchPicker.searchPlaceholder", "Search branches");
   return (
     <div className="shrink-0 border-b border-border p-1.5">
       <div className="relative">
@@ -272,7 +277,7 @@ export function BranchPickerSearch({
           aria-label={ariaLabel}
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
-          placeholder={placeholder}
+          placeholder={resolvedPlaceholder}
           className="h-8 border-0 bg-transparent pl-8 pr-2 text-xs shadow-none focus-visible:ring-0"
         />
       </div>

@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { PluginMobileSettingsSections } from "@/components/plugin/PluginSettingsSections";
 import { MobilePlatformIcon } from "@bb/shared-ui/mobile-platform-icon";
 import { MobileServerAccess } from "./MachineAccessSettings";
@@ -9,6 +10,7 @@ import { sdk } from "@/lib/sdk";
 import { getNativeShell } from "@/lib/native-shell";
 
 export function MobileAppSection() {
+  const { locale, t } = useTranslation();
   const releases = useQuery({
     queryKey: ["system", "mobile-app-releases"],
     queryFn: () => sdk.system.mobileAppReleases(),
@@ -19,11 +21,16 @@ export function MobileAppSection() {
   const handshake = getNativeShell()?.handshake;
   const installedAndroid = handshake?.platform === "android" ? handshake : null;
   return (
-    <section aria-label="Mobile app downloads" className="space-y-5">
+    <section
+      aria-label={t("settings.mobile.downloadsAria", "Mobile app downloads")}
+      className="space-y-5"
+    >
       <div>
-        <h2 className="text-base font-semibold">Mobile apps</h2>
+        <h2 className="text-base font-semibold">
+          {t("settings.mobile.title", "Mobile apps")}
+        </h2>
         <p className="mt-1 text-sm text-subtle-foreground">
-          Use bb from your phone
+          {t("settings.mobile.subtitle", "Use bb from your phone")}
         </p>
       </div>
       <div className="space-y-5">
@@ -34,11 +41,14 @@ export function MobileAppSection() {
               iOS
             </span>
           }
-          description="Available through TestFlight"
+          description={t(
+            "settings.mobile.ios.description",
+            "Available through TestFlight",
+          )}
           bodyClassName="space-y-4"
         >
           <p className="text-sm text-subtle-foreground">
-            Install{" "}
+            {t("settings.mobile.ios.instructionsBefore", "Install")}{" "}
             <a
               href="https://apps.apple.com/app/testflight/id899247664"
               target="_blank"
@@ -47,7 +57,10 @@ export function MobileAppSection() {
             >
               TestFlight
             </a>
-            , then join the bb beta to install the app on your iPhone.
+            {t(
+              "settings.mobile.ios.instructionsAfter",
+              ", then join the bb beta to install the app on your iPhone.",
+            )}
           </p>
           <a
             href={mobileAppDownloads.ios}
@@ -55,7 +68,7 @@ export function MobileAppSection() {
             rel="noopener noreferrer"
             className={buttonVariants()}
           >
-            Join iOS TestFlight
+            {t("settings.mobile.ios.button", "Join iOS TestFlight")}
           </a>
         </SettingsSection>
         <SettingsSection
@@ -65,65 +78,120 @@ export function MobileAppSection() {
               Android
             </span>
           }
-          description="Direct download for Android phones"
+          description={t(
+            "settings.mobile.android.description",
+            "Direct download for Android phones",
+          )}
           bodyClassName="space-y-4"
         >
           <p className="text-sm text-subtle-foreground">
-            Download the APK and open it on your phone to install. Allow
-            installation from your browser if prompted.
+            {t(
+              "settings.mobile.android.instructions",
+              "Download the APK and open it on your phone to install. Allow installation from your browser if prompted.",
+            )}
           </p>
           <p className="text-sm text-subtle-foreground">
-            Google Play access is under review. For now, return here for
-            updates.
+            {t(
+              "settings.mobile.android.googlePlayNote",
+              "Google Play access is under review. For now, return here for updates.",
+            )}
           </p>
           {installedAndroid && (
             <div className="space-y-1 text-sm">
               <p>
-                Installed: {installedAndroid.appVersion}
+                {t("settings.mobile.android.installed", "Installed: {version}", {
+                  version: installedAndroid.appVersion,
+                })}
                 {installedAndroid.androidVersionCode !== undefined &&
-                  ` (build ${installedAndroid.androidVersionCode})`}
+                  ` ${t("settings.mobile.android.build", "(build {code})", {
+                    code: installedAndroid.androidVersionCode,
+                  })}`}
               </p>
               <p role="status">
                 {installedAndroid.androidVersionCode === undefined
-                  ? "This app does not report its build number. Download the latest APK to check for updates."
+                  ? t(
+                      "settings.mobile.android.noBuildNumber",
+                      "This app does not report its build number. Download the latest APK to check for updates.",
+                    )
                   : releases.isPending
-                    ? "Checking for updates…"
+                    ? t(
+                        "settings.mobile.android.checkingUpdates",
+                        "Checking for updates…",
+                      )
                     : !android
-                      ? "Unable to check for updates. You can still download the latest APK."
+                      ? t(
+                          "settings.mobile.android.unableToCheck",
+                          "Unable to check for updates. You can still download the latest APK.",
+                        )
                       : installedAndroid.androidVersionCode <
                           android.versionCode
-                        ? "Update available"
+                        ? t(
+                            "settings.mobile.android.updateAvailable",
+                            "Update available",
+                          )
                         : installedAndroid.androidVersionCode ===
                             android.versionCode
-                          ? "You’re up to date"
-                          : "You’re running a newer build than the latest published release"}
+                          ? t(
+                              "settings.mobile.android.upToDate",
+                              "You’re up to date",
+                            )
+                          : t(
+                              "settings.mobile.android.newerBuild",
+                              "You’re running a newer build than the latest published release",
+                            )}
               </p>
             </div>
           )}
           {android ? (
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-              <dt className="text-subtle-foreground">Version</dt>
+              <dt className="text-subtle-foreground">
+                {t("settings.mobile.android.versionLabel", "Version")}
+              </dt>
               <dd>
-                {android.version} (build {android.versionCode})
+                {t(
+                  "settings.mobile.android.versionValue",
+                  "{version} (build {code})",
+                  { version: android.version, code: android.versionCode },
+                )}
               </dd>
-              <dt className="text-subtle-foreground">Updated</dt>
+              <dt className="text-subtle-foreground">
+                {t("settings.mobile.android.updatedLabel", "Updated")}
+              </dt>
               <dd>
                 <time dateTime={android.updatedAt}>
-                  {new Date(android.updatedAt).toLocaleDateString(undefined, {
-                    year: "numeric",
-                    month: "short",
-                    day: "numeric",
-                  })}
+                  {new Date(android.updatedAt).toLocaleDateString(
+                    locale === "ru" ? "ru-RU" : undefined,
+                    {
+                      year: "numeric",
+                      month: "short",
+                      day: "numeric",
+                    },
+                  )}
                 </time>
               </dd>
-              <dt className="text-subtle-foreground">Download size</dt>
-              <dd>{Math.ceil(android.size / 1024 / 1024)} MB</dd>
+              <dt className="text-subtle-foreground">
+                {t(
+                  "settings.mobile.android.sizeLabel",
+                  "Download size",
+                )}
+              </dt>
+              <dd>
+                {t("settings.mobile.android.sizeValue", "{size} MB", {
+                  size: Math.ceil(android.size / 1024 / 1024),
+                })}
+              </dd>
             </dl>
           ) : (
             <p className="text-sm text-subtle-foreground" role="status">
               {releases.isPending
-                ? "Checking the latest release…"
-                : "Release details are unavailable. You can still download the APK."}
+                ? t(
+                    "settings.mobile.android.checkingRelease",
+                    "Checking the latest release…",
+                  )
+                : t(
+                    "settings.mobile.android.releaseUnavailable",
+                    "Release details are unavailable. You can still download the APK.",
+                  )}
             </p>
           )}
           <a
@@ -132,7 +200,7 @@ export function MobileAppSection() {
             rel="noopener noreferrer"
             className={buttonVariants()}
           >
-            Download Android APK
+            {t("settings.mobile.android.downloadButton", "Download Android APK")}
           </a>
         </SettingsSection>
       </div>

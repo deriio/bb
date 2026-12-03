@@ -1,4 +1,6 @@
 import { SourceLoadingSkeleton } from "@/components/code/code-loading-skeletons";
+import { formatNumber } from "@bb/i18n";
+import { useTranslation } from "@bb/i18n/react";
 import {
   type CSSProperties,
   type ReactNode,
@@ -551,11 +553,18 @@ function SourceCodeTruncationNotice({
   truncation: SourceCodeTruncation;
   onLoadFullFile: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 py-3 text-xs text-muted-foreground">
       <span>
-        Showing the first {truncation.renderedLineCount.toLocaleString()} of{" "}
-        {truncation.totalLineCount.toLocaleString()} lines.
+        {t(
+          "code.sourceCode.truncationNotice",
+          "Showing the first {rendered} of {total} lines.",
+          {
+            rendered: formatNumber(truncation.renderedLineCount),
+            total: formatNumber(truncation.totalLineCount),
+          },
+        )}
       </span>
       <Button
         type="button"
@@ -564,7 +573,7 @@ function SourceCodeTruncationNotice({
         className="h-auto p-0 text-xs underline underline-offset-4 hover:underline"
         onClick={onLoadFullFile}
       >
-        Load full file
+        {t("code.sourceCode.loadFullFile", "Load full file")}
       </Button>
     </div>
   );

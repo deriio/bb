@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import type { ConnectCredential } from "@bb/connect-client";
 import { useState } from "react";
 import { View } from "react-native";
@@ -12,6 +13,7 @@ export function AccountServersList({
 }: {
   credential: ConnectCredential;
 }) {
+  const { t } = useTranslation();
   const { profiles, addProfile } = useProfiles();
   const { state, reload } = useAccountServers(credential);
   const [adding, setAdding] = useState<string | null>(null);
@@ -30,9 +32,13 @@ export function AccountServersList({
       const profile = await addProfile(
         accountServerProfile(credential, server),
       );
-      toast.success(`Added ${profile.label}`);
+      toast.success(
+        t("mobile.servers.addedToast", "Added {label}", {
+          label: profile.label,
+        }),
+      );
     } catch (error) {
-      toast.error("Could not add server", {
+      toast.error(t("mobile.servers.addError", "Could not add server"), {
         description: describeError(error),
       });
     } finally {
@@ -42,15 +48,24 @@ export function AccountServersList({
 
   return (
     <SettingsSection
-      title="Servers on this account"
-      footnote="Your paired servers appear here automatically."
+      title={t(
+        "mobile.connect.accountServers.title",
+        "Servers on this account",
+      )}
+      footnote={t(
+        "mobile.connect.accountServers.footnote",
+        "Your paired servers appear here automatically.",
+      )}
       testID="connect-account-servers"
     >
       {state.status === "loading" || state.status === "idle" ? (
         <View className="flex-row items-center gap-2 px-4 py-3">
           <Spinner size="small" />
           <Text variant="footnote" tone="muted">
-            Loading your servers…
+            {t(
+              "mobile.connect.accountServers.loading",
+              "Loading your servers…",
+            )}
           </Text>
         </View>
       ) : state.status === "error" ? (
@@ -64,24 +79,34 @@ export function AccountServersList({
             className="self-start"
             onPress={reload}
           >
-            Try again
+            {t("mobile.common.tryAgain", "Try again")}
           </Button>
         </View>
       ) : state.servers.length === 0 ? (
         <View className="px-4 py-3">
           <Text variant="footnote" tone="muted">
-            No servers are paired with this account yet.
+            {t(
+              "mobile.connect.accountServers.empty",
+              "No servers are paired with this account yet.",
+            )}
           </Text>
         </View>
       ) : (
         state.servers.map((server) => {
           const isSelf = server.handle === state.selfHandle;
           const saved = savedHandles.has(`${server.handle} ${server.url}`);
+          const statusLabel = isSelf
+            ? t("mobile.connect.accountServers.thisServer", "This server")
+            : saved
+              ? t("mobile.connect.accountServers.saved", "Saved")
+              : server.live
+                ? t("mobile.common.online", "Online")
+                : t("mobile.common.offline", "Offline");
           return (
             <GroupedRow
               key={server.handle}
               title={server.name}
-              subtitle={`${isSelf ? "This server" : saved ? "Saved" : server.live ? "Online" : "Offline"} · ${server.url}`}
+              subtitle={`${statusLabel} · ${server.url}`}
               leading="Globe"
               trailing={
                 isSelf ? (
@@ -96,7 +121,7 @@ export function AccountServersList({
                     onPress={() => void add(server)}
                     testID={`account-server-add-${server.handle}`}
                   >
-                    Add
+                    {t("mobile.common.add", "Add")}
                   </Button>
                 )
               }

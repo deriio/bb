@@ -1,3 +1,5 @@
+import { t } from "@bb/i18n";
+import { useTranslation } from "@bb/i18n/react";
 import { useId } from "react";
 import { isSettledWorkflowAgentState } from "@bb/domain";
 import type { TimelineWorkflowWorkRow } from "@bb/server-contract";
@@ -27,7 +29,10 @@ function agentProgressLabel(workflow: TimelineWorkflowWorkRow): string | null {
   const settled = agents.filter((agent) =>
     isSettledWorkflowAgentState(agent.state),
   ).length;
-  return `${settled}/${agents.length} agents`;
+  return t("promptbox.banner.workflow.agentsProgress", "{settled}/{total} agents", {
+    settled,
+    total: agents.length,
+  });
 }
 
 interface ThreadWorkflowCardProps {
@@ -82,6 +87,7 @@ export function ThreadWorkflowCard({
   isExpanded,
   onToggle,
 }: ThreadWorkflowCardProps) {
+  const { t } = useTranslation();
   const bodyId = useId();
   const toggleId = useId();
   const { triggerRef, collapseRef, onTriggerClick, onCollapseClick } =
@@ -92,7 +98,7 @@ export function ThreadWorkflowCard({
   const name = workflow.workflowName ?? workflow.description;
   return (
     <PromptStackCard
-      ariaLabel="Workflow"
+      ariaLabel={t("promptbox.banner.workflow.title", "Workflow")}
       className="overflow-hidden"
       style={{ minHeight: PROMPT_STACK_CARD_ROW_HEIGHT }}
     >
@@ -102,7 +108,11 @@ export function ThreadWorkflowCard({
         id={toggleId}
         aria-expanded={isExpanded}
         aria-controls={bodyId}
-        aria-label={`Workflow: ${name}`}
+        aria-label={t(
+          "promptbox.banner.workflow.titleNamed",
+          "Workflow: {name}",
+          { name },
+        )}
         onClick={onTriggerClick}
         className={cn(
           PROMPT_STACK_CARD_HEADER_BUTTON_CLASS,
@@ -117,7 +127,11 @@ export function ThreadWorkflowCard({
         labelledBy={toggleId}
         isExpanded={isExpanded}
         collapsedBorder="none"
-        collapseLabel={`Collapse workflow ${name}`}
+        collapseLabel={t(
+          "promptbox.banner.workflow.collapse",
+          "Collapse workflow {name}",
+          { name },
+        )}
         collapseRef={collapseRef}
         onCollapse={onCollapseClick}
       >

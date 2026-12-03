@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import type { ReactNode } from "react";
 import { Icon, type IconName } from "@bb/shared-ui/icon";
 import {
@@ -70,6 +71,7 @@ export function PluginDetailRow({
   mono?: boolean;
   detail: ReactNode;
 }) {
+  const { t } = useTranslation();
   const hasDetail = detail !== null && detail !== undefined && detail !== "";
   const detailId = useId();
   const [expanded, setExpanded] = useState(false);
@@ -125,7 +127,12 @@ export function PluginDetailRow({
               className="mt-2 rounded-sm text-xs font-medium text-subtle-foreground underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               onClick={() => setExpanded((current) => !current)}
             >
-              {expanded ? "Show less" : "Show full description"}
+              {expanded
+                ? t("tools.pluginDetailTable.showLess", "Show less")
+                : t(
+                    "tools.pluginDetailTable.showFullDescription",
+                    "Show full description",
+                  )}
             </button>
           ) : null}
         </td>

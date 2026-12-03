@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { useState } from "react";
 import { useHosts } from "@/hooks/queries/host-queries";
 import { useResumeHost } from "@/hooks/mutations/host-mutations";
@@ -30,6 +31,7 @@ const MACHINE_STATUS_TOGGLE_ID = "machine-status-toggle";
 const MACHINE_STATUS_BODY_ID = "machine-status-body";
 
 export function ThreadMachineStatus({ hostId }: { hostId: string }) {
+  const { t } = useTranslation();
   const hosts = useHosts();
   const { providers } = useSystemMachineProviders();
   const resume = useResumeHost();
@@ -49,7 +51,10 @@ export function ThreadMachineStatus({ hostId }: { hostId: string }) {
         resume.error
           ? getMutationErrorMessage({
               error: resume.error,
-              fallbackMessage: "Could not resume the machine.",
+              fallbackMessage: t(
+                "promptbox.banner.machine.resumeFailed",
+                "Could not resume the machine.",
+              ),
             })
           : null
       }
@@ -71,13 +76,13 @@ export function ThreadMachineStatusBanner({
   error: string | null;
   onResume: () => void;
 }) {
-  const phaseWord =
+  const { t } = useTranslation();
+  const status =
     phase === "resuming"
-      ? "resuming…"
+      ? t("promptbox.banner.machine.resuming", "Machine is resuming…")
       : phase === "suspending"
-        ? "pausing…"
-        : "paused";
-  const status = `Machine is ${phaseWord}`;
+        ? t("promptbox.banner.machine.pausing", "Machine is pausing…")
+        : t("promptbox.banner.machine.paused", "Machine is paused");
   const detail = error && phase !== "resuming" ? error : null;
   const [isExpanded, setIsExpanded] = useState(false);
   const { triggerRef, collapseRef, onTriggerClick, onCollapseClick } =
@@ -87,7 +92,7 @@ export function ThreadMachineStatusBanner({
   const expandable = detail !== null;
   return (
     <PromptStackCard
-      ariaLabel="Machine status"
+      ariaLabel={t("promptbox.banner.machine.ariaLabel", "Machine status")}
       className="overflow-hidden"
       style={{ minHeight: PROMPT_STACK_CARD_ROW_HEIGHT }}
     >
@@ -133,7 +138,9 @@ export function ThreadMachineStatusBanner({
         {phase === "suspended" ? (
           <BannerActionSlot hideInTiny={false}>
             <PromptBannerActionButton onClick={onResume}>
-              {expandable ? "Retry" : "Resume"}
+              {expandable
+                ? t("common.retry", "Retry")
+                : t("promptbox.banner.machine.resume", "Resume")}
             </PromptBannerActionButton>
           </BannerActionSlot>
         ) : null}
@@ -144,7 +151,10 @@ export function ThreadMachineStatusBanner({
           id={MACHINE_STATUS_BODY_ID}
           labelledBy={MACHINE_STATUS_TOGGLE_ID}
           isExpanded={isExpanded}
-          collapseLabel="Collapse machine status"
+          collapseLabel={t(
+            "promptbox.banner.machine.collapse",
+            "Collapse machine status",
+          )}
           collapseRef={collapseRef}
           onCollapse={onCollapseClick}
         >

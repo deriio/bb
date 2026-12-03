@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { useEffect, useState } from "react";
 
 import { cn } from "@bb/shared-ui/lib/utils";
@@ -17,6 +18,7 @@ export function MicrophonePreferences({
   open: boolean;
   onCaptureReady?: () => void;
 }) {
+  const { t } = useTranslation();
   const [preferred, setPreferred] = useAudioInputDevicePreference();
   const { devices, refresh, isSupported, hasDeviceAccess } =
     useAudioInputDevices();
@@ -41,8 +43,14 @@ export function MicrophonePreferences({
         if (disposed) return;
         setError(
           cause instanceof DOMException && cause.name === "NotAllowedError"
-            ? "Allow mic access in your settings."
-            : "Can't open this mic. Choose another.",
+            ? t(
+                "promptbox.voice.allowMicAccess",
+                "Allow mic access in your settings.",
+              )
+            : t(
+                "promptbox.voice.cantOpenMic",
+                "Can't open this mic. Choose another.",
+              ),
         );
       });
     return () => {
@@ -51,7 +59,7 @@ export function MicrophonePreferences({
       setTestStream(null);
       setError(null);
     };
-  }, [open, preferred, refresh, isSupported]);
+  }, [open, preferred, refresh, isSupported, t]);
 
   useEffect(() => {
     if (open && testStream) onCaptureReady?.();
@@ -71,16 +79,21 @@ export function MicrophonePreferences({
       {open ? (
         <div
           className="space-y-2 rounded-lg border bg-muted/30 p-3"
-          aria-label="Live microphone preview"
+          aria-label={t(
+            "promptbox.voice.livePreviewAria",
+            "Live microphone preview",
+          )}
         >
           <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-            <span className="shrink-0 font-medium">Live preview</span>
+            <span className="shrink-0 font-medium">
+              {t("promptbox.voice.livePreview", "Live preview")}
+            </span>
             <span className="min-w-0 truncate" title={activeLabel}>
               {error || !isSupported
-                ? "Unavailable"
+                ? t("promptbox.voice.unavailable", "Unavailable")
                 : stream
-                  ? activeLabel || "Listening"
-                  : "Connecting…"}
+                  ? activeLabel || t("promptbox.voice.listening", "Listening")
+                  : t("promptbox.voice.connecting", "Connecting…")}
             </span>
           </div>
           <WaveformVisualizer
@@ -91,31 +104,49 @@ export function MicrophonePreferences({
           <p role="status" className="min-h-5 text-sm text-muted-foreground">
             {error ??
               (!isSupported
-                ? "This browser can't use a mic."
+                ? t(
+                    "promptbox.voice.browserUnsupported",
+                    "This browser can't use a mic.",
+                  )
                 : !stream
-                  ? "Connecting to microphone…"
+                  ? t(
+                      "promptbox.voice.connectingMic",
+                      "Connecting to microphone…",
+                    )
                   : silent
-                    ? "No audio detected. Try another mic."
-                    : "Speak to check your microphone.")}
+                    ? t(
+                        "promptbox.voice.noAudioDetected",
+                        "No audio detected. Try another mic.",
+                      )
+                    : t(
+                        "promptbox.voice.speakToCheck",
+                        "Speak to check your microphone.",
+                      ))}
           </p>
         </div>
       ) : null}
       <div className="space-y-2">
         <p className="px-1 text-xs font-medium text-muted-foreground">
-          Input device
+          {t("promptbox.voice.inputDevice", "Input device")}
         </p>
         <div
           role="group"
-          aria-label="Microphone"
+          aria-label={t("promptbox.voice.microphone", "Microphone")}
           className="max-h-64 space-y-1 overflow-y-auto rounded-lg border p-1"
         >
           {[
-            { deviceId: null, label: "System default" },
+            {
+              deviceId: null,
+              label: t("promptbox.voice.systemDefault", "System default"),
+            },
             ...(preferredMissing
               ? [
                   {
                     deviceId: preferred,
-                    label: "Preferred microphone (unavailable)",
+                    label: t(
+                      "promptbox.voice.preferredUnavailable",
+                      "Preferred microphone (unavailable)",
+                    ),
                   },
                 ]
               : []),
@@ -148,8 +179,10 @@ export function MicrophonePreferences({
       </div>
       {preferredMissing ? (
         <p className="text-xs text-muted-foreground">
-          Preferred microphone unavailable. Using another input until it
-          returns.
+          {t(
+            "promptbox.voice.preferredMissingNote",
+            "Preferred microphone unavailable. Using another input until it returns.",
+          )}
         </p>
       ) : null}
     </div>

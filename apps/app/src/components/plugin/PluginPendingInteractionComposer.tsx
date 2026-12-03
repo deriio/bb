@@ -4,6 +4,7 @@ import {
 } from "@/components/thread/pending-interactions/PendingInteractionShell";
 import { usePendingInteractionCancel } from "@/components/thread/pending-interactions/usePendingInteractionCancel";
 import { useCallback, useContext, useMemo, useState } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import { Button } from "@bb/shared-ui/button";
 import type { JsonValue, PendingInteraction } from "@bb/domain";
 import { PluginSlotMount } from "./PluginSlotMount";
@@ -78,6 +79,7 @@ export function PluginPendingInteractionComposer({
     [interaction.id, interaction.threadId],
   );
 
+  const { t } = useTranslation();
   const cancel = useCallback(async () => {
     setSubmitting(true);
     setError(null);
@@ -89,7 +91,10 @@ export function PluginPendingInteractionComposer({
       throw cause;
     }
   }, [cancelInteraction]);
-  const dismissLabel = origin === "plugin" ? "Cancel" : "Stop turn";
+  const dismissLabel =
+    origin === "plugin"
+      ? t("pluginsUi.pendingInteraction.cancel", "Cancel")
+      : t("pluginsUi.pendingInteraction.stopTurn", "Stop turn");
 
   return (
     <PendingInteractionShell
@@ -147,7 +152,11 @@ export function PluginPendingInteractionComposer({
           ) : pluginSettled ? (
             <div className="space-y-3">
               <p className="text-sm text-muted-foreground">
-                The plugin form is unavailable. {dismissLabel} to continue.
+                {t(
+                  "pluginsUi.pendingInteraction.unavailable",
+                  "The plugin form is unavailable. {dismissLabel} to continue.",
+                  { dismissLabel },
+                )}
               </p>
               <Button
                 type="button"
@@ -162,7 +171,11 @@ export function PluginPendingInteractionComposer({
             <div
               className="space-y-3"
               aria-busy="true"
-              aria-label={`Loading the ${pluginName} form`}
+              aria-label={t(
+                "pluginsUi.pendingInteraction.loadingForm",
+                "Loading the {pluginName} form",
+                { pluginName },
+              )}
               data-testid="plugin-interaction-loading"
             >
               <Skeleton className="h-4 w-2/3" />

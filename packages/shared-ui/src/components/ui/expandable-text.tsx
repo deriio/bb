@@ -5,18 +5,22 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import { observeSharedResize } from "../../lib/shared-resize-observer";
 import { cn } from "../../lib/utils";
 
 export function ExpandableText({
   children,
   className,
-  expandLabel = "Show more",
+  expandLabel,
 }: {
   children: ReactNode;
   className?: string;
   expandLabel?: string;
 }) {
+  const { t } = useTranslation();
+  const resolvedExpandLabel =
+    expandLabel ?? t("sharedUi.expandableText.showMore", "Show more");
   const id = useId();
   const textRef = useRef<HTMLSpanElement>(null);
   const [expanded, setExpanded] = useState(false);
@@ -56,7 +60,9 @@ export function ExpandableText({
             setExpanded((value) => !value);
           }}
         >
-          {expanded ? "Show less" : expandLabel}
+          {expanded
+            ? t("sharedUi.expandableText.showLess", "Show less")
+            : resolvedExpandLabel}
         </button>
       ) : null}
     </span>

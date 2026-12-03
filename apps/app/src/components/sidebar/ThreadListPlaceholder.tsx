@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { Button } from "@bb/shared-ui/button";
 import { Skeleton } from "@bb/shared-ui/skeleton";
 import { cn } from "@bb/shared-ui/lib/utils";
@@ -30,10 +31,11 @@ export function ThreadListPlaceholder({
 }: {
   state: ThreadListPlaceholderState;
 }) {
+  const { t } = useTranslation();
   if (state.kind === "loading") {
     return (
       <div
-        aria-label="Loading sidebar navigation"
+        aria-label={t("sidebar.nav.loading", "Loading sidebar navigation")}
         data-thread-list-placeholder="loading"
         className="p-2"
       >
@@ -51,20 +53,29 @@ export function ThreadListPlaceholder({
         data-thread-list-placeholder="missing"
         className="flex flex-col gap-2 px-4 py-2 text-sm text-muted-foreground"
       >
-        <span>No thread list plugin is enabled.</span>
+        <span>
+          {t("sidebar.threadList.missing", "No thread list plugin is enabled.")}
+        </span>
       </div>
     );
   }
   const alert =
     state.kind === "failed"
       ? {
-          message: "Thread list couldn't load.",
-          action: "Retry",
+          message: t(
+            "sidebar.threadList.failed",
+            "Thread list couldn't load.",
+          ),
+          action: t("common.retry", "Retry"),
           onClick: state.onRetry,
         }
       : {
-          message: `${state.pluginTitle} stopped working.`,
-          action: "Reload",
+          message: t(
+            "sidebar.threadList.stoppedWorking",
+            "{title} stopped working.",
+            { title: state.pluginTitle },
+          ),
+          action: t("sidebar.threadList.reload", "Reload"),
           onClick: state.onReload,
         };
   return (

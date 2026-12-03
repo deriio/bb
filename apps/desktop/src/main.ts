@@ -1,3 +1,12 @@
+import {
+  getLocale,
+  initializeLocale,
+  registerLocaleMessages,
+  setLocalePreference,
+  t,
+  tp,
+} from "@bb/i18n";
+import { ruDesktop } from "@bb/i18n/ru/desktop";
 import { resolveBbAppRuntimeState } from "../../../packages/bb-app/src/launcher.js";
 import { pathToFileURL } from "node:url";
 import { spawnHostProcess as spawn, hostToolchain } from "@bb/process-utils";
@@ -52,6 +61,7 @@ import {
 } from "@bb/domain";
 import {
   bbDesktopBrowserImportCookiesRequestSchema,
+  bbDesktopLocaleSchema,
   bbDesktopThemeSchema,
   type BbDesktopInfo,
   type BbDesktopServerList,
@@ -211,12 +221,17 @@ import {
 } from "./desktop-auto-update.js";
 import { mergeDesktopUpdateInfo } from "./desktop-update-info.js";
 import {
+  readPersistedDesktopLocale,
+  writePersistedDesktopLocale,
+} from "./desktop-locale.js";
+import {
   BB_DESKTOP_CHECK_FOR_UPDATES_CHANNEL,
   BB_DESKTOP_GET_INFO_CHANNEL,
   BB_DESKTOP_INFO_CHANGED_CHANNEL,
   BB_DESKTOP_INSTALL_UPDATE_CHANNEL,
   BB_DESKTOP_OPEN_EXTERNAL_URL_CHANNEL,
   BB_DESKTOP_OPEN_APPLICATION_URL_CHANNEL,
+  BB_DESKTOP_SET_LOCALE_CHANNEL,
   BB_DESKTOP_SET_THEME_CHANNEL,
   BB_DESKTOP_ZOOM_COMMAND_CHANNEL,
 } from "./desktop-update-ipc.js";
@@ -694,11 +709,15 @@ function formatLogDirectory(): string {
 
 function formatExitResult(result: BbAppProcessExit): string {
   if (result.code !== null) {
-    return `exit code ${result.code}`;
+    return t("desktop.startup.exitCode", "exit code {code}", {
+      code: result.code,
+    });
   }
   return result.signal === null
-    ? "without an exit code"
-    : `signal ${result.signal}`;
+    ? t("desktop.startup.noExitCode", "without an exit code")
+    : t("desktop.startup.exitSignal", "signal {signal}", {
+        signal: result.signal,
+      });
 }
 
 function createDesktopPathContext(): DesktopPathContext {
@@ -1242,7 +1261,10 @@ async function authenticateConnectTarget(
     return (
       cachedFailure ?? {
         code: "network",
-        detail: "the app no longer targets this server",
+        detail: t(
+          "desktop.connect.detailNoLongerTarget",
+          "the app no longer targets this server",
+        ),
         ok: false,
       }
     );
@@ -1283,7 +1305,10 @@ async function authenticateConnectTarget(
     return (
       cachedFailure ?? {
         code: "unauthorized",
-        detail: "bb Connect rejected this app",
+        detail: t(
+          "desktop.connect.detailRejected",
+          "bb Connect rejected this app",
+        ),
         ok: false,
       }
     );
@@ -1293,8 +1318,10 @@ async function authenticateConnectTarget(
     return (
       cachedFailure ?? {
         code: "network",
-        detail:
+        detail: t(
+          "desktop.connect.detailLocalUnavailableNoCred",
           "the local bb server is unavailable, and this app has no stored bb Connect credential",
+        ),
         ok: false,
       }
     );
@@ -1411,7 +1438,7 @@ async function readLocalServerMoveCredential(
 
 function showServerMovedNotice(notice: ServerMovedNotice): void {
   const options: MessageBoxOptions = {
-    buttons: ["OK"],
+    buttons: [t("desktop.dialog.ok", "OK")],
     detail: notice.detail,
     message: notice.message,
     type: "info",
@@ -1737,7 +1764,7 @@ async function runStartupAction(
       actions: [],
       details: error instanceof Error ? error.message : String(error),
       logs: "",
-      title: "Could not open bb",
+      title: t("desktop.startup.couldNotOpenTitle", "Could not open bb"),
     });
   } finally {
     startupActionPending = false;
@@ -1762,7 +1789,9 @@ function openConnectSignIn(parentWindow: BrowserWindow | null): void {
     height: 720,
     parent: parentWindow ?? undefined,
     title:
-      targetUrl === null ? "Sign in to bb Connect" : "Reconnect bb Connect",
+      targetUrl === null
+        ? t("desktop.connect.signInTitle", "Sign in to bb Connect")
+        : t("desktop.connect.reconnectTitle", "Reconnect bb Connect"),
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
@@ -1845,14 +1874,30 @@ async function selectBuiltinServer(): Promise<void> {
 async function loadServerMovedView(move: DesktopServerMove): Promise<void> {
   await loadActionView({
     actions: [
-      { id: "open-moved-server", label: `Open ${move.toHostName}` },
-      { id: "choose-server", label: "Choose server…" },
+      {
+        id: "open-moved-server",
+        label: t("desktop.serverMoved.openAction", "Open {hostName}", {
+          hostName: move.toHostName,
+        }),
+      },
+      {
+        id: "choose-server",
+        label: t("desktop.startup.chooseServer", "Choose server…"),
+      },
     ],
     details: move.oldCopyKept
-      ? "The old copy on this computer is locked after the move."
-      : "The old copy on this computer was deleted.",
+      ? t(
+          "desktop.serverMoved.oldCopyKept",
+          "The old copy on this computer is locked after the move.",
+        )
+      : t(
+          "desktop.serverMoved.oldCopyDeleted",
+          "The old copy on this computer was deleted.",
+        ),
     logs: "",
-    title: `bb moved to ${move.toHostName}`,
+    title: t("desktop.serverMoved.viewTitle", "bb moved to {hostName}", {
+      hostName: move.toHostName,
+    }),
   });
 }
 
@@ -1890,14 +1935,27 @@ async function applyServerTarget(): Promise<void> {
     if (!attached) {
       await loadStartupError({
         actions: [
-          { id: "retry", label: "Try again" },
-          { id: "choose-server", label: "Choose server…" },
+          { id: "retry", label: t("desktop.startup.tryAgain", "Try again") },
+          {
+            id: "choose-server",
+            label: t("desktop.startup.chooseServer", "Choose server…"),
+          },
         ],
         details:
-          `Could not connect to the local bb server on ${process.platform === "darwin" ? "this Mac" : "this computer"}. ` +
-          "Check that the port is free or that a compatible bb server is running.",
+          process.platform === "darwin"
+            ? t(
+                "desktop.startup.builtinConnectFailedMac",
+                "Could not connect to the local bb server on this Mac. Check that the port is free or that a compatible bb server is running.",
+              )
+            : t(
+                "desktop.startup.builtinConnectFailedComputer",
+                "Could not connect to the local bb server on this computer. Check that the port is free or that a compatible bb server is running.",
+              ),
         logs: "",
-        title: "Could not connect to bb server",
+        title: t(
+          "desktop.startup.couldNotConnectTitle",
+          "Could not connect to bb server",
+        ),
       });
       refreshApplicationMenu();
       return;
@@ -1931,21 +1989,41 @@ async function applyServerTarget(): Promise<void> {
             ? [
                 {
                   id: "reconnect-connect" as const,
-                  label: "Reconnect",
+                  label: t("desktop.connect.reconnectAction", "Reconnect"),
                 },
               ]
-            : [{ id: "retry" as const, label: "Try again" }]),
-          { id: "choose-server", label: "Choose server…" },
+            : [
+                {
+                  id: "retry" as const,
+                  label: t("desktop.startup.tryAgain", "Try again"),
+                },
+              ]),
+          {
+            id: "choose-server",
+            label: t("desktop.startup.chooseServer", "Choose server…"),
+          },
         ],
         details: unauthorized
-          ? "The desktop app could not establish a session for this Connect server. " +
-            (result.detail === "this account does not own the selected server"
-              ? `(unauthorized: This account does not own ${new URL(target.server.url).host}.)`
-              : "(unauthorized: The app was rejected.)")
-          : "The desktop app could not establish a session for this Connect server. " +
-            `(${result.code}: ${result.detail})`,
+          ? result.detail === "this account does not own the selected server"
+            ? t(
+                "desktop.connect.notOwnedDetails",
+                "The desktop app could not establish a session for this Connect server. (unauthorized: This account does not own {host}.)",
+                { host: new URL(target.server.url).host },
+              )
+            : t(
+                "desktop.connect.rejectedDetails",
+                "The desktop app could not establish a session for this Connect server. (unauthorized: The app was rejected.)",
+              )
+          : t(
+              "desktop.connect.sessionFailedDetails",
+              "The desktop app could not establish a session for this Connect server. ({code}: {detail})",
+              { code: result.code, detail: result.detail },
+            ),
         logs: "",
-        title: "Could not authenticate with bb Connect",
+        title: t(
+          "desktop.connect.authFailedTitle",
+          "Could not authenticate with bb Connect",
+        ),
       });
       refreshApplicationMenu();
       return;
@@ -2134,7 +2212,7 @@ async function loadLogViewerWindow(
     minHeight: 520,
     minWidth: 840,
     show: false,
-    title: "bb - Local Logs",
+    title: t("desktop.logViewer.windowTitle", "bb - Local Logs"),
     titleBarStyle: "default",
     webPreferences: {
       contextIsolation: true,
@@ -2241,8 +2319,11 @@ async function loadLoadingView(): Promise<void> {
     url: createLocalViewUrl({
       viewModel: {
         kind: "loading",
-        message: "Starting local services and opening the bb workspace.",
-        title: "Opening bb",
+        message: t(
+          "desktop.loading.message",
+          "Starting local services and opening the bb workspace.",
+        ),
+        title: t("desktop.loading.title", "Opening bb"),
       },
     }),
   });
@@ -2254,8 +2335,11 @@ async function loadWindowsInstallerWaitView(): Promise<void> {
     url: createLocalViewUrl({
       viewModel: {
         kind: "loading",
-        message: "bb opens when the installer is done.",
-        title: "Finishing the bb update",
+        message: t(
+          "desktop.installerWait.message",
+          "bb opens when the installer is done.",
+        ),
+        title: t("desktop.installerWait.title", "Finishing the bb update"),
       },
     }),
   });
@@ -2271,7 +2355,11 @@ async function loadStartupError(args: LoadStartupErrorArgs): Promise<void> {
     ...args,
     details:
       args.actions.length === 0
-        ? `${args.details} Logs are under ${formatLogDirectory()}/.`
+        ? t(
+            "desktop.startup.logsDirectorySuffix",
+            "{details} Logs are under {logDir}/.",
+            { details: args.details, logDir: formatLogDirectory() },
+          )
         : args.details,
   });
 }
@@ -2365,20 +2453,41 @@ const quitController = createDesktopQuitController({
   async confirm(count) {
     const localServerLabel =
       process.platform === "darwin"
-        ? "this Mac's bb server"
-        : "this computer's bb server";
+        ? t("desktop.quit.localServerMac", "this Mac's bb server")
+        : t("desktop.quit.localServerComputer", "this computer's bb server");
     const options: MessageBoxOptions = {
       type: "warning",
-      title: "Quit bb?",
+      title: t("desktop.quit.title", "Quit bb?"),
       message:
         count === null
-          ? `Agents may be working on ${localServerLabel}`
-          : `${count} agent${count === 1 ? " is" : "s are"} working on ${localServerLabel}`,
-      detail: `Quitting bb stops ${count === 1 ? "it" : "them"}.`,
-      buttons: ["Quit anyway", "Cancel"],
+          ? t(
+              "desktop.quit.messageUnknown",
+              "Agents may be working on {serverLabel}",
+              { serverLabel: localServerLabel },
+            )
+          : tp(
+              "desktop.quit.messageCount",
+              count,
+              {
+                one: "{count} agent is working on {serverLabel}",
+                other: "{count} agents are working on {serverLabel}",
+              },
+              { serverLabel: localServerLabel },
+            ),
+      detail:
+        count === null
+          ? t("desktop.quit.detailPlural", "Quitting bb stops them.")
+          : tp("desktop.quit.detailCount", count, {
+              one: "Quitting bb stops it.",
+              other: "Quitting bb stops them.",
+            }),
+      buttons: [
+        t("desktop.quit.confirmButton", "Quit anyway"),
+        t("desktop.quit.cancelButton", "Cancel"),
+      ],
       defaultId: 1,
       cancelId: 1,
-      checkboxLabel: "Don't ask again",
+      checkboxLabel: t("desktop.quit.dontAskAgain", "Don't ask again"),
       checkboxChecked: false,
       noLink: true,
     };
@@ -2573,6 +2682,29 @@ function registerDesktopUpdateIpc(): void {
     }
     nativeTheme.themeSource = parsed.data;
   });
+  ipcMain.on(BB_DESKTOP_SET_LOCALE_CHANNEL, (_event, payload: unknown) => {
+    const parsed = bbDesktopLocaleSchema.safeParse(payload);
+    if (!parsed.success) {
+      return;
+    }
+    const previousLocale = getLocale();
+    setLocalePreference(parsed.data);
+    if (desktopUserDataPath !== null) {
+      void writePersistedDesktopLocale({
+        locale: parsed.data,
+        userDataPath: desktopUserDataPath,
+      }).catch((error: unknown) => {
+        desktopLogger.warn(
+          `[desktop] could not save desktop locale preference: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      });
+    }
+    if (getLocale() !== previousLocale) {
+      installAboutPanel(app.getName());
+      refreshApplicationMenu();
+      desktopFindViewManager?.refreshLocale?.();
+    }
+  });
   ipcMain.on(STARTUP_ACTION_CHANNEL, (event, ...payload: unknown[]) => {
     const action = startupActionIdSchema.safeParse(payload[0]);
     const page = startupErrorPage;
@@ -2737,12 +2869,14 @@ function reportOwnedRuntimeExit({ bbProcess, runtime }: OwnedRuntime): void {
       return;
     }
     void loadStartupError({
-      details: `The Electron-owned bb-app process stopped with ${formatExitResult(
-        exit,
-      )}.`,
+      details: t(
+        "desktop.startup.processStoppedDetails",
+        "The Electron-owned bb-app process stopped with {result}.",
+        { result: formatExitResult(exit) },
+      ),
       logs: bbProcess.logs.text(),
       actions: [],
-      title: "bb stopped",
+      title: t("desktop.startup.stoppedTitle", "bb stopped"),
     });
   });
 }
@@ -2818,12 +2952,14 @@ async function startOwnedRuntime(
       return startOwnedRuntime(args);
     }
     await loadStartupError({
-      details: `bb-app exited before the server was ready with ${formatExitResult(
-        raceResult.exit,
-      )}.`,
+      details: t(
+        "desktop.startup.exitedBeforeReadyDetails",
+        "bb-app exited before the server was ready with {result}.",
+        { result: formatExitResult(raceResult.exit) },
+      ),
       logs: bbProcess.logs.text(),
       actions: [],
-      title: "Could not start bb",
+      title: t("desktop.startup.couldNotStartTitle", "Could not start bb"),
     });
     return null;
   }
@@ -2836,11 +2972,19 @@ async function startOwnedRuntime(
   await loadStartupError({
     details:
       raceResult.result.kind === "incompatible"
-        ? `Port ${args.serverUrl} is responding, but it does not look like bb: ${raceResult.result.reason}.`
-        : `Timed out waiting for bb at ${args.serverUrl}: ${raceResult.result.reason}.`,
+        ? t(
+            "desktop.startup.portIncompatibleDetails",
+            "Port {serverUrl} is responding, but it does not look like bb: {reason}.",
+            { serverUrl: args.serverUrl, reason: raceResult.result.reason },
+          )
+        : t(
+            "desktop.startup.timedOutDetails",
+            "Timed out waiting for bb at {serverUrl}: {reason}.",
+            { serverUrl: args.serverUrl, reason: raceResult.result.reason },
+          ),
     logs: bbProcess.logs.text(),
     actions: [],
-    title: "Could not start bb",
+    title: t("desktop.startup.couldNotStartTitle", "Could not start bb"),
   });
   await stopOwnedRuntime();
   return null;
@@ -2918,41 +3062,65 @@ async function decideOnExistingServer(
   });
   if (stopResult.kind === "unverified") {
     await loadStartupError({
-      details:
-        `The bb at ${probe.serverUrl} records process ${String(stopResult.pid)}, but that ` +
-        "process no longer matches the record. bb did not stop it. Stop it yourself, then open bb again.",
+      details: t(
+        "desktop.startup.stopUnverifiedDetails",
+        "The bb at {serverUrl} records process {pid}, but that process no longer matches the record. bb did not stop it. Stop it yourself, then open bb again.",
+        { serverUrl: probe.serverUrl, pid: String(stopResult.pid) },
+      ),
       logs: "",
       actions: [],
-      title: "Could not stop the running bb",
+      title: t(
+        "desktop.startup.couldNotStopRunningTitle",
+        "Could not stop the running bb",
+      ),
     });
     return "quit";
   }
   if (stopResult.kind === "still-running") {
     await loadStartupError({
-      details: `bb could not stop process ${String(stopResult.pid)}, even after SIGKILL.`,
+      details: t(
+        "desktop.startup.stopStillRunningDetails",
+        "bb could not stop process {pid}, even after SIGKILL.",
+        { pid: String(stopResult.pid) },
+      ),
       logs: "",
       actions: [],
-      title: "Could not stop the running bb",
+      title: t(
+        "desktop.startup.couldNotStopRunningTitle",
+        "Could not stop the running bb",
+      ),
     });
     return "quit";
   }
   if (stopResult.kind === "replaced") {
     await loadStartupError({
-      details:
-        `Another bb started at ${probe.serverUrl} while the question was open, so bb stopped nothing. ` +
-        "Open bb again to see the copy that runs now.",
+      details: t(
+        "desktop.startup.stopReplacedDetails",
+        "Another bb started at {serverUrl} while the question was open, so bb stopped nothing. Open bb again to see the copy that runs now.",
+        { serverUrl: probe.serverUrl },
+      ),
       logs: "",
       actions: [],
-      title: "Could not stop the running bb",
+      title: t(
+        "desktop.startup.couldNotStopRunningTitle",
+        "Could not stop the running bb",
+      ),
     });
     return "quit";
   }
   if (!(await waitForServerToStop(probe.serverUrl))) {
     await loadStartupError({
-      details: `The bb at ${probe.serverUrl} stopped, but the address is still in use.`,
+      details: t(
+        "desktop.startup.stopAddressInUseDetails",
+        "The bb at {serverUrl} stopped, but the address is still in use.",
+        { serverUrl: probe.serverUrl },
+      ),
       logs: "",
       actions: [],
-      title: "Could not stop the running bb",
+      title: t(
+        "desktop.startup.couldNotStopRunningTitle",
+        "Could not stop the running bb",
+      ),
     });
     return "quit";
   }
@@ -3005,10 +3173,14 @@ async function initializeRuntime(args: InitializeRuntimeArgs): Promise<void> {
 
   if (existingProbe.kind === "incompatible") {
     await loadStartupError({
-      details: `Port ${args.serverUrl} is already in use, but it is not a compatible bb server: ${existingProbe.reason}.`,
+      details: t(
+        "desktop.startup.portConflictDetails",
+        "Port {serverUrl} is already in use, but it is not a compatible bb server: {reason}.",
+        { serverUrl: args.serverUrl, reason: existingProbe.reason },
+      ),
       logs: "",
       actions: [],
-      title: "Port conflict",
+      title: t("desktop.startup.portConflictTitle", "Port conflict"),
     });
     return;
   }
@@ -3182,6 +3354,11 @@ async function runDesktopApp(): Promise<void> {
   });
   const userDataPath = app.getPath("userData");
   desktopUserDataPath = userDataPath;
+  const persistedLocale = await readPersistedDesktopLocale({ userDataPath });
+  if (persistedLocale !== null) {
+    setLocalePreference(persistedLocale);
+    installAboutPanel(applicationName);
+  }
 
   assertPathExists({ label: "bb-app bridge", path: bridgePath });
   assertPathExists({
@@ -3581,6 +3758,9 @@ async function runDesktopApp(): Promise<void> {
   }
 }
 
+registerLocaleMessages("ru", ruDesktop);
+initializeLocale();
+
 void runDesktopApp().catch((error) => {
   const message =
     error instanceof Error ? (error.stack ?? error.message) : String(error);
@@ -3588,6 +3768,6 @@ void runDesktopApp().catch((error) => {
     details: message,
     logs: "",
     actions: [],
-    title: "Could not open bb",
+    title: t("desktop.startup.couldNotOpenTitle", "Could not open bb"),
   });
 });

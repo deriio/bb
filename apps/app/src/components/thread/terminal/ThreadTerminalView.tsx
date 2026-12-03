@@ -1,3 +1,5 @@
+import { t } from "@bb/i18n";
+import { useTranslation } from "@bb/i18n/react";
 import {
   useCallback,
   useEffect,
@@ -577,8 +579,12 @@ function writeTerminalSessionStatusNotice({
         terminal,
         text:
           session.exitCode === null
-            ? "Terminal exited"
-            : `Terminal exited with code ${session.exitCode}`,
+            ? t("thread.terminal.exited", "Terminal exited")
+            : t(
+                "thread.terminal.exitedWithCode",
+                "Terminal exited with code {code}",
+                { code: session.exitCode },
+              ),
       });
       return;
     case "starting":
@@ -670,8 +676,12 @@ function handleTerminalServerMessage({
         terminal,
         text:
           message.session.exitCode === null
-            ? "Terminal exited"
-            : `Terminal exited with code ${message.session.exitCode}`,
+            ? t("thread.terminal.exited", "Terminal exited")
+            : t(
+                "thread.terminal.exitedWithCode",
+                "Terminal exited with code {code}",
+                { code: message.session.exitCode },
+              ),
       });
       return;
   }
@@ -798,7 +808,11 @@ function mountThreadTerminal({
     terminalRef.current = terminal;
     const handleClipboardKey = createTerminalClipboardKeyHandler({
       terminal,
-      copy: (text) => copyTerminalContextValue(text, "Selection copied"),
+      copy: (text) =>
+        copyTerminalContextValue(
+          text,
+          t("thread.terminal.selectionCopied", "Selection copied"),
+        ),
       paste: pasteFromClipboard,
     });
     const handleAppCommandKey = createTerminalAppCommandKeyHandler((event) =>
@@ -957,7 +971,10 @@ function mountThreadTerminal({
       onInvalidMessage: () => {
         writeTerminalStatus({
           terminal: activeTerminal,
-          text: "Terminal received an invalid server message",
+          text: t(
+            "thread.terminal.invalidServerMessage",
+            "Terminal received an invalid server message",
+          ),
         });
       },
       onMessage: (message) => {
@@ -978,7 +995,10 @@ function mountThreadTerminal({
         activeTerminal.reset();
         writeTerminalStatus({
           terminal: activeTerminal,
-          text: "Some terminal output was unavailable after reconnect",
+          text: t(
+            "thread.terminal.outputUnavailableAfterReconnect",
+            "Some terminal output was unavailable after reconnect",
+          ),
         });
       },
       shouldReconnect: () =>
@@ -1170,8 +1190,14 @@ export function ThreadTerminalView({
     () =>
       createTerminalSelectionClipboardHandler((text) => {
         void copyToClipboardWithToast(text, {
-          successMessage: "Selection copied",
-          errorMessage: "Failed to copy selection",
+          successMessage: t(
+            "thread.terminal.selectionCopied",
+            "Selection copied",
+          ),
+          errorMessage: t(
+            "thread.terminal.selectionCopyFailed",
+            "Failed to copy selection",
+          ),
         });
       }),
     [],
@@ -1292,7 +1318,7 @@ export function ThreadTerminalView({
     (text: string, successMessage: string) => {
       void copyToClipboardWithToast(text, {
         successMessage,
-        errorMessage: "Failed to copy",
+        errorMessage: t("thread.terminal.copyFailed", "Failed to copy"),
       });
     },
     [],
@@ -1311,7 +1337,10 @@ export function ThreadTerminalView({
         sessionStatusRef.current === "running",
     }).catch(() => {
       appToast.error(
-        "Unable to read clipboard. Use your keyboard’s Paste action.",
+        t(
+          "thread.terminal.clipboardReadFailed",
+          "Unable to read clipboard. Use your keyboard’s Paste action.",
+        ),
       );
     });
   }, []);
@@ -1518,13 +1547,14 @@ export function ThreadTerminalView({
     terminal.options.theme = buildTerminalTheme();
   }, [preferredTheme, appThemeEpoch]);
 
+  const { t: translate } = useTranslation();
   const connectionNoticeText =
     session.status === "disconnected"
-      ? "Terminal disconnected"
+      ? translate("thread.terminal.disconnected", "Terminal disconnected")
       : connectionNotice === "reconnecting"
-        ? "Reconnecting…"
+        ? translate("thread.terminal.reconnecting", "Reconnecting…")
         : connectionNotice === "reconnected"
-          ? "Reconnected"
+          ? translate("thread.terminal.reconnected", "Reconnected")
           : null;
   const contextMenuLink = contextMenuState.link;
   const contextMenuSelectionText = contextMenuState.selectionText;
@@ -1586,14 +1616,17 @@ export function ThreadTerminalView({
               <ContextMenuItem
                 onSelect={() => requestOpenTerminalLink(contextMenuLink)}
               >
-                Open Link
+                {translate("thread.terminal.openLink", "Open Link")}
               </ContextMenuItem>
               <ContextMenuItem
                 onSelect={() =>
-                  copyTerminalContextValue(contextMenuLink.uri, "Link copied")
+                  copyTerminalContextValue(
+                    contextMenuLink.uri,
+                    translate("thread.terminal.linkCopied", "Link copied"),
+                  )
                 }
               >
-                Copy Link
+                {translate("thread.terminal.copyLink", "Copy Link")}
               </ContextMenuItem>
             </>
           ) : null}
@@ -1605,11 +1638,14 @@ export function ThreadTerminalView({
               onSelect={() =>
                 copyTerminalContextValue(
                   contextMenuSelectionText,
-                  "Selection copied",
+                  translate(
+                    "thread.terminal.selectionCopied",
+                    "Selection copied",
+                  ),
                 )
               }
             >
-              Copy
+              {translate("common.copy", "Copy")}
             </ContextMenuItem>
           ) : null}
           {contextMenuLink !== null || contextMenuSelectionText.length > 0 ? (
@@ -1619,7 +1655,7 @@ export function ThreadTerminalView({
             disabled={session.status !== "running"}
             onSelect={pasteFromClipboard}
           >
-            Paste
+            {translate("thread.terminal.mobile.paste", "Paste")}
           </ContextMenuItem>
         </ContextMenuContent>
         <TimelineSelectionMenu

@@ -1,3 +1,5 @@
+import { t, tp } from "@bb/i18n";
+import { useTranslation } from "@bb/i18n/react";
 import {
   experimental_THREAD_CONTEXT_SEGMENT_GROUPS,
   type ExperimentalThreadContextSegmentInput,
@@ -78,7 +80,6 @@ import {
   ThreadTitle,
   useThreadTitleDisplayText,
 } from "@/components/thread/ThreadTitleMentions";
-import { childThreadNoun } from "@/lib/child-thread-copy";
 import { useParentThreadSection } from "@/views/thread-detail/useParentThreadSection";
 import { SIDEBAR_WORKING_STATUS_COLOR_CLASS } from "@bb/shared-ui/sidebar-row-classes";
 import { isNonImeKey } from "@bb/shared-ui/lib/ime-keyboard";
@@ -137,29 +138,38 @@ interface ThreadPromptContextBannerProps {
   onToggleSegment: (key: string) => void;
 }
 
-const ARCHIVED_THREAD_STATUS_LABEL = "Thread is archived";
-const ENVIRONMENT_GONE_STATUS_COPY: Record<
-  ThreadPromptEnvironmentGoneSection["status"],
-  { description: string; label: string }
-> = {
-  destroyed: {
-    description:
-      "Environment unavailable. You can still view this thread’s history.",
-    label: "Environment unavailable",
-  },
-  removed: {
-    label: machineRemovalLabels.removed,
-    description: machineRemovalDescriptions.removed,
-  },
-  removing: {
-    label: machineRemovalLabels.removing,
-    description: machineRemovalDescriptions.removing,
-  },
-  "cleanup-failed": {
-    label: machineRemovalLabels["cleanup-failed"],
-    description: machineRemovalDescriptions["cleanup-failed"],
-  },
-};
+function getEnvironmentGoneStatusCopy(
+  status: ThreadPromptEnvironmentGoneSection["status"],
+): { description: string; label: string } {
+  switch (status) {
+    case "destroyed":
+      return {
+        description: t(
+          "promptbox.banner.context.envUnavailableDesc",
+          "Environment unavailable. You can still view this thread’s history.",
+        ),
+        label: t(
+          "promptbox.banner.context.envUnavailable",
+          "Environment unavailable",
+        ),
+      };
+    case "removed":
+      return {
+        label: machineRemovalLabels.removed,
+        description: machineRemovalDescriptions.removed,
+      };
+    case "removing":
+      return {
+        label: machineRemovalLabels.removing,
+        description: machineRemovalDescriptions.removing,
+      };
+    case "cleanup-failed":
+      return {
+        label: machineRemovalLabels["cleanup-failed"],
+        description: machineRemovalDescriptions["cleanup-failed"],
+      };
+  }
+}
 
 const SECTION_IDS = {
   parentThread: {
@@ -176,21 +186,30 @@ const SECTION_IDS = {
   },
 } as const;
 
-const PARENT_SECTION_COPY: Record<
-  ThreadPromptParentThreadSection["relationship"],
-  { verb: string; bodyLead: string; ariaPrefix: string }
-> = {
-  parent: {
-    verb: "Parent",
-    bodyLead: "This thread is a child of ",
-    ariaPrefix: "Parent",
-  },
-  fork: {
-    verb: "Forked from",
-    bodyLead: "This thread was forked from ",
-    ariaPrefix: "Forked from",
-  },
-};
+function getParentSectionCopy(
+  relationship: ThreadPromptParentThreadSection["relationship"],
+): { verb: string; bodyLead: string; ariaPrefix: string } {
+  return relationship === "parent"
+    ? {
+        verb: t("promptbox.banner.context.parentVerb", "Parent"),
+        bodyLead: t(
+          "promptbox.banner.context.parentBodyLead",
+          "This thread is a child of ",
+        ),
+        ariaPrefix: t("promptbox.banner.context.parentAriaPrefix", "Parent"),
+      }
+    : {
+        verb: t("promptbox.banner.context.forkVerb", "Forked from"),
+        bodyLead: t(
+          "promptbox.banner.context.forkBodyLead",
+          "This thread was forked from ",
+        ),
+        ariaPrefix: t(
+          "promptbox.banner.context.forkAriaPrefix",
+          "Forked from",
+        ),
+      };
+}
 
 const PARENT_SECTION_ICON: Record<
   ThreadPromptParentThreadSection["relationship"],
@@ -206,7 +225,7 @@ function useParentSectionAriaLabel(
   const parentThreadTitle = experimental_useThreadTitleDisplayText(
     section.parentThreadTitle,
   );
-  return `${PARENT_SECTION_COPY[section.relationship].ariaPrefix} ${parentThreadTitle}`;
+  return `${getParentSectionCopy(section.relationship).ariaPrefix} ${parentThreadTitle}`;
 }
 
 const PARENT_THREAD_TITLE_CLASS =
@@ -232,7 +251,7 @@ function ParentThreadInlineSegment({
         aria-hidden="true"
       />
       <span className="min-w-0 truncate">
-        {PARENT_SECTION_COPY[section.relationship].verb}{" "}
+        {getParentSectionCopy(section.relationship).verb}{" "}
         <NavLink to={section.href}>
           <ThreadTitle
             title={section.parentThreadTitle}
@@ -289,18 +308,22 @@ function ParentThreadSectionBody({
   collapseRef: Ref<HTMLButtonElement>;
   onCollapse: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <AnimatedDisclosureBody
       collapsedBorder="reserve"
       id={SECTION_IDS.parentThread.body}
       labelledBy={SECTION_IDS.parentThread.toggle}
       isExpanded={isExpanded}
-      collapseLabel="Collapse parent thread"
+      collapseLabel={t(
+        "promptbox.banner.context.collapseParent",
+        "Collapse parent thread",
+      )}
       collapseRef={collapseRef}
       onCollapse={onCollapse}
     >
       <div className="px-3 pb-2 pt-1.5 text-xs leading-relaxed text-muted-foreground">
-        {PARENT_SECTION_COPY[section.relationship].bodyLead}
+        {getParentSectionCopy(section.relationship).bodyLead}
         <NavLink to={section.href}>
           <ThreadTitle
             title={section.parentThreadTitle}
@@ -343,7 +366,10 @@ function ChildThreadsBody({
               <Icon
                 name="CircleQuestion"
                 className="size-3.5 shrink-0 text-muted-foreground/75 no-underline"
-                aria-label="Needs input"
+                aria-label={t(
+                  "promptbox.banner.context.needsInput",
+                  "Needs input",
+                )}
               />
             ) : (
               <Icon
@@ -352,7 +378,7 @@ function ChildThreadsBody({
                   "size-3.5 shrink-0 animate-spin no-underline motion-reduce:animate-none",
                   SIDEBAR_WORKING_STATUS_COLOR_CLASS,
                 )}
-                aria-label="Working"
+                aria-label={t("promptbox.banner.context.working", "Working")}
               />
             )}
             {pending ? (
@@ -425,7 +451,7 @@ function ChildThreadsHeaderIcon({ needsInput }: { needsInput: boolean }) {
         <Icon
           name="CircleQuestion"
           className="size-3 text-foreground/80"
-          aria-label="Needs input"
+          aria-label={t("promptbox.banner.context.needsInput", "Needs input")}
         />
       </span>
     </span>
@@ -447,12 +473,16 @@ function ChildQuestionBackHeader({
   needsInput: boolean;
   onBack: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <button
       ref={backButtonRef}
       type="button"
       id={SECTION_IDS.childThreads.toggle}
-      aria-label="Back to active child threads"
+      aria-label={t(
+        "promptbox.banner.context.backToChildThreads",
+        "Back to active child threads",
+      )}
       onClick={onBack}
       className={activityRowClass(
         "active",
@@ -474,7 +504,10 @@ function ChildQuestionBackHeader({
           "min-w-0 flex-1 truncate text-left font-normal",
         )}
       >
-        Active child threads
+        {t(
+          "promptbox.banner.context.activeChildThreads",
+          "Active child threads",
+        )}
       </span>
     </button>
   );
@@ -493,7 +526,12 @@ function ChildQuestionBody({
   total: number;
   onStep: (offset: 1 | -1) => void;
 }) {
-  const position = `${index + 1} of ${total}`;
+  const { t } = useTranslation();
+  const position = t(
+    "promptbox.banner.context.positionOf",
+    "{index} of {total}",
+    { index: index + 1, total },
+  );
   const childTitle = useThreadTitleDisplayText(current.childTitle);
   const question = formatPendingInteractionSummary({
     interaction: current.interaction,
@@ -528,7 +566,10 @@ function ChildQuestionBody({
           <div className="-mr-1.5 flex shrink-0 items-center text-xs">
             <button
               type="button"
-              aria-label="Previous question"
+              aria-label={t(
+                "promptbox.banner.context.previousQuestion",
+                "Previous question",
+              )}
               onClick={() => onStep(-1)}
               className={CHILD_QUESTION_STEP_BUTTON_CLASS}
             >
@@ -543,7 +584,10 @@ function ChildQuestionBody({
             </span>
             <button
               type="button"
-              aria-label="Next question"
+              aria-label={t(
+                "promptbox.banner.context.nextQuestion",
+                "Next question",
+              )}
               onClick={() => onStep(1)}
               className={CHILD_QUESTION_STEP_BUTTON_CLASS}
             >
@@ -557,7 +601,13 @@ function ChildQuestionBody({
         ) : null}
       </div>
       <span aria-live="polite" className="sr-only">
-        {total > 1 ? `Question ${position}` : ""}
+        {total > 1
+          ? t(
+              "promptbox.banner.context.questionPosition",
+              "Question {position}",
+              { position },
+            )
+          : ""}
       </span>
       <div className="mt-1.5">{form}</div>
     </div>
@@ -770,7 +820,7 @@ function ActiveChildThreadsCard({
   return (
     <PromptStackCard
       rootRef={cardRef}
-      ariaLabel="Child threads"
+      ariaLabel={t("promptbox.banner.context.childThreads", "Child threads")}
       onKeyDown={closeQuestionOnEscape}
       className="overflow-hidden"
       style={{ minHeight: PROMPT_STACK_CARD_ROW_HEIGHT }}
@@ -788,11 +838,27 @@ function ActiveChildThreadsCard({
           id={SECTION_IDS.childThreads.toggle}
           aria-expanded={isExpanded}
           aria-controls={SECTION_IDS.childThreads.body}
-          aria-label={
-            collapsedQuestion
-              ? `${items.length} active ${childThreadNoun(items.length)}, needs input: ${newestQuestionTitle}: ${collapsedQuestion.text}`
-              : `${items.length} active ${childThreadNoun(items.length)}`
-          }
+          aria-label={(() => {
+            const base = tp(
+              "promptbox.banner.context.activeChildCount",
+              items.length,
+              {
+                one: "{count} active child thread",
+                other: "{count} active child threads",
+              },
+            );
+            return collapsedQuestion
+              ? t(
+                  "promptbox.banner.context.activeChildNeedsInput",
+                  "{base}, needs input: {title}: {text}",
+                  {
+                    base,
+                    title: newestQuestionTitle,
+                    text: collapsedQuestion.text,
+                  },
+                )
+              : base;
+          })()}
           onClick={onTriggerClick}
           className={activityRowClass(
             "active",
@@ -819,7 +885,10 @@ function ActiveChildThreadsCard({
                 "min-w-0 flex-1 truncate text-left font-normal",
               )}
             >
-              Active child threads
+              {t(
+                "promptbox.banner.context.activeChildThreads",
+                "Active child threads",
+              )}
             </span>
           )}
           <PromptStackCountSlot count={items.length} />
@@ -863,7 +932,14 @@ function ActiveChildThreadsCard({
             buttonRef={collapseRef}
             className="rounded-none"
             controlsId={SECTION_IDS.childThreads.body}
-            label={`Collapse ${items.length} ${childThreadNoun(items.length)}`}
+            label={tp(
+              "promptbox.banner.context.collapseChildThreads",
+              items.length,
+              {
+                one: "Collapse {count} child thread",
+                other: "Collapse {count} child threads",
+              },
+            )}
             onCollapse={onCollapseClick}
           />
         )}
@@ -1020,7 +1096,7 @@ function ReadOnlyContextBanner({
     ) : null;
   return (
     <PromptStackCard
-      ariaLabel="Thread history"
+      ariaLabel={t("promptbox.banner.context.threadHistory", "Thread history")}
       className="overflow-hidden"
       style={{ minHeight: PROMPT_STACK_CARD_ROW_HEIGHT }}
     >
@@ -1124,7 +1200,10 @@ function WritableContextBanner({
       {observers}
       {entries.length > 0 ? (
         <PromptStackCard
-          ariaLabel="Thread context before sending"
+          ariaLabel={t(
+            "promptbox.banner.context.beforeSending",
+            "Thread context before sending",
+          )}
           className="overflow-hidden"
           style={{ minHeight: PROMPT_CONTEXT_BANNER_COLLAPSED_HEIGHT }}
         >
@@ -1151,33 +1230,44 @@ export function ThreadPromptContextBanner({
   expandedSegment,
   onToggleSegment,
 }: ThreadPromptContextBannerProps) {
+  const { t } = useTranslation();
   const isReadOnly =
     archivedSection !== null || environmentGoneSection !== null;
   if (isReadOnly) {
     const environmentGoneCopy = environmentGoneSection
-      ? ENVIRONMENT_GONE_STATUS_COPY[environmentGoneSection.status]
+      ? getEnvironmentGoneStatusCopy(environmentGoneSection.status)
       : null;
     return (
       <ReadOnlyContextBanner
           input={input}
           iconName={environmentGoneSection ? "CircleX" : "Archive"}
           statusLabel={
-            environmentGoneCopy?.label ?? ARCHIVED_THREAD_STATUS_LABEL
+            environmentGoneCopy?.label ??
+            t("promptbox.banner.context.archived", "Thread is archived")
           }
           description={environmentGoneCopy?.description ?? null}
           statusAction={
             archivedSection?.onUnarchive ? (
               <PendingBannerActionButton
                 pending={Boolean(archivedSection.unarchivePending)}
-                label="Unarchive"
-                pendingLabel="Unarchiving..."
+                label={t("promptbox.banner.context.unarchive", "Unarchive")}
+                pendingLabel={t(
+                  "promptbox.banner.context.unarchiving",
+                  "Unarchiving...",
+                )}
                 onClick={archivedSection.onUnarchive}
               />
             ) : environmentGoneSection?.onRestore ? (
               <PendingBannerActionButton
                 pending={Boolean(environmentGoneSection.restorePending)}
-                label="Restore workspace"
-                pendingLabel="Restoring..."
+                label={t(
+                  "promptbox.banner.context.restoreWorkspace",
+                  "Restore workspace",
+                )}
+                pendingLabel={t(
+                  "promptbox.banner.context.restoring",
+                  "Restoring...",
+                )}
                 onClick={environmentGoneSection.onRestore}
               />
             ) : null

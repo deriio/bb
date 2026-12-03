@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { useTranslation } from "@bb/i18n/react";
 import { Icon } from "@bb/shared-ui/icon";
 import { cn } from "@bb/shared-ui/lib/utils";
 import { MACOS_WINDOW_NO_DRAG_CLASS } from "@/lib/bb-desktop";
@@ -15,8 +16,9 @@ export function AppBreadcrumbs({
   breadcrumbs: readonly AppBreadcrumbSegment[];
   usesDesktopChrome: boolean;
 }) {
+  const { t } = useTranslation();
   return (
-    <nav aria-label="Breadcrumb" className="min-w-0">
+    <nav aria-label={t("layout.breadcrumb", "Breadcrumb")} className="min-w-0">
       <ol className="flex min-w-0 items-center gap-1.5 text-sm font-semibold">
         {breadcrumbs.map((segment, index) => {
           const isLast = index === breadcrumbs.length - 1;

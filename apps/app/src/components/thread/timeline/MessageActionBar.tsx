@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import {
   useCallback,
   useRef,
@@ -349,10 +350,10 @@ export function MessageActionBar({
       ? [
           {
             icon: "Copy" as const,
-            label: "Copy message",
+            label: t("thread.timeline.copyMessage", "Copy message"),
             onSelect: () => {
               void copyToClipboardWithToast(messageText, {
-                errorMessage: "Failed to copy",
+                errorMessage: t("thread.terminal.copyFailed", "Failed to copy"),
                 imageUrl: copyImageUrl,
               });
             },
@@ -366,7 +367,7 @@ export function MessageActionBar({
       ? [
           {
             icon: "Edit" as const,
-            label: "Edit message",
+            label: t("thread.timeline.editMessage", "Edit message"),
             onSelect: onEdit,
           },
         ]
@@ -384,7 +385,7 @@ export function MessageActionBar({
       ? [
           {
             icon: "MessageSquarePlus" as const,
-            label: "Add to chat",
+            label: t("thread.timeline.addToChat", "Add to chat"),
             onSelect: handleAddToChat,
           },
         ]
@@ -393,7 +394,10 @@ export function MessageActionBar({
       ? [
           {
             icon: "Fork" as const,
-            label: "Fork into new thread",
+            label: t(
+              "thread.timeline.forkIntoNewThread",
+              "Fork into new thread",
+            ),
             onSelect: onFork,
             disabled,
           },
@@ -422,7 +426,7 @@ export function MessageActionBar({
       ? [
           {
             icon: "Link" as const,
-            label: "Copy link",
+            label: t("thread.timeline.copyLink", "Copy link"),
             onSelect: onCopyLink,
           },
         ]
@@ -481,7 +485,10 @@ export function MessageActionBar({
                     inlineCount > 0 && OVERFLOW_TRIGGER_TIGHTEN_CLASS,
                     "data-[state=open]:text-foreground data-[state=open]:opacity-100",
                   )}
-                  aria-label="Message actions"
+                  aria-label={t(
+                    "thread.timeline.messageActions",
+                    "Message actions",
+                  )}
                   data-no-sidebar-swipe=""
                 >
                   <Icon name="MoreHorizontal" className="size-3" />
@@ -489,7 +496,10 @@ export function MessageActionBar({
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 align={alignment === "end" ? "end" : "start"}
-                mobileTitle="Message actions"
+                mobileTitle={t(
+                  "thread.timeline.messageActions",
+                  "Message actions",
+                )}
                 className={MENU_CONTENT_WIDTH_CLASS}
               >
                 <MessageActionMenuItems actions={menuActions} />

@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import type { ProviderCliStatus } from "@bb/host-daemon-contract";
 import { BbRequestTimeoutError } from "@bb/sdk/browser";
 import { terminalOutputToPlainText } from "@bb/text-utils";
@@ -13,6 +14,18 @@ import type {
 import { OFFICIAL_PLUGIN_MARKETPLACE } from "@/lib/official-plugins";
 
 export type OnboardingStepId = "agent" | "projects" | "plugins" | "devices";
+
+export function getOnboardingSteps(): readonly {
+  id: OnboardingStepId;
+  label: string;
+}[] {
+  return [
+    { id: "agent", label: t("onboarding.step.agent", "Agent") },
+    { id: "projects", label: t("onboarding.step.projects", "Projects") },
+    { id: "plugins", label: t("onboarding.step.plugins", "Plugins") },
+    { id: "devices", label: t("onboarding.step.devices", "Devices") },
+  ];
+}
 
 export const ONBOARDING_STEPS: readonly {
   id: OnboardingStepId;
@@ -66,6 +79,53 @@ interface StepCopy {
   title: string;
   description: string;
   primaryLabel: string;
+}
+
+export function getStepCopy(stepId: OnboardingStepId): StepCopy {
+  switch (stepId) {
+    case "agent":
+      return {
+        title: t("onboarding.step.agent.title", "Connect a coding agent"),
+        description: t(
+          "onboarding.step.agent.description",
+          "Agents run on your machine. bb needs one installed and signed in.",
+        ),
+        primaryLabel: t("common.continue", "Continue"),
+      };
+    case "projects":
+      return {
+        title: t("onboarding.step.projects.title", "Add your projects"),
+        description: t(
+          "onboarding.step.projects.description",
+          "Choose local Git repos used in the last 30 days.",
+        ),
+        primaryLabel: t("common.continue", "Continue"),
+      };
+    case "plugins":
+      return {
+        title: t("onboarding.step.plugins.title", "Make bb yours"),
+        description: t(
+          "onboarding.step.plugins.description",
+          "Customize almost everything in bb with plugins. Turn on a few, change them anytime.",
+        ),
+        primaryLabel: t("common.continue", "Continue"),
+      };
+    case "devices":
+      return {
+        title: t(
+          "onboarding.step.devices.title",
+          "Use bb away from this computer",
+        ),
+        description: t(
+          "onboarding.step.devices.description",
+          "Start a task at your desk, then check on it from anywhere. Change these later in Settings.",
+        ),
+        primaryLabel: t(
+          "onboarding.step.devices.primaryLabel",
+          "Start using bb",
+        ),
+      };
+  }
 }
 
 export const STEP_COPY: Readonly<Record<OnboardingStepId, StepCopy>> = {
@@ -184,7 +244,11 @@ export function resolveAgentSetupState({
         detail:
           health.minimumSupportedVersion === null
             ? health.statusMessage
-            : `Needs version ${health.minimumSupportedVersion} or newer`,
+            : t(
+                "onboarding.agent.needsVersion",
+                "Needs version {version} or newer",
+                { version: health.minimumSupportedVersion },
+              ),
         canInstall,
       };
     case "unauthenticated":
@@ -259,8 +323,8 @@ export type AgentRowSoFar =
 
 export function agentCheckFailedMessage(failure: AgentCheckFailure): string {
   return failure === "timed_out"
-    ? "Didn't respond in time."
-    : "Couldn't load agent";
+    ? t("onboarding.agent.timedOut", "Didn't respond in time.")
+    : t("onboarding.agent.loadFailed", "Couldn't load agent");
 }
 
 export type AgentListFailure = "host_unavailable" | "other";
@@ -285,9 +349,19 @@ export function agentListFailedMessage({
   failure: AgentListFailure;
   machineName: string | null;
 }): string {
-  return failure === "host_unavailable"
-    ? `Can't reach ${machineName ?? "this computer"}. Make sure bb is running there, then retry.`
-    : "Couldn't load agents";
+  if (failure !== "host_unavailable") {
+    return t("onboarding.agent.listLoadFailed", "Couldn't load agents");
+  }
+  return machineName === null
+    ? t(
+        "onboarding.agent.cantReachThisComputer",
+        "Can't reach this computer. Make sure bb is running there, then retry.",
+      )
+    : t(
+        "onboarding.agent.cantReachMachine",
+        "Can't reach {machine}. Make sure bb is running there, then retry.",
+        { machine: machineName },
+      );
 }
 
 function checkFailure(error: unknown): AgentCheckFailure {

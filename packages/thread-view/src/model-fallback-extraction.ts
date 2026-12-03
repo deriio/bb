@@ -4,6 +4,7 @@ import type {
   ThreadEvent,
   ThreadTimelineModelFallback,
 } from "@bb/domain";
+import { t } from "@bb/i18n";
 import type { ThreadEventWithMeta } from "./group-event-projection-turns.js";
 
 interface ProviderModelFallbackData {
@@ -62,7 +63,11 @@ export function getProviderModelFallbackData(
     reason: subtype === "model_refusal_fallback" ? "refusal" : "provider",
     message:
       nonEmptyString(rawMessage.content) ??
-      `Switched from ${originalModel} to ${fallbackModel}.`,
+      t(
+        "threadView.modelFallback.switched",
+        "Switched from {originalModel} to {fallbackModel}.",
+        { originalModel, fallbackModel },
+      ),
   };
 }
 

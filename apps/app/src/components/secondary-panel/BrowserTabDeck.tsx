@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import type { BbDesktopBrowserTarget } from "@bb/desktop-contract";
 import { COARSE_POINTER_TEXT_SM_CLASS } from "@bb/shared-ui/coarse-pointer-sizing";
 import { Button } from "@bb/shared-ui/button";
@@ -279,28 +280,12 @@ export function BrowserTabDeck({
   );
 }
 
-const BROWSER_TAB_ELSEWHERE_COPY = {
-  "desktop-required": {
-    title: "Browser tabs need the desktop app",
-    body: "This tab is open in the bb desktop app.",
-  },
-  "other-window": {
-    title: "This tab is open in another bb window",
-    body: "Switch to that window to keep browsing.",
-  },
-  "other-computer": {
-    title: "This tab is open on another computer",
-    body: "It was opened in bb on a different computer.",
-  },
-  reconnecting: {
-    title: "Reconnecting to this tab",
-    body: "The tab opens again as soon as bb reconnects.",
-  },
-  unreachable: {
-    title: "Can't reach this tab",
-    body: "bb couldn't reconnect. Try again in a moment.",
-  },
-} as const;
+type BrowserTabElsewhereReason =
+  | "desktop-required"
+  | "other-window"
+  | "other-computer"
+  | "reconnecting"
+  | "unreachable";
 
 function BrowserTabElsewhere({
   url,
@@ -308,10 +293,66 @@ function BrowserTabElsewhere({
   onRetry,
 }: {
   url: string;
-  reason: keyof typeof BROWSER_TAB_ELSEWHERE_COPY;
+  reason: BrowserTabElsewhereReason;
   onRetry: (() => void) | null;
 }) {
-  const copy = BROWSER_TAB_ELSEWHERE_COPY[reason];
+  const { t } = useTranslation();
+  const copyMap: Record<
+    BrowserTabElsewhereReason,
+    { title: string; body: string }
+  > = {
+    "desktop-required": {
+      title: t(
+        "panels.browser.elsewhere.desktopRequiredTitle",
+        "Browser tabs need the desktop app",
+      ),
+      body: t(
+        "panels.browser.elsewhere.desktopRequiredBody",
+        "This tab is open in the bb desktop app.",
+      ),
+    },
+    "other-window": {
+      title: t(
+        "panels.browser.elsewhere.otherWindowTitle",
+        "This tab is open in another bb window",
+      ),
+      body: t(
+        "panels.browser.elsewhere.otherWindowBody",
+        "Switch to that window to keep browsing.",
+      ),
+    },
+    "other-computer": {
+      title: t(
+        "panels.browser.elsewhere.otherComputerTitle",
+        "This tab is open on another computer",
+      ),
+      body: t(
+        "panels.browser.elsewhere.otherComputerBody",
+        "It was opened in bb on a different computer.",
+      ),
+    },
+    reconnecting: {
+      title: t(
+        "panels.browser.elsewhere.reconnectingTitle",
+        "Reconnecting to this tab",
+      ),
+      body: t(
+        "panels.browser.elsewhere.reconnectingBody",
+        "The tab opens again as soon as bb reconnects.",
+      ),
+    },
+    unreachable: {
+      title: t(
+        "panels.browser.elsewhere.unreachableTitle",
+        "Can't reach this tab",
+      ),
+      body: t(
+        "panels.browser.elsewhere.unreachableBody",
+        "bb couldn't reconnect. Try again in a moment.",
+      ),
+    },
+  };
+  const copy = copyMap[reason];
   const parsedUrl = URL.canParse(url) ? new URL(url) : null;
   const canOpenExternally =
     parsedUrl?.protocol === "https:" || parsedUrl?.protocol === "http:";
@@ -344,7 +385,7 @@ function BrowserTabElsewhere({
         {onRetry !== null ? (
           <Button type="button" variant="outline" size="sm" onClick={onRetry}>
             <Icon name="RotateCcw" aria-hidden />
-            Try again
+            {t("panels.browser.elsewhere.tryAgain", "Try again")}
           </Button>
         ) : null}
         {url.length > 0 ? (
@@ -357,7 +398,7 @@ function BrowserTabElsewhere({
                 onClick={() => openUrlInExternalBrowser(url)}
               >
                 <Icon name="ExternalLink" aria-hidden />
-                Open in browser
+                {t("panels.browser.elsewhere.openInBrowser", "Open in browser")}
               </Button>
             ) : null}
             <Button
@@ -366,12 +407,15 @@ function BrowserTabElsewhere({
               size="sm"
               onClick={() => {
                 void copyToClipboardWithToast(url, {
-                  successMessage: "Link copied",
+                  successMessage: t(
+                    "panels.browser.elsewhere.linkCopied",
+                    "Link copied",
+                  ),
                 });
               }}
             >
               <Icon name="Copy" aria-hidden />
-              Copy link
+              {t("panels.browser.elsewhere.copyLink", "Copy link")}
             </Button>
           </>
         ) : null}

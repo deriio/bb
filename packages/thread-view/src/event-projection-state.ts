@@ -1,4 +1,5 @@
 import type { ThreadEvent } from "@bb/domain";
+import { t } from "@bb/i18n";
 import { createItemRecordStore, type ItemRecordStore } from "./item-records.js";
 import type {
   BuildEventProjectionMessagesOptions,
@@ -162,7 +163,10 @@ function interruptPendingToolMessages(
               state.items.currentByItemId.get(message.callId)?.output ??
               message.output;
           }
-          message.output ||= "Tool execution interrupted";
+          message.output ||= t(
+            "threadView.item.toolInterrupted",
+            "Tool execution interrupted",
+          );
           if (
             message.kind !== "delegation" &&
             message.approvalStatus === "waiting_for_approval"

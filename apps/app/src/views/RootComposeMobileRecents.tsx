@@ -6,6 +6,7 @@ import {
   useRef,
 } from "react";
 import { useAtom } from "jotai";
+import { useTranslation } from "@bb/i18n/react";
 import type { ProviderInfo, ThreadListEntry } from "@bb/domain";
 import { RouteAnchor } from "@/components/ui/app-route-anchor";
 import { ThreadStatusGlyph } from "@/components/thread/ThreadStatusGlyph";
@@ -244,6 +245,7 @@ function MobileRecentThreadRow({
   provider,
   row,
 }: MobileRecentThreadRowProps) {
+  const { t } = useTranslation();
   const {
     thread,
     depth,
@@ -324,8 +326,12 @@ function MobileRecentThreadRow({
             aria-expanded={!isCollapsed}
             aria-label={
               isCollapsed
-                ? `Show threads under ${threadTitle}`
-                : `Hide threads under ${threadTitle}`
+                ? t("recents.showUnder", "Show threads under {title}", {
+                    title: threadTitle,
+                  })
+                : t("recents.hideUnder", "Hide threads under {title}", {
+                    title: threadTitle,
+                  })
             }
             className="group relative -ml-6 flex h-11 w-13 shrink-0 cursor-pointer items-center rounded-md pl-6 outline-none"
             onClick={(event) => {
@@ -353,7 +359,14 @@ function MobileRecentThreadRow({
             projectId: thread.projectId,
             threadId: thread.id,
           })}
-          aria-label={`Open ${threadTitle}${indicatorLabel ? ` — ${indicatorLabel}` : ""}`}
+          aria-label={
+            indicatorLabel
+              ? t("recents.openStatus", "Open {title} — {status}", {
+                  title: threadTitle,
+                  status: indicatorLabel,
+                })
+              : t("recents.open", "Open {title}", { title: threadTitle })
+          }
           onClick={(event) => {
             const ignoreTouchClick = touchStartedBeforeLink.current;
             touchStartedBeforeLink.current = false;
@@ -408,6 +421,7 @@ export function RootComposeMobileRecents({
   showCreatingRow,
   threads,
 }: RootComposeMobileRecentsProps) {
+  const { t } = useTranslation();
   const [collapsedThreadIdList, setCollapsedThreadIdList] = useAtom(
     mobileRecentsCollapsedThreadIdsAtom,
   );
@@ -467,7 +481,7 @@ export function RootComposeMobileRecents({
           id="root-compose-mobile-recents"
           className={CHROME_SECTION_LABEL_CLASS}
         >
-          Recent
+          {t("recents.heading", "Recent")}
         </h2>
         <OverflowFade placement="below" tone="background" size="sm" />
       </div>
@@ -479,7 +493,9 @@ export function RootComposeMobileRecents({
             MOBILE_RECENT_ROW_HEIGHT_CLASS,
           )}
         >
-          <span className="min-w-0 flex-1 truncate">Creating thread</span>
+          <span className="min-w-0 flex-1 truncate">
+            {t("recents.creating", "Creating thread")}
+          </span>
           <span className="flex size-6 shrink-0 items-center justify-center">
             <Icon
               name="Loading"

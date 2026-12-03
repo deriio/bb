@@ -1,4 +1,5 @@
 import { useRef, useState, type ReactNode, type Ref } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import { useComposedRefs } from "@radix-ui/react-compose-refs";
 import {
   useIsSidebarFramed,
@@ -56,6 +57,7 @@ export function AppPageHeader({
   isWindowDragRegion = true,
   ownsWindowTopLeft = true,
 }: AppPageHeaderProps) {
+  const { t } = useTranslation();
   const isSidebarShowing = useIsSidebarShowing();
   const sidebarKeepsCollapsedRail = useSidebarKeepsCollapsedRail();
   const isCompactViewport = useIsCompactViewport();
@@ -120,7 +122,7 @@ export function AppPageHeader({
       {isCompactViewport ? (
         <button
           type="button"
-          aria-label="Scroll to top"
+          aria-label={t("layout.scrollTop", "Scroll to top")}
           className="absolute inset-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
           onClick={handleScrollToTop}
         />

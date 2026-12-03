@@ -1,3 +1,5 @@
+import { t } from "@bb/i18n";
+import { useTranslation } from "@bb/i18n/react";
 import { Button } from "@bb/shared-ui/button";
 import { Icon } from "@bb/shared-ui/icon";
 import { Popover, PopoverAnchor, PopoverContent } from "@bb/shared-ui/popover";
@@ -15,15 +17,17 @@ import type { SplitSide } from "@/lib/split-layout";
 import { cn } from "@bb/shared-ui/lib/utils";
 import { usePaneContext } from "./PaneContext";
 
-const ARRANGEMENT_ACTIONS: ReadonlyArray<{
+function getArrangementActions(): ReadonlyArray<{
   label: string;
   side: SplitSide;
-}> = [
-  { label: "Move left", side: "left" },
-  { label: "Move right", side: "right" },
-  { label: "Move top", side: "top" },
-  { label: "Move bottom", side: "bottom" },
-];
+}> {
+  return [
+    { label: t("threadDetail.pane.moveLeft", "Move left"), side: "left" },
+    { label: t("threadDetail.pane.moveRight", "Move right"), side: "right" },
+    { label: t("threadDetail.pane.moveTop", "Move top"), side: "top" },
+    { label: t("threadDetail.pane.moveBottom", "Move bottom"), side: "bottom" },
+  ];
+}
 
 const MENU_ITEM_CLASS =
   "flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-left text-xs text-foreground outline-none transition-colors hover:bg-state-hover focus-visible:bg-state-hover focus-visible:outline-none [&>[data-icon-root]]:size-4 [&>[data-icon-root]]:shrink-0";
@@ -43,9 +47,13 @@ function resolvePaneArrangementLabel({
   isFullScreen: boolean;
 }): string {
   if (isDesktopApp) {
-    return isFullScreen ? "Exit Full Screen" : "Full Screen";
+    return isFullScreen
+      ? t("threadDetail.pane.exitFullScreen", "Exit Full Screen")
+      : t("threadDetail.pane.fullScreen", "Full Screen");
   }
-  return isFullScreen ? "Restore split" : "Maximize pane";
+  return isFullScreen
+    ? t("threadDetail.pane.restoreSplit", "Restore split")
+    : t("threadDetail.pane.maximize", "Maximize pane");
 }
 
 function ArrangementGlyph({ side }: { side: SplitSide }) {
@@ -94,6 +102,8 @@ export function PaneArrangementButton({
   onToggleFullScreen: () => void;
   shortcut?: AppShortcutPresentation;
 }) {
+  const { t } = useTranslation();
+  const arrangementActions = getArrangementActions();
   const {
     open: hoverOpen,
     triggerHoverProps,
@@ -166,7 +176,7 @@ export function PaneArrangementButton({
       <PopoverContent
         ref={menuRef}
         role="menu"
-        aria-label="Pane arrangement"
+        aria-label={t("threadDetail.pane.arrangement", "Pane arrangement")}
         side="bottom"
         align="end"
         sideOffset={6}
@@ -191,10 +201,13 @@ export function PaneArrangementButton({
         {onMoveToSide ? (
           <div className="border-t border-border-hairline pt-1.5">
             <div className="px-2 pb-0.5 text-2xs font-medium text-subtle-foreground">
-              Move
+              {t("threadDetail.pane.moveHeading", "Move")}
             </div>
-            <div className="grid grid-cols-4 gap-1" aria-label="Move pane">
-              {ARRANGEMENT_ACTIONS.map((action) => (
+            <div
+              className="grid grid-cols-4 gap-1"
+              aria-label={t("threadDetail.pane.move", "Move pane")}
+            >
+              {arrangementActions.map((action) => (
                 <Tooltip key={action.side}>
                   <TooltipTrigger asChild>
                     <button

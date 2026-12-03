@@ -1,4 +1,6 @@
 import { useMemo } from "react";
+import { t } from "@bb/i18n";
+import { useTranslation } from "@bb/i18n/react";
 import type { PermissionMode } from "@bb/domain";
 import { LIST_HOVER_TRANSITION } from "@bb/shared-ui/motion";
 import { cn } from "@bb/shared-ui/lib/utils";
@@ -9,11 +11,11 @@ type PermissionModeOption = PickerOption<PermissionMode>;
 function getPermissionModeCompactLabel(value: PermissionMode): string {
   switch (value) {
     case "full":
-      return "Full";
+      return t("pickers.permissionMode.compactFull", "Full");
     case "accept-edits":
-      return "Edits";
+      return t("pickers.permissionMode.compactEdits", "Edits");
     case "auto":
-      return "Auto";
+      return t("pickers.permissionMode.compactAuto", "Auto");
   }
 }
 
@@ -63,6 +65,7 @@ export function PermissionModePicker({
   showChevronWhenDisabled,
   showWhenSingleOption = false,
 }: PermissionModePickerProps) {
+  const { t } = useTranslation();
   const compactOptions = useMemo(
     () => addPermissionModeCompactLabels(options),
     [options],
@@ -76,7 +79,7 @@ export function PermissionModePicker({
   }
   return (
     <OptionPicker
-      label="Permission mode"
+      label={t("pickers.permissionMode.ariaLabel", "Permission mode")}
       value={value}
       options={compactOptions}
       onChange={onChange}

@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { Icon } from "@bb/shared-ui/icon";
 import { TabPill } from "@/components/ui/tab-pill";
 import { isNonImeKey } from "@bb/shared-ui/lib/ime-keyboard";
@@ -17,6 +18,7 @@ export function PaletteModeChip({
   onClear,
   hideShortcut,
 }: PaletteModeChipProps) {
+  const { t } = useTranslation();
   return (
     <span
       data-palette-mode-chip
@@ -28,7 +30,9 @@ export function PaletteModeChip({
       }}
     >
       <TabPill
-        ariaLabel={`${label} search`}
+        ariaLabel={t("commands.modeChip.searchAriaLabel", "{label} search", {
+          label,
+        })}
         label={label}
         title={label}
         isActive
@@ -37,7 +41,11 @@ export function PaletteModeChip({
         closeAction={{
           onClose: onClear,
           closeLabel: clearLabel,
-          tooltip: hideShortcut ? clearLabel : `${clearLabel} (Esc)`,
+          tooltip: hideShortcut
+            ? clearLabel
+            : t("commands.modeChip.tooltipWithEsc", "{clearLabel} (Esc)", {
+                clearLabel,
+              }),
         }}
       />
     </span>

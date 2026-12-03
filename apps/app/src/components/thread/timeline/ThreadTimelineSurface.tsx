@@ -1,3 +1,5 @@
+import { t } from "@bb/i18n";
+import { useTranslation } from "@bb/i18n/react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { ActiveThinking, ThreadRuntimeDisplayStatus } from "@bb/domain";
 import type { TimelineRow } from "@bb/server-contract";
@@ -93,7 +95,7 @@ function buildStopRequestedTimelineRow({
     kind: "system",
     systemKind: "operation",
     operationKind: "thread-interrupted",
-    title: "Stop requested",
+    title: t("thread.timeline.stopRequested", "Stop requested"),
     detail: null,
     status: "pending",
     completedAt: null,
@@ -211,7 +213,7 @@ export function ThreadTimelineSurface({
           (loadingContent ?? <DelayedThreadLoadingIndicator />)
         ) : timelineError ? (
           <TimelineStatusIndicator
-            label="Failed to load timeline"
+            label={t("thread.timeline.loadFailed", "Failed to load timeline")}
             className={timelineErrorClassName}
           />
         ) : timelineRowsWithPendingStop.length > 0 ? (
@@ -274,6 +276,7 @@ function LoadOlderMessages({
   isLoadingOlderTimelineRows: boolean;
   onLoadOlderRows: () => Promise<void> | void;
 }) {
+  const { t } = useTranslation();
   const { sentinelRef, isAutoLoadEnabled, loadOlderRows } =
     useAutoLoadOlderRows({
       hasOlderTimelineRows,
@@ -289,7 +292,12 @@ function LoadOlderMessages({
           aria-live="polite"
           role="status"
         >
-          {isLoadingOlderTimelineRows ? "Loading older messages…" : " "}
+          {isLoadingOlderTimelineRows
+            ? t(
+                "thread.timeline.loadingOlderEllipsis",
+                "Loading older messages…",
+              )
+            : " "}
         </span>
       ) : (
         <Button
@@ -301,8 +309,8 @@ function LoadOlderMessages({
         >
           <Icon name="ChevronUp" aria-hidden="true" />
           {isLoadingOlderTimelineRows
-            ? "Loading older messages..."
-            : "Load older messages"}
+            ? t("thread.timeline.loadingOlder", "Loading older messages...")
+            : t("thread.timeline.loadOlder", "Load older messages")}
         </Button>
       )}
     </div>
@@ -310,11 +318,11 @@ function LoadOlderMessages({
 }
 
 const LOADING_INDICATOR_REVEAL_DELAY_MS = 200;
-const CATCH_UP_INDICATOR_LABEL = "Loading latest messages…";
 
 const CATCH_UP_INDICATOR_REVEAL_DELAY_MS = 1_000;
 
 function DelayedCatchUpIndicator() {
+  const { t } = useTranslation();
   const [visible, setVisible] = useState(false);
   useEffect(() => {
     const id = window.setTimeout(
@@ -330,7 +338,7 @@ function DelayedCatchUpIndicator() {
     <TimelineStatusIndicator
       label={
         <span role="status" className="animate-shine">
-          {CATCH_UP_INDICATOR_LABEL}
+          {t("thread.timeline.loadingLatest", "Loading latest messages…")}
         </span>
       }
       className="mt-4 flex min-h-7 items-center"

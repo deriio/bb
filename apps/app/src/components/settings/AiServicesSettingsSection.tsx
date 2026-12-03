@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { t as translate, type TranslationKey } from "@bb/i18n";
+import { useTranslation, type TranslatorFn } from "@bb/i18n/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { AiServiceSelection, AiTask, AiTextTask } from "@bb/domain";
 import type {
@@ -26,8 +28,11 @@ const OFF_KEY = "off";
 interface AiTaskRow {
   task: AiTask;
   label: string;
+  labelKey: TranslationKey;
   hint: string;
+  hintKey: TranslationKey;
   offDescription: string;
+  offDescriptionKey: TranslationKey;
   testTask: AiTextTask | null;
 }
 
@@ -35,22 +40,31 @@ const AI_TASK_ROWS: readonly AiTaskRow[] = [
   {
     task: "thread-title",
     label: "Thread titles",
+    labelKey: "settings.aiServices.threadTitle.label",
     hint: "Branch names follow the title.",
+    hintKey: "settings.aiServices.threadTitle.hint",
     offDescription: "Titles use the start of the prompt.",
+    offDescriptionKey: "settings.aiServices.threadTitle.off",
     testTask: "thread-title",
   },
   {
     task: "commit-message",
     label: "Commit messages",
+    labelKey: "settings.aiServices.commitMessage.label",
     hint: "Written when you use the Commit action.",
+    hintKey: "settings.aiServices.commitMessage.hint",
     offDescription: "Commits say “bb: automated commit”.",
+    offDescriptionKey: "settings.aiServices.commitMessage.off",
     testTask: "commit-message",
   },
   {
     task: "voice",
     label: "Voice input",
+    labelKey: "settings.aiServices.voice.label",
     hint: "Transcribes the microphone in the composer.",
+    hintKey: "settings.aiServices.voice.hint",
     offDescription: "Hides the microphone.",
+    offDescriptionKey: "settings.aiServices.voice.off",
     testTask: null,
   },
 ];
@@ -84,7 +98,9 @@ export function automaticServiceFor(
 
 function serviceDescription(service: SystemAiService): string {
   return service.status.ready
-    ? `From the ${service.pluginId} plugin.`
+    ? translate("settings.aiServices.fromPlugin", "From the {pluginId} plugin.", {
+        pluginId: service.pluginId,
+      })
     : service.status.message;
 }
 
@@ -96,11 +112,18 @@ export function aiTaskOptions(
   return [
     {
       key: AUTOMATIC_KEY,
-      title: "Automatic",
+      title: translate("settings.aiServices.automatic", "Automatic"),
       description:
         automatic === null
-          ? "Nothing bb ships is ready right now."
-          : `Currently using ${automatic.displayName}.`,
+          ? translate(
+              "settings.aiServices.automaticNone",
+              "Nothing bb ships is ready right now.",
+            )
+          : translate(
+              "settings.aiServices.automaticUsing",
+              "Currently using {name}.",
+              { name: automatic.displayName },
+            ),
     },
     ...view.services
       .filter((service) => service.tasks.includes(row.task))
@@ -109,7 +132,11 @@ export function aiTaskOptions(
         title: service.displayName,
         description: serviceDescription(service),
       })),
-    { key: OFF_KEY, title: "Off", description: row.offDescription },
+    {
+      key: OFF_KEY,
+      title: translate("settings.aiServices.off", "Off"),
+      description: translate(row.offDescriptionKey, row.offDescription),
+    },
   ];
 }
 
@@ -131,6 +158,7 @@ function rowDescription(
   view: SystemAiServicesResponse,
   row: AiTaskRow,
   testResult: AiTaskTestResult | undefined,
+  t: TranslatorFn,
 ): string {
   const selection = view.selections[row.task];
   let current = "";
@@ -138,8 +166,13 @@ function rowDescription(
     const automatic = automaticServiceFor(view, row.task);
     current =
       automatic === null
-        ? " Nothing is ready, so bb falls back."
-        : ` Using ${automatic.displayName}.`;
+        ? t(
+            "settings.aiServices.fallbackUsing",
+            " Nothing is ready, so bb falls back.",
+          )
+        : t("settings.aiServices.currentUsing", " Using {name}.", {
+            name: automatic.displayName,
+          });
   } else if (selection.mode === "service") {
     const service = view.services.find(
       (candidate) =>
@@ -148,7 +181,11 @@ function rowDescription(
     );
     current =
       service === undefined
-        ? ` The ${selection.pluginId} plugin is not loaded.`
+        ? t(
+            "settings.aiServices.pluginNotLoaded",
+            " The {pluginId} plugin is not loaded.",
+            { pluginId: selection.pluginId },
+          )
         : service.status.ready
           ? ""
           : ` ${service.status.message}`;
@@ -157,12 +194,23 @@ function rowDescription(
     testResult === undefined
       ? ""
       : testResult.ok
-        ? ` Test: “${testResult.text}” from ${testResult.displayName} in ${testResult.durationMs} ms.`
-        : ` Test failed: ${testResult.message}`;
-  return `${row.hint}${current}${test}`;
+        ? t(
+            "settings.aiServices.testSuccess",
+            " Test: “{text}” from {name} in {durationMs} ms.",
+            {
+              text: testResult.text,
+              name: testResult.displayName,
+              durationMs: testResult.durationMs,
+            },
+          )
+        : t("settings.aiServices.testFailed", " Test failed: {message}", {
+            message: testResult.message,
+          });
+  return `${t(row.hintKey, row.hint)}${current}${test}`;
 }
 
 export function AiServicesSettingsSection() {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const aiServicesQuery = useSystemAiServices();
   const [testResults, setTestResults] = useState<
@@ -176,9 +224,12 @@ export function AiServicesSettingsSection() {
       writeCachedAiServices(queryClient, view);
     },
     onError: (error) => {
-      appToast.error("Changing the AI service failed", {
-        description: error instanceof Error ? error.message : undefined,
-      });
+      appToast.error(
+        t("settings.aiServices.changeError", "Changing the AI service failed"),
+        {
+          description: error instanceof Error ? error.message : undefined,
+        },
+      );
     },
   });
   const test = useMutation({
@@ -191,7 +242,7 @@ export function AiServicesSettingsSection() {
       const message =
         error instanceof Error && error.message.trim().length > 0
           ? error.message
-          : "The request failed";
+          : t("settings.aiServices.requestFailed", "The request failed");
       setTestResults((current) => ({
         ...current,
         [task]: { ok: false, message },
@@ -202,20 +253,28 @@ export function AiServicesSettingsSection() {
   const view = aiServicesQuery.data;
   return (
     <SettingsSection
-      title="AI services"
-      description="Choose services for thread titles, commit messages, and voice input. Automatic prefers bb cloud, then other available services. A service you choose stays selected."
+      title={t("settings.aiServices.title", "AI services")}
+      description={t(
+        "settings.aiServices.description",
+        "Choose services for thread titles, commit messages, and voice input. Automatic prefers bb cloud, then other available services. A service you choose stays selected.",
+      )}
     >
       <div className="space-y-5">
         {AI_TASK_ROWS.map((row) => {
+          const rowLabel = t(row.labelKey, row.label);
+          const rowHint = t(row.hintKey, row.hint);
           if (view === undefined) {
             return (
               <ChoiceDropdownSetting
                 key={row.task}
-                label={row.label}
-                description={row.hint}
-                triggerAriaLabel={row.label}
+                label={rowLabel}
+                description={rowHint}
+                triggerAriaLabel={rowLabel}
                 options={[]}
-                selected={{ key: AUTOMATIC_KEY, title: "Loading" }}
+                selected={{
+                  key: AUTOMATIC_KEY,
+                  title: t("settings.aiServices.loading", "Loading"),
+                }}
                 onSelect={() => undefined}
                 disabled
               />
@@ -225,19 +284,23 @@ export function AiServicesSettingsSection() {
           const key = selectionKey(view.selections[row.task]);
           const selected = options.find((option) => option.key === key) ?? {
             key,
-            title: "Unavailable plugin",
+            title: t(
+              "settings.aiServices.unavailablePlugin",
+              "Unavailable plugin",
+            ),
           };
           const testTask = row.testTask;
           return (
             <ChoiceDropdownSetting
               key={row.task}
-              label={row.label}
+              label={rowLabel}
               description={rowDescription(
                 view,
                 row,
                 testTask === null ? undefined : testResults[testTask],
+                t,
               )}
-              triggerAriaLabel={row.label}
+              triggerAriaLabel={rowLabel}
               options={options}
               selected={selected}
               disabled={select.isPending}
@@ -257,13 +320,15 @@ export function AiServicesSettingsSection() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  aria-label={`Test ${row.label.toLowerCase()}`}
+                  aria-label={t("settings.aiServices.testAria", "Test {label}", {
+                    label: rowLabel.toLowerCase(),
+                  })}
                   disabled={test.isPending}
                   onClick={() => test.mutate(testTask)}
                 >
                   {test.isPending && test.variables === testTask
-                    ? "Testing…"
-                    : "Test"}
+                    ? t("settings.aiServices.testing", "Testing…")
+                    : t("settings.aiServices.test", "Test")}
                 </Button>
               )}
             </ChoiceDropdownSetting>

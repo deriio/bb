@@ -1,3 +1,5 @@
+import { t, type TranslationKey } from "@bb/i18n";
+import type { TranslatorFn } from "@bb/i18n/react";
 import { LAST_KNOWN_GITHUB_STARS } from "../server/github-stars";
 
 export const GITHUB_URL = "https://github.com/get-bb/bb";
@@ -55,6 +57,26 @@ export const DESKTOP_DOWNLOADS: Record<DesktopPlatform, DesktopDownload> = {
     redirectPath: "/download/windows",
   },
 };
+const DOWNLOAD_BUTTON_KEYS: Record<
+  DesktopPlatform,
+  { key: TranslationKey; fallback: string }
+> = {
+  macos: { key: "web.site.downloadMacos", fallback: "Download for macOS" },
+  linux: { key: "web.site.downloadLinux", fallback: "Download for Linux" },
+  windows: {
+    key: "web.site.downloadWindows",
+    fallback: "Download for Windows",
+  },
+};
+
+export function getDesktopDownloadLabel(
+  platform: DesktopPlatform,
+  translate: TranslatorFn = t,
+): string {
+  const entry = DOWNLOAD_BUTTON_KEYS[platform];
+  return translate(entry.key, entry.fallback);
+}
+
 export const SUBSCRIBE_PATH = "/api/subscribe";
 export const CLI_COMMAND = "npx bb-app@latest";
 export const WINDOWS_DOWNLOAD_URL = "/download/windows";
@@ -106,6 +128,18 @@ export const SITE_DESCRIPTION =
 export const OG_DESCRIPTION =
   "bb can control, customize, and automate itself, laying the groundwork for your own software factory.";
 
+export function getSiteTitle(translate: TranslatorFn = t): string {
+  return translate("web.site.title", SITE_TITLE);
+}
+
+export function getSiteDescription(translate: TranslatorFn = t): string {
+  return translate("web.site.description", SITE_DESCRIPTION);
+}
+
+export function getOgDescription(translate: TranslatorFn = t): string {
+  return translate("web.site.ogDescription", OG_DESCRIPTION);
+}
+
 export function unfurlMeta(
   title: string,
   description: string,
@@ -114,7 +148,10 @@ export function unfurlMeta(
     path: "/og.png",
     width: 2400,
     height: 1260,
-    alt: "bb logo — The IDE that builds itself. Free, open source, and local-first.",
+    alt: t(
+      "web.site.ogImageAlt",
+      "bb logo — The IDE that builds itself. Free, open source, and local-first.",
+    ),
   },
 ) {
   return [

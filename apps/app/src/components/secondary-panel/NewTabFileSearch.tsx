@@ -8,6 +8,8 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
+import { t } from "@bb/i18n";
+import { useTranslation } from "@bb/i18n/react";
 import { directoryFromPath } from "@bb/thread-view";
 import {
   COARSE_POINTER_COMPACT_ICON_SIZE_CLASS,
@@ -143,16 +145,25 @@ const FILE_SEARCH_SECTION_ORDER: readonly FileSearchSectionKind[] = [
   "recent",
 ];
 
-const FILE_SEARCH_SECTION_LABELS = {
-  actions: "Actions",
-  files: "Files",
-  recent: "Recent",
-} satisfies Record<FileSearchSectionKind, string>;
+function getFileSearchSectionLabel(kind: FileSearchSectionKind): string {
+  switch (kind) {
+    case "actions":
+      return t("panels.newTab.actionsLabel", "Actions");
+    case "files":
+      return t("panels.newTab.filesLabel", "Files");
+    case "recent":
+      return t("panels.newTab.recentLabel", "Recent");
+  }
+}
 
-const FILE_SEARCH_SOURCE_LABELS = {
-  workspace: "Workspace",
-  "thread-storage": "Thread storage",
-} satisfies Record<FileSearchSource, string>;
+function getFileSearchSourceLabel(source: FileSearchSource): string {
+  switch (source) {
+    case "workspace":
+      return t("panels.newTab.sourceWorkspace", "Workspace");
+    case "thread-storage":
+      return t("panels.newTab.sourceThreadStorage", "Thread storage");
+  }
+}
 
 const RECENT_ENTRY_ID_PREFIX = "file-search-result-recent";
 
@@ -177,7 +188,10 @@ function getFileSearchEntryId(entry: FileSearchSectionEntry): string {
 function getFileSearchResultTitle(
   suggestion: FilePathSearchSuggestion,
 ): string {
-  return `${FILE_SEARCH_SOURCE_LABELS[suggestion.source]}: ${suggestion.path}`;
+  return t("panels.newTab.resultTitle", "{source}: {path}", {
+    source: getFileSearchSourceLabel(suggestion.source),
+    path: suggestion.path,
+  });
 }
 
 function isNavigableEntry(entry: FileSearchSectionEntry): boolean {
@@ -428,6 +442,7 @@ function ShowMoreToggle({
   onToggle,
   showMoreCount,
 }: ShowMoreToggleProps) {
+  const { t, tp } = useTranslation();
   return (
     <button
       type="button"
@@ -448,7 +463,16 @@ function ShowMoreToggle({
         )}
         aria-hidden
       />
-      <span>{isExpanded ? "Show less" : `Show ${showMoreCount} more`}</span>
+      <span>
+        {isExpanded
+          ? t("panels.newTab.showLess", "Show less")
+          : tp(
+              "panels.newTab.showMore",
+              showMoreCount,
+              { one: "Show {count} more", other: "Show {count} more" },
+              { count: showMoreCount },
+            )}
+      </span>
     </button>
   );
 }
@@ -466,6 +490,7 @@ export function NewTabFileSearch({
   recentItemsThreadId,
   showFileSearch = true,
 }: NewTabFileSearchProps) {
+  const { t } = useTranslation();
   const quickOpenShortcut = useAppCommandShortcut("file.quickOpen");
   const inputRef = useRef<HTMLInputElement>(null);
   const focusFrameRef = useRef<number | null>(null);
@@ -652,7 +677,9 @@ export function NewTabFileSearch({
     : undefined;
   const hasListbox = !isUnavailable && navigableEntries.length > 0;
   const searchLabel =
-    actions.length > 0 ? "Search files and actions" : "Search files";
+    actions.length > 0
+      ? t("panels.newTab.searchFilesAndActions", "Search files and actions")
+      : t("panels.newTab.searchFiles", "Search files");
 
   const idleActions = <NewTabActions actions={actions} />;
 
@@ -680,7 +707,10 @@ export function NewTabFileSearch({
           role="combobox"
           aria-label={
             quickOpenShortcut
-              ? `${searchLabel} (${quickOpenShortcut.label})`
+              ? t("panels.newTab.searchShortcut", "{label} ({shortcut})", {
+                  label: searchLabel,
+                  shortcut: quickOpenShortcut.label,
+                })
               : searchLabel
           }
           aria-keyshortcuts={quickOpenShortcut?.ariaKeyshortcuts}
@@ -688,7 +718,14 @@ export function NewTabFileSearch({
           aria-expanded={hasListbox}
           aria-controls={hasListbox ? listboxId : undefined}
           aria-activedescendant={hasListbox ? activeEntryId : undefined}
-          placeholder={isUnavailable ? "No searchable source" : searchLabel}
+          placeholder={
+            isUnavailable
+              ? t(
+                  "panels.newTab.noSearchableSourcePlaceholder",
+                  "No searchable source",
+                )
+              : searchLabel
+          }
           className={cn(
             "h-8 pl-8 pr-8 focus-visible:ring-0 max-md:pointer-coarse:h-10",
             COARSE_POINTER_TEXT_SM_CLASS,
@@ -708,7 +745,10 @@ export function NewTabFileSearch({
       {isUnavailable ? (
         <FileSearchMessage
           iconName="FileQuestion"
-          message="No searchable source is available."
+          message={t(
+            "panels.newTab.noSearchableSourceMessage",
+            "No searchable source is available.",
+          )}
         />
       ) : (
         <NewTabResults
@@ -777,6 +817,7 @@ function NewTabResults({
   recent,
   sections,
 }: NewTabResultsProps) {
+  const { t } = useTranslation();
   const showFilesSection = sections.some((section) => section.kind === "files");
   const showLoading = isLoading && !showFilesSection;
   const showError = searchError && !showFilesSection && !showLoading;
@@ -795,7 +836,12 @@ function NewTabResults({
       <FileSearchMessage
         iconName={hasQuery ? "FileQuestion" : "File"}
         message={
-          hasQuery ? "No results match your search." : "Type to search files."
+          hasQuery
+            ? t(
+                "panels.newTab.noMatchingResults",
+                "No results match your search.",
+              )
+            : t("panels.newTab.typeToSearch", "Type to search files.")
         }
       />
     );
@@ -809,10 +855,10 @@ function NewTabResults({
       iconClassName={showLoading ? "animate-spin" : undefined}
       message={
         showError
-          ? "Search failed."
+          ? t("panels.newTab.searchFailed", "Search failed.")
           : showLoading
-            ? "Searching files..."
-            : "No files match your search."
+            ? t("panels.newTab.searchingFiles", "Searching files...")
+            : t("panels.newTab.noMatchingFiles", "No files match your search.")
       }
     />
   ) : null;
@@ -822,18 +868,26 @@ function NewTabResults({
       {hasQuery ? null : searchMessage}
 
       {sections.length > 0 ? (
-        <div id={listboxId} role="listbox" aria-label="Search results">
+        <div
+          id={listboxId}
+          role="listbox"
+          aria-label={t(
+            "panels.newTab.searchResultsAriaLabel",
+            "Search results",
+          )}
+        >
           {sections.map((section, sectionIndex) => {
             const spaced = sectionIndex > 0 || hasRecentSectionPredecessor;
+            const sectionLabel = getFileSearchSectionLabel(section.kind);
             return (
               <section
                 key={section.kind}
                 role="group"
-                aria-label={FILE_SEARCH_SECTION_LABELS[section.kind]}
+                aria-label={sectionLabel}
                 className={cn(spaced && "mt-3")}
               >
                 <LauncherSectionHeader
-                  label={FILE_SEARCH_SECTION_LABELS[section.kind]}
+                  label={sectionLabel}
                   count={
                     section.kind === "recent" && recent.count > 0
                       ? recent.count
@@ -895,12 +949,15 @@ function NewTabResults({
       {recent.emptyHintVisible ? (
         <section className={cn(hasRecentSectionPredecessor && "mt-3")}>
           <LauncherSectionHeader
-            label={FILE_SEARCH_SECTION_LABELS.recent}
+            label={getFileSearchSectionLabel("recent")}
             sticky
             className={hasRecentSectionPredecessor ? "pt-2" : undefined}
           />
           <EmptyStatePanel className={cn("py-4", COARSE_POINTER_TEXT_SM_CLASS)}>
-            Plans, mockups, and files you open will show up here.
+            {t(
+              "panels.newTab.recentEmptyHint",
+              "Plans, mockups, and files you open will show up here.",
+            )}
           </EmptyStatePanel>
         </section>
       ) : null}

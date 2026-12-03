@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import { useTranslation } from "@bb/i18n/react";
+import type { TranslationKey } from "@bb/i18n";
 import { Link } from "react-router-dom";
 import type { ThreadListEntry } from "@bb/domain";
 import { Button } from "@bb/shared-ui/button";
@@ -37,11 +39,12 @@ const ARCHIVED_THREAD_SEARCH_LIMIT = 50;
 
 const KIND_OPTIONS: ReadonlyArray<{
   label: string;
+  labelKey: TranslationKey;
   value: ArchivedThreadsKindFilter;
 }> = [
-  { label: "All threads", value: "all" },
-  { label: "Threads", value: "root" },
-  { label: "Child threads", value: "child" },
+  { label: "All threads", labelKey: "settings.archived.filter.all", value: "all" },
+  { label: "Threads", labelKey: "settings.archived.filter.root", value: "root" },
+  { label: "Child threads", labelKey: "settings.archived.filter.child", value: "child" },
 ];
 
 interface ArchiveFilterMenuProps<T extends string> {
@@ -107,6 +110,7 @@ function filterArchivedThreadsBySearch(
 }
 
 export function ArchivedThreadsSettingsSection() {
+  const { t, tp } = useTranslation();
   const [search, setSearch] = useState("");
   const [kind, setKind] = useState<ArchivedThreadsKindFilter>("all");
   const [projectId, setProjectId] = useState(ALL_PROJECTS);
@@ -174,9 +178,19 @@ export function ArchivedThreadsSettingsSection() {
     return [...groups.entries()];
   }, [archivedThreads]);
 
-  const selectedKindLabel =
-    KIND_OPTIONS.find((option) => option.value === kind)?.label ??
-    "All threads";
+  const localizedKindOptions = useMemo(
+    () =>
+      KIND_OPTIONS.map((option) => ({
+        label: t(option.labelKey, option.label),
+        value: option.value,
+      })),
+    [t],
+  );
+
+  const selectedKindOption = KIND_OPTIONS.find((option) => option.value === kind);
+  const selectedKindLabel = selectedKindOption
+    ? t(selectedKindOption.labelKey, selectedKindOption.label)
+    : t("settings.archived.filter.all", "All threads");
   const isInitialLoading = searchIsActive
     ? threadSearch.isDebouncing ||
       (threadSearch.isLoading && threadSearch.data === undefined)
@@ -186,10 +200,13 @@ export function ArchivedThreadsSettingsSection() {
     <section className="space-y-5">
       <div>
         <h2 className="text-lg font-semibold text-foreground">
-          Archived threads
+          {t("settings.archived.title", "Archived threads")}
         </h2>
         <p className="mt-1 text-xs text-subtle-foreground">
-          Find and restore archived threads from across your projects.
+          {t(
+            "settings.archived.description",
+            "Find and restore archived threads from across your projects.",
+          )}
         </p>
       </div>
 
@@ -200,10 +217,16 @@ export function ArchivedThreadsSettingsSection() {
             className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-subtle-foreground"
           />
           <Input
-            aria-label="Search archived threads"
+            aria-label={t(
+              "settings.archived.searchAria",
+              "Search archived threads",
+            )}
             className="h-8 pl-8 text-xs"
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search archived threads…"
+            placeholder={t(
+              "settings.archived.searchPlaceholder",
+              "Search archived threads…",
+            )}
             value={search}
           />
         </div>
@@ -211,7 +234,7 @@ export function ArchivedThreadsSettingsSection() {
           icon="SlidersHorizontal"
           label={selectedKindLabel}
           onChange={setKind}
-          options={KIND_OPTIONS}
+          options={localizedKindOptions}
           value={kind}
         />
         <ProjectSelector
@@ -227,13 +250,19 @@ export function ArchivedThreadsSettingsSection() {
 
       {isInitialLoading ? (
         <p className="py-8 text-center text-sm text-muted-foreground">
-          Loading archived threads…
+          {t("settings.archived.loading", "Loading archived threads…")}
         </p>
       ) : archivedThreads.length === 0 ? (
         <EmptyStatePanel className="py-8">
           {search.trim().length > 0
-            ? "No archived threads match your search."
-            : "No archived threads match these filters."}
+            ? t(
+                "settings.archived.emptySearch",
+                "No archived threads match your search.",
+              )
+            : t(
+                "settings.archived.emptyFilter",
+                "No archived threads match these filters.",
+              )}
         </EmptyStatePanel>
       ) : (
         <div className="space-y-6">
@@ -242,10 +271,16 @@ export function ArchivedThreadsSettingsSection() {
               <div className="flex items-center gap-2 px-0.5 text-xs font-medium text-muted-foreground">
                 <Icon name="Folder" className="size-3.5" />
                 <h3 className="min-w-0 flex-1 truncate">
-                  {projectNames.get(groupProjectId) ?? "Unknown project"}
+                  {projectNames.get(groupProjectId) ??
+                    t("settings.archived.unknownProject", "Unknown project")}
                 </h3>
                 <span>
-                  {threads.length} {threads.length === 1 ? "thread" : "threads"}
+                  {tp(
+                    "settings.archived.threadsCount",
+                    threads.length,
+                    { one: "{count} thread", other: "{count} threads" },
+                    { count: threads.length },
+                  )}
                 </span>
               </div>
               <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
@@ -271,17 +306,21 @@ export function ArchivedThreadsSettingsSection() {
                                 className="size-3"
                                 aria-hidden
                               />
-                              {CHILD_THREAD_NOUN}
+                              {t(
+                                "settings.archived.childThreadBadge",
+                                CHILD_THREAD_NOUN,
+                              )}
                             </span>
                           </Pill>
                         ) : null}
                       </span>
                       {thread.archivedAt !== null ? (
                         <span className="mt-0.5 block text-xs text-subtle-foreground">
-                          Archived{" "}
-                          {formatRelativeTime({
-                            timestamp: thread.archivedAt,
-                            now: Date.now(),
+                          {t("settings.archived.archivedAt", "Archived {time}", {
+                            time: formatRelativeTime({
+                              timestamp: thread.archivedAt,
+                              now: Date.now(),
+                            }),
                           })}
                         </span>
                       ) : null}
@@ -312,7 +351,9 @@ export function ArchivedThreadsSettingsSection() {
           disabled={archivedThreadsQuery.isFetchingNextPage}
           onClick={() => void archivedThreadsQuery.fetchNextPage()}
         >
-          {archivedThreadsQuery.isFetchingNextPage ? "Loading…" : "Load more"}
+          {archivedThreadsQuery.isFetchingNextPage
+            ? t("settings.archived.loadingMore", "Loading…")
+            : t("settings.archived.loadMore", "Load more")}
         </Button>
       ) : null}
     </section>

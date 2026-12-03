@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import { Link } from "react-router-dom";
 import {
   Carousel,
@@ -43,6 +44,7 @@ export function PluginMarketplaceByline({
     "author" | "marketplace" | "publisherLabel" | "category" | "categoryId"
   >;
 }) {
+  const { t } = useTranslation();
   return (
     <span className="flex min-w-0 items-center gap-2">
       <span className="min-w-0 truncate">
@@ -62,7 +64,11 @@ export function PluginMarketplaceByline({
                 shelf: `category:${entry.categoryId}`,
               }).toString(),
             }}
-            aria-label={`Browse ${entry.category} plugins`}
+            aria-label={t(
+              "pluginsUi.marketplace.browseCategoryAriaLabel",
+              "Browse {category} plugins",
+              { category: entry.category },
+            )}
             className="min-w-0 truncate rounded-sm underline decoration-border underline-offset-2 hover:text-foreground hover:decoration-current focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           >
             {entry.category}
@@ -115,15 +121,20 @@ export function PluginMarketplaceDetailMetadata({
 }: {
   entry: PluginCatalogSearchEntry;
 }) {
+  const { t } = useTranslation();
   return (
     <>
       {isOfficialMarketplace(entry.marketplace) ? null : (
-        <PluginDetailMetadataItem label="Marketplace">
+        <PluginDetailMetadataItem
+          label={t("pluginsUi.marketplace.marketplace", "Marketplace")}
+        >
           {entry.marketplaceDisplayName}
         </PluginDetailMetadataItem>
       )}
       {entry.publishedAt === undefined ? null : (
-        <PluginDetailMetadataItem label="Listed">
+        <PluginDetailMetadataItem
+          label={t("pluginsUi.marketplace.listed", "Listed")}
+        >
           <time dateTime={entry.publishedAt}>
             {new Date(entry.publishedAt).toLocaleDateString(undefined, {
               month: "short",
@@ -142,9 +153,12 @@ export function PluginMarketplaceSource({
 }: {
   entry: Pick<PluginCatalogSearchEntry, "repositoryUrl">;
 }) {
+  const { t } = useTranslation();
   if (entry.repositoryUrl === null) return null;
   return (
-    <ResourceDefinitionSection label="Source">
+    <ResourceDefinitionSection
+      label={t("pluginsUi.browseControls.source", "Source")}
+    >
       <a
         href={entry.repositoryUrl}
         target="_blank"
@@ -160,7 +174,9 @@ export function PluginMarketplaceSource({
         ) : null}
         <span className="truncate">{formatUrlLabel(entry.repositoryUrl)}</span>
         <Icon name="ExternalLink" className="size-3.5 shrink-0" aria-hidden />
-        <span className="sr-only">Opens in a new tab</span>
+        <span className="sr-only">
+          {t("pluginsUi.authorPage.opensInNewTab", "Opens in a new tab")}
+        </span>
       </a>
     </ResourceDefinitionSection>
   );
@@ -173,6 +189,7 @@ function PluginScreenshotGallery({
 }: {
   entry: PluginCatalogSearchEntry;
 }) {
+  const { t } = useTranslation();
   const [api, setApi] = useState<CarouselApi>();
   const [selectedIndex, setSelectedIndex] = useState(0);
   useEffect(() => {
@@ -192,7 +209,11 @@ function PluginScreenshotGallery({
       <Carousel
         setApi={setApi}
         opts={{ align: "start", containScroll: "trimSnaps" }}
-        aria-label={`${entry.displayName} screenshots`}
+        aria-label={t(
+          "pluginsUi.marketplace.screenshotsAriaLabel",
+          "{name} screenshots",
+          { name: entry.displayName },
+        )}
         className={cn("w-full", entry.screenshots.length > 1 && "px-11")}
       >
         <CarouselContent
@@ -203,7 +224,11 @@ function PluginScreenshotGallery({
             <CarouselItem key={screenshot} className="basis-auto pl-3">
               <img
                 src={screenshot}
-                alt={`${entry.displayName} screenshot ${index + 1}`}
+                alt={t(
+                  "pluginsUi.marketplace.screenshotAlt",
+                  "{name} screenshot {index}",
+                  { name: entry.displayName, index: index + 1 },
+                )}
                 referrerPolicy="no-referrer"
                 loading="lazy"
                 className="h-auto w-auto rounded-md border border-border object-contain"
@@ -225,7 +250,11 @@ function PluginScreenshotGallery({
       {entry.screenshots.length > 1 ? (
         <div
           className="flex justify-center gap-1.5"
-          aria-label={`Screenshot ${selectedIndex + 1} of ${entry.screenshots.length}`}
+          aria-label={t(
+            "pluginsUi.marketplace.screenshotStatus",
+            "Screenshot {current} of {total}",
+            { current: selectedIndex + 1, total: entry.screenshots.length },
+          )}
           role="status"
         >
           {entry.screenshots.map((screenshot, index) => (
@@ -262,6 +291,7 @@ export function PluginMarketplaceOverview({
 }: {
   entry: PluginCatalogSearchEntry;
 }) {
+  const { t } = useTranslation();
   return (
     <section className="space-y-6" data-resource-detail-section="overview">
       <PluginScreenshotGallery entry={entry} />
@@ -270,7 +300,9 @@ export function PluginMarketplaceOverview({
         {entry.overview === undefined ? null : (
           <>
             <hr className="border-t border-border" />
-            <h2 className="text-sm font-medium text-foreground">Overview</h2>
+            <h2 className="text-sm font-medium text-foreground">
+              {t("pluginsUi.marketplace.overview", "Overview")}
+            </h2>
             <PluginOverviewMarkdown markdown={entry.overview} />
           </>
         )}
@@ -284,13 +316,16 @@ export function PluginMarketplaceListingSections({
 }: {
   entry: PluginCatalogSearchEntry;
 }) {
+  const { t } = useTranslation();
   return (
     <>
       <PluginMarketplaceOverview entry={entry} />
       <PluginMarketplaceSource entry={entry} />
       {isOfficialMarketplace(entry.marketplace) &&
       entry.publishedAt === undefined ? null : (
-        <ResourceDefinitionSection label="Details">
+        <ResourceDefinitionSection
+          label={t("pluginsUi.notification.details", "Details")}
+        >
           <PluginDetailMetadata>
             <PluginMarketplaceDetailMetadata entry={entry} />
           </PluginDetailMetadata>
@@ -309,6 +344,7 @@ export function PluginMoreFromAuthorSection({
   catalogEntries: readonly PluginCatalogSearchEntry[];
   onOpenPlugin: (pluginId: string) => void;
 }) {
+  const { t } = useTranslation();
   const authorKey = pluginMarketplaceAuthorKey(entry);
   const moreEntries = useMemo(
     () =>
@@ -331,7 +367,9 @@ export function PluginMoreFromAuthorSection({
   );
   if (moreEntries.length === 0) return null;
   return (
-    <ResourceDefinitionSection label="More from this author">
+    <ResourceDefinitionSection
+      label={t("pluginsUi.marketplace.moreFromAuthor", "More from this author")}
+    >
       <ResourceListPanel className="py-0">
         {moreEntries.map((candidate) => {
           const title = splitPluginDisplayName(candidate.displayName);
@@ -345,7 +383,11 @@ export function PluginMoreFromAuthorSection({
               }
               description={candidate.description || undefined}
               trailingVisual={<ResourceRowDetailChevron />}
-              openLabel={`Open ${candidate.displayName} details`}
+              openLabel={t(
+                "pluginsUi.catalogCard.openDetailsLabel",
+                "Open {name} details",
+                { name: candidate.displayName },
+              )}
               onOpen={() => onOpenPlugin(catalogEntryDetailKey(candidate))}
             />
           );

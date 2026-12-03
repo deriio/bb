@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { useState } from "react";
 import type { ThreadTimelineModelFallback } from "@bb/domain";
 import { Icon } from "@bb/shared-ui/icon";
@@ -35,6 +36,7 @@ export function ThreadModelFallbackCard({
   fallback,
   threadId,
 }: ThreadModelFallbackCardProps) {
+  const { t } = useTranslation();
   const occurrence = String(fallback.sourceSeq);
   const storageKey = dismissalStorageKey(threadId);
   const [dismissedOccurrence, setDismissedOccurrence] = useState(() =>
@@ -46,7 +48,10 @@ export function ThreadModelFallbackCard({
   }
 
   return (
-    <PromptStackCard ariaLabel="Model fallback" className="overflow-hidden">
+    <PromptStackCard
+      ariaLabel={t("promptbox.banner.modelFallback.title", "Model fallback")}
+      className="overflow-hidden"
+    >
       <div
         role="status"
         aria-live="polite"
@@ -58,18 +63,27 @@ export function ThreadModelFallbackCard({
           aria-hidden="true"
         />
         <span className="shrink-0 font-medium text-foreground">
-          Model fallback
+          {t("promptbox.banner.modelFallback.title", "Model fallback")}
         </span>
         <span
           className="min-w-0 flex-1 truncate text-muted-foreground"
           title={fallback.message}
         >
-          Switched from {modelLabel(fallback.originalModel)} to{" "}
-          {modelLabel(fallback.fallbackModel)}
+          {t(
+            "promptbox.banner.modelFallback.switched",
+            "Switched from {from} to {to}",
+            {
+              from: modelLabel(fallback.originalModel),
+              to: modelLabel(fallback.fallbackModel),
+            },
+          )}
         </span>
         <button
           type="button"
-          aria-label="Dismiss model fallback"
+          aria-label={t(
+            "promptbox.banner.modelFallback.dismiss",
+            "Dismiss model fallback",
+          )}
           className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground transition-colors hover:bg-state-hover hover:text-foreground"
           onClick={() => {
             rawStringLocalStorage.setItem(storageKey, occurrence);

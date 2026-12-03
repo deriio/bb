@@ -1,4 +1,5 @@
 import { stripVTControlCharacters } from "node:util";
+import { getLocale, t } from "@bb/i18n";
 import { escapeHtmlText } from "@bb/text-utils";
 import { z } from "zod";
 
@@ -87,11 +88,12 @@ function renderErrorView(viewModel: StartupErrorViewModel): string {
 }
 
 function renderRendererCrashView(viewModel: RendererCrashViewModel): string {
+  const reloadLabel = t("desktop.localView.reload", "Reload");
   return `
     <main class="shell shell-error">
       <h1>${escapeHtmlText(viewModel.title)}</h1>
       <p>${escapeHtmlText(viewModel.details)}</p>
-      <div class="actions"><a class="action" href="${escapeHtmlText(viewModel.reloadHref)}">Reload</a></div>
+      <div class="actions"><a class="action" href="${escapeHtmlText(viewModel.reloadHref)}">${escapeHtmlText(reloadLabel)}</a></div>
     </main>
   `;
 }
@@ -110,7 +112,7 @@ function renderLocalViewBody(viewModel: LocalViewModel): string {
 function renderLocalView(viewModel: LocalViewModel): string {
   const body = renderLocalViewBody(viewModel);
   return `<!doctype html>
-<html>
+<html lang="${getLocale()}">
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">

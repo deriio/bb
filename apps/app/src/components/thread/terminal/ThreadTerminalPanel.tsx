@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import type { MarkdownPreviewLinkHandler } from "@/components/ui/markdown-link";
 import type { TerminalCreateTarget } from "@bb/server-contract";
 import { ThreadTerminalContent } from "./ThreadTerminalContent";
@@ -28,6 +29,7 @@ export function ThreadTerminalPanel({
   terminalId,
   target,
 }: ThreadTerminalPanelProps) {
+  const { t } = useTranslation();
   const terminalController = useThreadTerminalController({
     isPanelOpen,
     isPanelPersistedOpen,
@@ -37,7 +39,7 @@ export function ThreadTerminalPanel({
 
   return (
     <section
-      aria-label="Terminal"
+      aria-label={t("thread.pending.terminalFallback", "Terminal")}
       data-app-terminal=""
       className="flex h-full min-h-0 min-w-0 flex-col bg-sidebar"
     >

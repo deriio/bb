@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { flushSync } from "react-dom";
 import { Icon, type IconName } from "@bb/shared-ui/icon";
 import { Button } from "@bb/shared-ui/button";
@@ -308,6 +309,7 @@ function FollowUpPromptBoxWithComposer({
       : (pluginComposerHost ?? undefined),
     composerScope ? composerScopeIdentity(composerScope) : null,
   );
+  const { t } = useTranslation();
   const isCompactViewport = useIsCompactViewport();
   const isPointerCoarse = usePointerCoarse();
   const composerInteractionRef = useRef<HTMLDivElement>(null);
@@ -619,7 +621,15 @@ function FollowUpPromptBoxWithComposer({
     (composer.threadRuntimeDisplayStatus === "provisioning" ||
       composer.threadRuntimeDisplayStatus === "starting");
   const modifierSubmitHint = (action: "queue" | "steer"): string =>
-    onModifierSubmit ? `, ${modifierSubmitShortcutLabel()} to ${action}` : "";
+    onModifierSubmit
+      ? action === "queue"
+        ? t("promptbox.modifierHintQueue", ", {shortcut} to queue", {
+            shortcut: modifierSubmitShortcutLabel(),
+          })
+        : t("promptbox.modifierHintSteer", ", {shortcut} to steer", {
+            shortcut: modifierSubmitShortcutLabel(),
+          })
+      : "";
   const executionControlsDisabled =
     (executionReadOnly ?? false) || hasPendingInteraction;
   const executionControls = useMemo(
@@ -741,35 +751,54 @@ function FollowUpPromptBoxWithComposer({
             composer.isFollowUpSubmitting ||
             (steerOnPrimarySubmit && !composer.canModifierSubmit),
           disabledReason: composer.isFollowUpSubmitting
-            ? "Submitting..."
+            ? t("promptbox.submitting", "Submitting...")
             : isLoadingExecutionOptions
-              ? "Loading models..."
+              ? t("promptbox.loadingModels", "Loading models...")
               : isUnavailable
-                ? "Unavailable"
+                ? t("promptbox.voice.unavailable", "Unavailable")
                 : undefined,
           onModifierSubmit,
           queuesDraft: submitMode.kind === "queue",
           swapSubmitActions: steerOnPrimarySubmit,
           showModifierSubmitAction: submitMode.kind === "queue",
           title: composer.isFollowUpSubmitting
-            ? "Submitting..."
+            ? t("promptbox.submitting", "Submitting...")
             : canSubmit && compactBeforeSend?.compactFirst
-              ? `Compact ${formatCompactTokenCount(compactBeforeSend.tokens)} tokens, then send (Enter)`
+              ? t(
+                  "promptbox.compactThenSendEnter",
+                  "Compact {tokens} tokens, then send (Enter)",
+                  { tokens: formatCompactTokenCount(compactBeforeSend.tokens) },
+                )
               : canSubmit && composer.submitTitle !== undefined
                 ? composer.submitTitle
                 : isStopping
-                  ? "Queue for after the stop (Enter)"
+                  ? t(
+                      "promptbox.queueAfterStopEnter",
+                      "Queue for after the stop (Enter)",
+                    )
                   : canQueueFollowUp
                     ? steerOnPrimarySubmit
                       ? isSteeringWhenReady
-                        ? `Steer when ready (Enter)${modifierSubmitHint("queue")}`
-                        : `Steer current run (Enter)${modifierSubmitHint("queue")}`
-                      : `Queue follow-up (Enter)${modifierSubmitHint("steer")}`
+                        ? t(
+                            "promptbox.steerWhenReadyEnter",
+                            "Steer when ready (Enter){hint}",
+                            { hint: modifierSubmitHint("queue") },
+                          )
+                        : t(
+                            "promptbox.steerCurrentRunEnter",
+                            "Steer current run (Enter){hint}",
+                            { hint: modifierSubmitHint("queue") },
+                          )
+                      : t(
+                          "promptbox.queueFollowUpEnter",
+                          "Queue follow-up (Enter){hint}",
+                          { hint: modifierSubmitHint("steer") },
+                        )
                     : isLoadingExecutionOptions
-                      ? "Loading models..."
+                      ? t("promptbox.loadingModels", "Loading models...")
                       : isUnavailable
-                        ? "Unavailable"
-                        : "Submit (Enter)",
+                        ? t("promptbox.voice.unavailable", "Unavailable")
+                        : t("promptbox.submitEnter", "Submit (Enter)"),
           isRunning: canStopRuntime || isStopping,
         }}
         typeahead={typeahead}
@@ -794,7 +823,7 @@ function FollowUpPromptBoxWithComposer({
                 className="size-3.5 shrink-0"
                 aria-hidden
               />
-              <span>Handoff to new thread</span>
+              <span>{t("promptbox.handoffTitle", "Handoff to new thread")}</span>
               <Button
                 type="button"
                 size="icon"
@@ -802,7 +831,7 @@ function FollowUpPromptBoxWithComposer({
                 className="ml-auto size-6 shrink-0 text-subtle-foreground"
                 onClick={execution.handoff.onExit}
                 disabled={executionControlsDisabled}
-                aria-label="Exit handoff"
+                aria-label={t("promptbox.exitHandoff", "Exit handoff")}
               >
                 <Icon name="X" className="size-3" aria-hidden />
               </Button>

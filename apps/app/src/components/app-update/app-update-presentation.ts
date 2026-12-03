@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { t, tp } from "@bb/i18n";
 import type {
   SystemAppUpdateAvailable,
   SystemAppUpdateResult,
@@ -26,7 +27,15 @@ export function formatAppUpdateTarget(
 ): string {
   if (available.commit === null) return available.version;
   const count = available.commitCount ?? 0;
-  return `${available.commit.slice(0, 7)} (+${String(count)} commit${count === 1 ? "" : "s"})`;
+  return tp(
+    "upd.targetCommits",
+    count,
+    {
+      one: "{hash} (+{count} commit)",
+      other: "{hash} (+{count} commits)",
+    },
+    { hash: available.commit.slice(0, 7) },
+  );
 }
 
 export function describeAppUpdateResult(
@@ -37,13 +46,13 @@ export function describeAppUpdateResult(
     case "updated":
       return {
         description: null,
-        title: `Updated bb to ${target}`,
+        title: t("upd.okTitle", "Updated bb to {target}", { target }),
         tone: "success",
       };
     case "failed":
       return {
         description: result.message,
-        title: `Update to ${target} failed`,
+        title: t("upd.failTitle", "Update to {target} failed", { target }),
         tone: "error",
       };
   }
@@ -105,7 +114,10 @@ export function runningThreadCountFromError(error: unknown): number | null {
 }
 
 export function runningThreadsCaption(count: number): string {
-  return `${String(count)} thread${count === 1 ? "" : "s"} running`;
+  return tp("upd.runningCap", count, {
+    one: "{count} thread running",
+    other: "{count} threads running",
+  });
 }
 
 export function scheduledAppUpdateCaption(
@@ -114,22 +126,42 @@ export function scheduledAppUpdateCaption(
 ): string {
   if (requiredIdleMs >= 60_000) {
     const minutes = Math.round(requiredIdleMs / 60_000);
-    const idle = `${String(minutes)} minute${minutes === 1 ? "" : "s"}`;
+    const idle = tp("upd.idleMins", minutes, {
+      one: "{count} minute",
+      other: "{count} minutes",
+    });
     return count === 0
-      ? `Updates once no thread has run for ${idle}`
-      : `Updates once no thread has run for ${idle} (${String(count)} running)`;
+      ? t("upd.schedIdle", "Updates once no thread has run for {idle}", {
+          idle,
+        })
+      : t(
+          "upd.schedIdleRun",
+          "Updates once no thread has run for {idle} ({count} running)",
+          { idle, count },
+        );
   }
   return count === 0
-    ? "All threads are idle; updating shortly"
-    : `Updates when all threads are idle (${String(count)} running)`;
+    ? t("upd.schedSoon", "All threads are idle; updating shortly")
+    : t(
+        "upd.schedWhenIdle",
+        "Updates when all threads are idle ({count} running)",
+        { count },
+      );
 }
 
 export function runningThreadsWarning(
   count: number,
   threadsResume: boolean,
 ): string {
-  const running = `${String(count)} thread${count === 1 ? " is" : "s are"} running.`;
   return threadsResume
-    ? `${running} Updating restarts bb, and ${count === 1 ? "it resumes" : "they resume"} after the update.`
-    : `${running} Updating restarts bb and interrupts ${count === 1 ? "it" : "them"}.`;
+    ? tp("upd.warnResume", count, {
+        one: "{count} thread is running. Updating restarts bb, and it resumes after the update.",
+        other:
+          "{count} threads are running. Updating restarts bb, and they resume after the update.",
+      })
+    : tp("upd.warnStop", count, {
+        one: "{count} thread is running. Updating restarts bb and interrupts it.",
+        other:
+          "{count} threads are running. Updating restarts bb and interrupts them.",
+      });
 }

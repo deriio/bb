@@ -1,5 +1,6 @@
 import { usePluginEnabledMutation } from "@/components/plugin/usePluginEnabledMutation";
 import { useState } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import { EmptyState } from "@bb/shared-ui/empty-state";
 import { Switch } from "@bb/shared-ui/switch";
 import { ResourceIconFrame } from "@bb/shared-ui/resource-list";
@@ -32,6 +33,7 @@ export function InstalledPluginsTab({
   plugins: readonly PluginListItem[];
   onOpenPlugin: (pluginId: string, trigger: HTMLButtonElement) => void;
 }) {
+  const { t } = useTranslation();
   const catalogQuery = usePluginCatalogSearch("", { enabled: true });
   const [updateTargetId, setUpdateTargetId] = useState<string | null>(null);
   const updateTarget =
@@ -41,7 +43,12 @@ export function InstalledPluginsTab({
 
   if (plugins.length === 0) {
     return (
-      <EmptyState message="No plugins installed. Browse the catalog, create a plugin, or run bb plugin install <source>." />
+      <EmptyState
+        message={t(
+          "pluginsUi.installed.empty",
+          "No plugins installed. Browse the catalog, create a plugin, or run bb plugin install <source>.",
+        )}
+      />
     );
   }
 
@@ -85,6 +92,7 @@ export function InstalledPluginRow({
   onUpdateClick: () => void;
   onOpenPlugin: (pluginId: string, trigger: HTMLButtonElement) => void;
 }) {
+  const { t } = useTranslation();
   const { toggle, enabled } = usePluginEnabledMutation(plugin);
   const isLocal = plugin.source.startsWith("path:");
   const { status: statusSignal, update: updateSignal } =
@@ -116,7 +124,7 @@ export function InstalledPluginRow({
         title={plugin.name ?? plugin.id}
         byline={
           isLocal ? (
-            "Local"
+            t("pluginsUi.overview.localCategory", "Local")
           ) : catalogEntry !== undefined ? (
             <PluginCardAuthor entry={catalogEntry} />
           ) : plugin.publisherLabel !== null ? (
@@ -151,7 +159,11 @@ export function InstalledPluginRow({
             </span>
           )
         }
-        openLabel={`${plugin.name ?? plugin.id} plugin details`}
+        openLabel={t(
+          "pluginsUi.installed.openDetailsLabel",
+          "{name} plugin details",
+          { name: plugin.name ?? plugin.id },
+        )}
         onOpen={openDetail}
         footerAction={
           <span className="flex items-center gap-2">
@@ -169,16 +181,34 @@ export function InstalledPluginRow({
                 data-testid={`plugin-not-running-${plugin.id}`}
                 className={cn("sr-only", runtimeStatusToneClass)}
               >
-                not running
+                {t("pluginsUi.installed.notRunning", "not running")}
               </span>
             ) : null}
             <Switch
               checked={enabled}
               disabled={toggle.isPending}
               onCheckedChange={(next) => toggle.mutate(next)}
-              aria-label={`${enabled ? "Disable" : "Enable"} ${plugin.id}${
-                notRunning ? ` (${plugin.status}, not running)` : ""
-              }`}
+              aria-label={
+                notRunning
+                  ? enabled
+                    ? t(
+                        "pluginsUi.installed.disableNotRunningAriaLabel",
+                        "Disable {id} ({status}, not running)",
+                        { id: plugin.id, status: plugin.status },
+                      )
+                    : t(
+                        "pluginsUi.installed.enableNotRunningAriaLabel",
+                        "Enable {id} ({status}, not running)",
+                        { id: plugin.id, status: plugin.status },
+                      )
+                  : enabled
+                    ? t("pluginsUi.settings.disableAriaLabel", "Disable {id}", {
+                        id: plugin.id,
+                      })
+                    : t("pluginsUi.settings.enableAriaLabel", "Enable {id}", {
+                        id: plugin.id,
+                      })
+              }
             />
           </span>
         }

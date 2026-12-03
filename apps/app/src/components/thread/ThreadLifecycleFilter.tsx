@@ -1,9 +1,21 @@
+import { t } from "@bb/i18n";
+import { useTranslation } from "@bb/i18n/react";
 import { Icon } from "@bb/shared-ui/icon";
 import {
   normalizeThreadLifecycleFilter,
   type ThreadArchiveFilter,
 } from "@/lib/thread-lifecycle-filter";
 import { DropdownMenuItem } from "@bb/shared-ui/dropdown-menu";
+
+function getThreadLifecycleOptions(): readonly {
+  value: ThreadArchiveFilter;
+  label: string;
+}[] {
+  return [
+    { value: "active", label: t("thread.filter.active", "Active") },
+    { value: "archived", label: t("thread.filter.archived", "Archived") },
+  ];
+}
 
 export const THREAD_LIFECYCLE_OPTIONS = [
   { value: "active", label: "Active" },
@@ -19,10 +31,12 @@ export function ThreadLifecycleFilterItems({
   value: savedValue,
   onChange,
 }: ThreadLifecycleFilterProps) {
+  const { t } = useTranslation();
+  const options = getThreadLifecycleOptions();
   const value = normalizeThreadLifecycleFilter(savedValue);
   return (
     <>
-      {THREAD_LIFECYCLE_OPTIONS.map((option) => {
+      {options.map((option) => {
         const checked = value.includes(option.value);
         const required = checked && value.length === 1;
         return (
@@ -31,13 +45,18 @@ export function ThreadLifecycleFilterItems({
             role="menuitemcheckbox"
             aria-checked={checked}
             title={
-              required ? "Keep at least one filter selected" : undefined
+              required
+                ? t(
+                    "thread.filter.keepOne",
+                    "Keep at least one filter selected",
+                  )
+                : undefined
             }
             onSelect={(event) => {
               event.preventDefault();
               if (required) return;
               onChange(
-                THREAD_LIFECYCLE_OPTIONS.flatMap((candidate) =>
+                options.flatMap((candidate) =>
                   (
                     candidate.value === option.value
                       ? !checked
@@ -63,10 +82,12 @@ export function ThreadLifecycleFilterItems({
 export function threadLifecycleFilterLabel(
   savedValue: readonly ThreadArchiveFilter[],
 ): string {
+  const options = getThreadLifecycleOptions();
   const value = normalizeThreadLifecycleFilter(savedValue);
-  return value.length === THREAD_LIFECYCLE_OPTIONS.length
-    ? "All"
-    : THREAD_LIFECYCLE_OPTIONS.filter((option) => value.includes(option.value))
+  return value.length === options.length
+    ? t("thread.filter.all", "All")
+    : options
+        .filter((option) => value.includes(option.value))
         .map((option) => option.label)
         .join(", ");
 }

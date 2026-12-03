@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { useRouter } from "expo-router";
 import { useEffect, useMemo } from "react";
 import {
@@ -20,25 +21,39 @@ function ShareIntentHandlerWithModule({
 }: {
   module: ShareIntentModule;
 }) {
+  const { t } = useTranslation();
   const router = useRouter();
   const { activeProfile } = useProfiles();
   const { hasShareIntent, shareIntent, resetShareIntent, error } =
     module.useShareIntent({ resetOnBackground: true });
   useEffect(() => {
     if (error) {
-      toast.error("Could not read the shared content", { description: error });
+      toast.error(
+        t("mobile.share.readError", "Could not read the shared content"),
+        { description: error },
+      );
     }
-  }, [error]);
+  }, [error, t]);
   useEffect(() => {
     if (!hasShareIntent) return;
     resetShareIntent();
     if (activeProfile === null) {
-      toast.info("Add a server first, then share again.");
+      toast.info(
+        t(
+          "mobile.share.noServer",
+          "Add a server first, then share again.",
+        ),
+      );
       return;
     }
     const seed = composeSeedFromShareIntent(shareIntent);
     if (seed === null) {
-      toast.info("Only text and links can be sent to bb for now.");
+      toast.info(
+        t(
+          "mobile.share.unsupportedKind",
+          "Only text and links can be sent to bb for now.",
+        ),
+      );
       return;
     }
     router.navigate(
@@ -46,6 +61,6 @@ function ShareIntentHandlerWithModule({
         path: `/?initialPrompt=${encodeURIComponent(seed.initialPrompt)}`,
       }),
     );
-  }, [activeProfile, hasShareIntent, resetShareIntent, router, shareIntent]);
+  }, [activeProfile, hasShareIntent, resetShareIntent, router, shareIntent, t]);
   return null;
 }

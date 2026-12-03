@@ -5,6 +5,7 @@ import {
   type ReactNode,
   type UIEvent,
 } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import type {
   ExperimentalThreadInfoProps,
   ExperimentalThreadTabProps,
@@ -64,10 +65,11 @@ const SKELETON_ROWS = SKELETON_ROW_VALUE_WIDTHS.map((valueWidth, index) => (
 ));
 
 export function ThreadInfoSkeleton() {
+  const { t } = useTranslation();
   return (
     <div
       role="status"
-      aria-label="Loading thread info"
+      aria-label={t("panels.info.loadingAriaLabel", "Loading thread info")}
       className="flex min-h-0 flex-1 flex-col overflow-hidden"
     >
       <ThreadInfoCard>{SKELETON_ROWS}</ThreadInfoCard>
@@ -75,9 +77,8 @@ export function ThreadInfoSkeleton() {
   );
 }
 
-const NO_DETAILS_MESSAGE = "No thread details available.";
-
 function ThreadInfoBody(props: ExperimentalThreadInfoProps) {
+  const { t } = useTranslation();
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <ThreadInfoCard>
@@ -90,7 +91,7 @@ function ThreadInfoBody(props: ExperimentalThreadInfoProps) {
             {SKELETON_ROWS}
           </div>
           <p className="hidden text-sm text-muted-foreground [:not(:has(dt)):not(:has([data-info-section])):not(:has([data-thread-info-pending]))>&]:block">
-            {NO_DETAILS_MESSAGE}
+            {t("panels.info.noDetails", "No thread details available.")}
           </p>
         </div>
       </ThreadInfoCard>
@@ -102,12 +103,13 @@ export function ThreadInfo({
   threadId,
   environment,
 }: ExperimentalThreadTabProps) {
+  const { t } = useTranslation();
   const state = useThreadState(threadId);
   if (state.status === "loading") return <ThreadInfoSkeleton />;
   if (state.status !== "ready") {
     return (
       <div className="px-4 pt-1 text-sm text-muted-foreground">
-        {NO_DETAILS_MESSAGE}
+        {t("panels.info.noDetails", "No thread details available.")}
       </div>
     );
   }

@@ -28,6 +28,7 @@ import {
   type BbDesktopClipboardContent,
   type BbDesktopBrowserRevealRequest,
   bbDesktopInfoSchema,
+  bbDesktopLocaleSchema,
   bbDesktopWindowStateSchema,
   type BbDesktopApi,
   type BbDesktopAppCommandHandler,
@@ -47,6 +48,7 @@ import {
   type BbDesktopInfo,
   type BbDesktopInfoChangeHandler,
   type BbDesktopInfoUnsubscribe,
+  type BbDesktopLocale,
   type BbDesktopOpenNewTabHandler,
   type BbDesktopTheme,
   type BbDesktopWindowState,
@@ -60,6 +62,7 @@ import {
   BB_DESKTOP_INSTALL_UPDATE_CHANNEL,
   BB_DESKTOP_OPEN_EXTERNAL_URL_CHANNEL,
   BB_DESKTOP_OPEN_APPLICATION_URL_CHANNEL,
+  BB_DESKTOP_SET_LOCALE_CHANNEL,
   BB_DESKTOP_SET_THEME_CHANNEL,
   BB_DESKTOP_ZOOM_CHANGED_CHANNEL,
   BB_DESKTOP_ZOOM_COMMAND_CHANNEL,
@@ -559,6 +562,13 @@ const bbDesktopApi: BbDesktopApi = {
   },
   setTheme(theme: BbDesktopTheme): void {
     ipcRenderer.send(BB_DESKTOP_SET_THEME_CHANNEL, theme);
+  },
+  setLocale(locale: BbDesktopLocale): void {
+    const parsed = bbDesktopLocaleSchema.safeParse(locale);
+    if (!parsed.success) {
+      return;
+    }
+    ipcRenderer.send(BB_DESKTOP_SET_LOCALE_CHANNEL, parsed.data);
   },
   async writeClipboard(content: BbDesktopClipboardContent): Promise<void> {
     await ipcRenderer.invoke(BB_DESKTOP_WRITE_CLIPBOARD_CHANNEL, content);

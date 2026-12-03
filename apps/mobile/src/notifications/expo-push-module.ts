@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import Constants from "expo-constants";
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
@@ -47,7 +48,7 @@ export const ANDROID_DEFAULT_CHANNEL_ID = "threads";
 async function ensureNotificationChannel(): Promise<void> {
   if (Platform.OS !== "android") return;
   await Notifications.setNotificationChannelAsync(ANDROID_DEFAULT_CHANNEL_ID, {
-    name: "Threads",
+    name: t("mobile.push.channelName", "Threads"),
     importance: Notifications.AndroidImportance.MAX,
   });
 }

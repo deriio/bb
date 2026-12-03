@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import type { ErrorBoundaryProps } from "expo-router";
 import { useEffect } from "react";
 import {
@@ -31,6 +32,7 @@ const PALETTE = {
 const MONO_FAMILY = Platform.select({ ios: "Menlo", default: "monospace" });
 
 export function RouteErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const colors = PALETTE[useColorScheme() === "dark" ? "dark" : "light"];
   useEffect(revealApp, []);
@@ -47,7 +49,7 @@ export function RouteErrorBoundary({ error, retry }: ErrorBoundaryProps) {
       testID="route-error"
     >
       <Text style={{ fontSize: 22, fontWeight: "700", color: colors.label }}>
-        Something went wrong
+        {t("mobile.errorBoundary.title", "Something went wrong")}
       </Text>
       <Text
         selectable
@@ -76,7 +78,7 @@ export function RouteErrorBoundary({ error, retry }: ErrorBoundaryProps) {
           <Text
             style={{ color: colors.tintLabel, fontSize: 17, fontWeight: "600" }}
           >
-            Try again
+            {t("mobile.errorBoundary.retry", "Try again")}
           </Text>
         </Pressable>
       </View>

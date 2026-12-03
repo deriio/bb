@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import {
   COARSE_POINTER_COMPACT_ICON_SIZE_CLASS,
   COARSE_POINTER_TEXT_SM_CLASS,
@@ -65,6 +66,7 @@ export function BrowserNewTabScreen({
   recent,
   onClearRecent,
 }: BrowserNewTabScreenProps) {
+  const { t } = useTranslation();
   const [now] = useState(Date.now);
 
   if (recent.length === 0) {
@@ -76,23 +78,29 @@ export function BrowserNewTabScreen({
       <div className="mx-auto flex w-full max-w-xl flex-col gap-6">
         <section>
           <LauncherSectionHeader
-            label="Recently visited"
+            label={t("panels.browser.recentlyVisited", "Recently visited")}
             count={recent.length}
             action={
               <button
                 type="button"
                 onClick={onClearRecent}
-                aria-label="Clear recently visited"
+                aria-label={t(
+                  "panels.browser.clearRecentlyVisited",
+                  "Clear recently visited",
+                )}
                 className={cn(
                   "rounded text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
                   COARSE_POINTER_TEXT_SM_CLASS,
                 )}
               >
-                Clear
+                {t("panels.browser.clear", "Clear")}
               </button>
             }
           />
-          <ul aria-label="Recently visited" className="flex flex-col gap-px">
+          <ul
+            aria-label={t("panels.browser.recentlyVisited", "Recently visited")}
+            className="flex flex-col gap-px"
+          >
             {recent.map((entry) => (
               <li key={entry.url}>
                 <BrowserRecentRow

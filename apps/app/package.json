@@ -27,6 +27,7 @@
     "@bb/domain": "workspace:*",
     "@bb/fuzzy-match": "workspace:*",
     "@bb/host-daemon-contract": "workspace:*",
+    "@bb/i18n": "workspace:*",
     "@bb/mobile-bridge": "workspace:*",
     "@bb/query-tags": "workspace:*",
     "@bb/sdk": "workspace:*",

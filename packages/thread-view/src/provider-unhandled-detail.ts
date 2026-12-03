@@ -1,4 +1,5 @@
 import type { ProviderUnhandledEvent } from "@bb/domain";
+import { t } from "@bb/i18n";
 
 const HUMANIZED_EVENT_TOKEN_MAP: Record<string, string> = {
   api: "API",
@@ -40,8 +41,10 @@ export function buildProviderUnhandledDetail(
 ): string {
   return [
     humanizeRawType(event.rawType),
-    `Raw event: ${event.rawType}`,
-    "Payload:",
+    t("threadView.providerUnhandled.rawEvent", "Raw event: {rawType}", {
+      rawType: event.rawType,
+    }),
+    t("threadView.providerUnhandled.payload", "Payload:"),
     JSON.stringify(event.rawEvent, null, 2),
   ].join("\n");
 }

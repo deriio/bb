@@ -1,3 +1,5 @@
+import { t } from "@bb/i18n";
+
 export type VoiceUnsupportedReason = "insecure-origin" | "unsupported-browser";
 
 export interface VoiceSupportEnvironment {
@@ -29,8 +31,14 @@ export function voiceUnsupportedMessage(
   reason: VoiceUnsupportedReason | null,
 ): string {
   return reason === "insecure-origin"
-    ? "Voice input needs an HTTPS connection to this server"
-    : "Voice input is not supported in this browser";
+    ? t(
+        "appLib.voice.needsHttps",
+        "Voice input needs an HTTPS connection to this server",
+      )
+    : t(
+        "appLib.voice.unsupportedBrowser",
+        "Voice input is not supported in this browser",
+      );
 }
 
 export function readVoiceSupportEnvironment(): VoiceSupportEnvironment {

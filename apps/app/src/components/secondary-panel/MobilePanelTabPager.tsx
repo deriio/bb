@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import { Button } from "@bb/shared-ui/button";
 import { Icon } from "@bb/shared-ui/icon";
 import { observeSharedResize } from "@bb/shared-ui/lib/shared-resize-observer";
@@ -31,6 +32,7 @@ export function MobilePanelTabPager({
   tabs,
   newTabControl,
 }: MobilePanelTabPagerProps) {
+  const { t } = useTranslation();
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const suppressClickUntil = useRef(0);
   const navigationRef = useRef<HTMLDivElement>(null);
@@ -159,7 +161,7 @@ export function MobilePanelTabPager({
           variant="ghost"
           size="icon"
           className={`${PANEL_TAB_CONTROL_CLASS} text-muted-foreground/70`}
-          aria-label="Previous tab"
+          aria-label={t("panels.tabs.previousTab", "Previous tab")}
           disabled={previousTab === undefined}
           onClick={() => previousTab?.onSelect()}
         >
@@ -236,7 +238,11 @@ export function MobilePanelTabPager({
                       ? null
                       : {
                           onClose: displayedTab.onClose,
-                          closeLabel: `Close ${displayedTab.label}`,
+                          closeLabel: t(
+                            "panels.tabs.closeTabNamed",
+                            "Close {label}",
+                            { label: displayedTab.label },
+                          ),
                         }
                   }
                 />
@@ -248,7 +254,7 @@ export function MobilePanelTabPager({
           variant="ghost"
           size="icon"
           className={`${PANEL_TAB_CONTROL_CLASS} text-muted-foreground/70`}
-          aria-label="Next tab"
+          aria-label={t("panels.tabs.nextTab", "Next tab")}
           disabled={nextTab === undefined}
           onClick={() => nextTab?.onSelect()}
         >

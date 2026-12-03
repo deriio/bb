@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { t } from "@bb/i18n";
+import { useTranslation } from "@bb/i18n/react";
 import { PERSONAL_PROJECT_ID } from "@bb/domain";
 import { pluginCliCall } from "@bb/domain/plugin-cli";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -54,30 +56,34 @@ function pluginActivityIcon(state: "running" | "ok" | "error" | null): {
     return {
       name: "Clock",
       className: "text-muted-foreground",
-      label: "Scheduled",
+      label: t("tools.pluginCapabilities.activity.scheduled", "Scheduled"),
     };
   }
   if (state === "running") {
     return {
       name: "Clock",
       className: "animate-shine-icon text-muted-foreground",
-      label: "Running",
+      label: t("tools.pluginCapabilities.activity.running", "Running"),
     };
   }
   if (state === "ok") {
     return {
       name: "CircleCheck",
       className: "text-success",
-      label: "Succeeded",
+      label: t("tools.pluginCapabilities.activity.succeeded", "Succeeded"),
     };
   }
   if (state === "error") {
-    return { name: "CircleX", className: "text-destructive", label: "Failed" };
+    return {
+      name: "CircleX",
+      className: "text-destructive",
+      label: t("tools.pluginCapabilities.activity.failed", "Failed"),
+    };
   }
   return {
     name: "Clock",
     className: "text-muted-foreground",
-    label: "Scheduled",
+    label: t("tools.pluginCapabilities.activity.scheduled", "Scheduled"),
   };
 }
 
@@ -89,20 +95,20 @@ function pluginServiceStatus(state: "running" | "backoff" | "stopped"): {
 } {
   if (state === "running") {
     return {
-      label: "Running",
+      label: t("tools.pluginCapabilities.service.running", "Running"),
       labelClassName: "animate-shine",
       tone: "success",
     };
   }
   if (state === "backoff") {
     return {
-      label: "Restarting",
+      label: t("tools.pluginCapabilities.service.restarting", "Restarting"),
       labelClassName: "animate-shine",
       tone: "muted",
     };
   }
   return {
-    label: "Stopped",
+    label: t("tools.pluginCapabilities.service.stopped", "Stopped"),
     statusClassName: "opacity-50",
     tone: "muted",
   };
@@ -195,8 +201,11 @@ function pluginAppSurfaceItems(
           namedSurface(
             "settings",
             "settings",
-            "Settings",
-            "Opens this plugin's configuration.",
+            t("tools.pluginCapabilities.surface.settingsTitle", "Settings"),
+            t(
+              "tools.pluginCapabilities.surface.settingsDesc",
+              "Opens this plugin's configuration.",
+            ),
             configurationPath ?? getSettingsTargetPath({ pluginId: pluginId }),
           ),
         ]
@@ -207,7 +216,10 @@ function pluginAppSurfaceItems(
         (panel) => panel.experimental_hideFromNavigation !== true,
       ),
       "nav",
-      "Adds a page to the app sidebar.",
+      t(
+        "tools.pluginCapabilities.surface.navVisible",
+        "Adds a page to the app sidebar.",
+      ),
       (panel) =>
         getPluginPanelRoutePath({
           pluginId,
@@ -220,7 +232,10 @@ function pluginAppSurfaceItems(
         (panel) => panel.experimental_hideFromNavigation === true,
       ),
       "nav",
-      "Adds a page the plugin opens itself, outside navigation.",
+      t(
+        "tools.pluginCapabilities.surface.navHidden",
+        "Adds a page the plugin opens itself, outside navigation.",
+      ),
       (panel) =>
         getPluginPanelRoutePath({
           pluginId,
@@ -231,7 +246,10 @@ function pluginAppSurfaceItems(
       pluginId,
       slots.homepageSections,
       "homepage",
-      "Adds content to the Home page.",
+      t(
+        "tools.pluginCapabilities.surface.homepage",
+        "Adds content to the Home page.",
+      ),
       (section) =>
         `${getRootComposeRoutePath()}#${getPluginHomepageSectionAnchor(pluginId, section.id)}`,
     ),
@@ -239,58 +257,85 @@ function pluginAppSurfaceItems(
       pluginId,
       slots.appOverlays,
       "app-overlay",
-      "Renders app-wide floating interface content.",
+      t(
+        "tools.pluginCapabilities.surface.appOverlay",
+        "Renders app-wide floating interface content.",
+      ),
     ),
     ...namedSlotItems(
       pluginId,
       slots.threadLists,
       "thread-list",
-      "Can replace the sidebar thread list; configured in Appearance.",
+      t(
+        "tools.pluginCapabilities.surface.threadList",
+        "Can replace the sidebar thread list; configured in Appearance.",
+      ),
       () => getSettingsTargetPath({ section: "appearance" }),
     ),
     ...namedSlotItems(
       pluginId,
       slots.experimentalSidebarNavigations,
       "sidebar-navigation",
-      "Can draw the sidebar navigation; configured in Appearance.",
+      t(
+        "tools.pluginCapabilities.surface.sidebarNav",
+        "Can draw the sidebar navigation; configured in Appearance.",
+      ),
       () => getSettingsTargetPath({ section: "appearance" }),
     ),
     ...namedSlotItems(
       pluginId,
       slots.sourceCodeRenderers,
       "source-code-renderer",
-      "Replaces how source code is displayed everywhere in the app.",
+      t(
+        "tools.pluginCapabilities.surface.sourceCode",
+        "Replaces how source code is displayed everywhere in the app.",
+      ),
     ),
     ...namedSlotItems(
       pluginId,
       slots.diffRenderers,
       "diff-renderer",
-      "Replaces how diffs are displayed everywhere in the app.",
+      t(
+        "tools.pluginCapabilities.surface.diff",
+        "Replaces how diffs are displayed everywhere in the app.",
+      ),
     ),
     ...namedSlotItems(
       pluginId,
       slots.composers,
       "composer",
-      "Can replace the thread composer; configured in Appearance.",
+      t(
+        "tools.pluginCapabilities.surface.composer",
+        "Can replace the thread composer; configured in Appearance.",
+      ),
       () => getSettingsTargetPath({ section: "appearance" }),
     ),
     ...namedSlotItems(
       pluginId,
       slots.threadPanelActions,
       "thread-panel",
-      "Adds an action that opens a panel beside a thread.",
+      t(
+        "tools.pluginCapabilities.surface.threadPanel",
+        "Adds an action that opens a panel beside a thread.",
+      ),
     ),
     ...namedSlotItems(
       pluginId,
       slots.newThreadPanelActions,
       "new-thread-panel",
-      "Adds an action that opens a panel beside the New thread screen.",
+      t(
+        "tools.pluginCapabilities.surface.newThreadPanel",
+        "Adds an action that opens a panel beside the New thread screen.",
+      ),
     ),
     ...namedSlotItems(
       pluginId,
       slots.pendingInteractions,
       "input",
-      "Renders a custom interaction inside a thread.",
+      t(
+        "tools.pluginCapabilities.surface.pendingInteraction",
+        "Renders a custom interaction inside a thread.",
+      ),
     ),
     ...slots.sidebarFooterItems
       .filter((slot) => slot.pluginId === pluginId)
@@ -300,93 +345,141 @@ function pluginAppSurfaceItems(
           slot.id,
           slot.label,
           slot.kind === "action"
-            ? "Adds an action to the app sidebar footer."
-            : "Adds content revealed from the app sidebar footer.",
+            ? t(
+                "tools.pluginCapabilities.surface.sidebarFooterAction",
+                "Adds an action to the app sidebar footer.",
+              )
+            : t(
+                "tools.pluginCapabilities.surface.sidebarFooterContent",
+                "Adds content revealed from the app sidebar footer.",
+              ),
         ),
       ),
     ...namedSlotItems(
       pluginId,
       slots.messageActions,
       "message-action",
-      "Adds an action to messages in threads.",
+      t(
+        "tools.pluginCapabilities.surface.messageAction",
+        "Adds an action to messages in threads.",
+      ),
     ),
     ...namedSlotItems(
       pluginId,
       slots.threadHeaderActions,
       "thread-header",
-      "Adds an action to thread headers.",
+      t(
+        "tools.pluginCapabilities.surface.threadHeaderAction",
+        "Adds an action to thread headers.",
+      ),
     ),
     ...namedSlotItems(
       pluginId,
       slots.threadContextSegments,
       "thread-context",
-      "Adds context beside a thread's composer.",
+      t(
+        "tools.pluginCapabilities.surface.threadContext",
+        "Adds context beside a thread's composer.",
+      ),
     ),
     ...namedSlotItems(
       pluginId,
       slots.threadRowMetadata,
       "thread-row-item",
-      "Adds an item to each thread row in the sidebar.",
+      t(
+        "tools.pluginCapabilities.surface.threadRowItem",
+        "Adds an item to each thread row in the sidebar.",
+      ),
     ),
     ...namedSlotItems(
       pluginId,
       slots.threadInfoRows,
       "thread-info-row",
-      "Adds a row to the thread Info tab.",
+      t(
+        "tools.pluginCapabilities.surface.threadInfoRow",
+        "Adds a row to the thread Info tab.",
+      ),
     ),
     ...namedSlotItems(
       pluginId,
       slots.threadInfoSections,
       "thread-info-section",
-      "Adds a section to the thread Info tab.",
+      t(
+        "tools.pluginCapabilities.surface.threadInfoSection",
+        "Adds a section to the thread Info tab.",
+      ),
     ),
     ...namedSlotItems(
       pluginId,
       slots.threadHeaderRows,
       "thread-header-row",
-      "Adds a row under the thread header.",
+      t(
+        "tools.pluginCapabilities.surface.threadHeaderRow",
+        "Adds a row under the thread header.",
+      ),
     ),
     ...namedSlotItems(
       pluginId,
       slots.threadHeaderTitles,
       "thread-header-title",
-      "Replaces the thread title in the thread header.",
+      t(
+        "tools.pluginCapabilities.surface.threadHeaderTitle",
+        "Replaces the thread title in the thread header.",
+      ),
     ),
     ...namedSlotItems(
       pluginId,
       slots.threadRails,
       "thread-rail",
-      "Adds an item to the rail beside the conversation.",
+      t(
+        "tools.pluginCapabilities.surface.threadRail",
+        "Adds an item to the rail beside the conversation.",
+      ),
     ),
     ...namedSlotItems(
       pluginId,
       slots.threadRailOutlines,
       "thread-rail-outline",
-      "Replaces the thread outline beside the conversation.",
+      t(
+        "tools.pluginCapabilities.surface.threadRailOutline",
+        "Replaces the thread outline beside the conversation.",
+      ),
     ),
     ...namedSlotItems(
       pluginId,
       slots.threadContextCardRows,
       "thread-context-card-row",
-      "Adds a row to the thread context card.",
+      t(
+        "tools.pluginCapabilities.surface.threadContextCardRow",
+        "Adds a row to the thread context card.",
+      ),
     ),
     ...namedSlotItems(
       pluginId,
       slots.threadContextCardSections,
       "thread-context-card-section",
-      "Adds a section to the thread context card.",
+      t(
+        "tools.pluginCapabilities.surface.threadContextCardSection",
+        "Adds a section to the thread context card.",
+      ),
     ),
     ...namedSlotItems(
       pluginId,
       slots.threadActions,
       "thread-action",
-      "Adds an action to thread menus.",
+      t(
+        "tools.pluginCapabilities.surface.threadAction",
+        "Adds an action to thread menus.",
+      ),
     ),
     ...namedSlotItems(
       pluginId,
       slots.browserToolbarActions,
       "browser-toolbar",
-      "Adds an action to Browser tab toolbars.",
+      t(
+        "tools.pluginCapabilities.surface.browserToolbar",
+        "Adds an action to Browser tab toolbars.",
+      ),
     ),
     ...slots.composerCustomizations
       .filter((slot) => slot.pluginId === pluginId)
@@ -396,7 +489,10 @@ function pluginAppSurfaceItems(
             `composer:${slot.id}:action`,
             action.id,
             undefined,
-            "Adds an action beside the thread composer.",
+            t(
+              "tools.pluginCapabilities.surface.composerAction",
+              "Adds an action beside the thread composer.",
+            ),
           ),
         ),
         ...(slot.experimental_popups ?? []).map((popup) =>
@@ -404,7 +500,10 @@ function pluginAppSurfaceItems(
             `composer:${slot.id}:popup:${popup.id}`,
             popup.id,
             popup.label,
-            "Opens plugin content beside the composer, sharing the mention menu's placement.",
+            t(
+              "tools.pluginCapabilities.surface.composerPopup",
+              "Opens plugin content beside the composer, sharing the mention menu's placement.",
+            ),
           ),
         ),
         ...(slot.banners ?? []).map((banner) =>
@@ -412,7 +511,10 @@ function pluginAppSurfaceItems(
             `composer:${slot.id}:banner`,
             banner.id,
             undefined,
-            "Shows information above the thread composer.",
+            t(
+              "tools.pluginCapabilities.surface.composerBanner",
+              "Shows information above the thread composer.",
+            ),
           ),
         ),
         ...(slot.plusMenu ?? []).map((item) =>
@@ -420,7 +522,10 @@ function pluginAppSurfaceItems(
             `composer:${slot.id}:plus-menu`,
             item.id,
             item.label,
-            "Adds an item to the composer’s add menu.",
+            t(
+              "tools.pluginCapabilities.surface.composerPlusMenu",
+              "Adds an item to the composer’s add menu.",
+            ),
           ),
         ),
         ...(slot.richText?.effects ?? []).map((effect) =>
@@ -428,7 +533,10 @@ function pluginAppSurfaceItems(
             `composer:${slot.id}:rich-text`,
             effect.id,
             undefined,
-            "Adds rich-text behavior while composing a message.",
+            t(
+              "tools.pluginCapabilities.surface.composerRichText",
+              "Adds rich-text behavior while composing a message.",
+            ),
           ),
         ),
       ]),
@@ -439,17 +547,28 @@ function pluginAppSurfaceItems(
           "file",
           slot.id,
           slot.title,
-          "Opens supported files in a plugin-provided viewer.",
+          t(
+            "tools.pluginCapabilities.surface.fileOpenerFallback",
+            "Opens supported files in a plugin-provided viewer.",
+          ),
           getSettingsTargetPath({ section: "files" }),
         ),
         detail:
           slot.extensions.length === 0 ? (
             <span>
-              Opens files the plugin shows in a plugin-provided viewer.
+              {t(
+                "tools.pluginCapabilities.surface.fileOpenerGeneric",
+                "Opens files the plugin shows in a plugin-provided viewer.",
+              )}
             </span>
           ) : (
             <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
-              <span>Opens these files in a plugin-provided viewer:</span>
+              <span>
+                {t(
+                  "tools.pluginCapabilities.surface.fileOpenerExtensions",
+                  "Opens these files in a plugin-provided viewer:",
+                )}
+              </span>
               <span className="font-mono">
                 {slot.extensions.map((extension) => `.${extension}`).join(", ")}
               </span>
@@ -461,7 +580,10 @@ function pluginAppSurfaceItems(
       .map((slot) => ({
         key: `directive:${slot.id}`,
         label: `::${slot.id}`,
-        detail: "Renders plugin-provided content inside thread messages.",
+        detail: t(
+          "tools.pluginCapabilities.surface.directive",
+          "Renders plugin-provided content inside thread messages.",
+        ),
         mono: true,
       })),
     ...slots.codeFenceRenderers
@@ -469,7 +591,10 @@ function pluginAppSurfaceItems(
       .map((slot) => ({
         key: `code-fence:${slot.id}`,
         label: slot.languages.map((language) => `\`\`\`${language}`).join(", "),
-        detail: "Renders these fenced code blocks inside assistant messages.",
+        detail: t(
+          "tools.pluginCapabilities.surface.codeFence",
+          "Renders these fenced code blocks inside assistant messages.",
+        ),
         mono: true,
       })),
   ];
@@ -482,6 +607,7 @@ export function PluginIncludes({
   plugin: PluginListItem;
   configurationPath?: string;
 }) {
+  const { t } = useTranslation();
   const slots = usePluginSlots();
   const cachedSkills = useQuery({
     queryKey: projectSkillsQueryKey(PERSONAL_PROJECT_ID),
@@ -529,12 +655,12 @@ export function PluginIncludes({
   }> = [
     {
       icon: "AppWindow",
-      kind: "App surface",
+      kind: t("tools.pluginCapabilities.kind.appSurface", "App surface"),
       items: appItems,
     },
     {
       icon: "Terminal",
-      kind: "Command",
+      kind: t("tools.pluginCapabilities.kind.command", "Command"),
       items: plugin.cliCommand
         ? [
             {
@@ -548,22 +674,25 @@ export function PluginIncludes({
     },
     {
       icon: "Explore",
-      kind: "Skill",
+      kind: t("tools.pluginCapabilities.kind.skill", "Skill"),
       items: declared("skill"),
     },
     {
       icon: "Toolbox",
-      kind: "Agent tool",
+      kind: t("tools.pluginCapabilities.kind.agentTool", "Agent tool"),
       items: declared("agent-tool"),
     },
     {
       icon: "MessageCirclePlus",
-      kind: "Thread integration",
+      kind: t(
+        "tools.pluginCapabilities.kind.threadIntegration",
+        "Thread integration",
+      ),
       items: declared("thread-integration"),
     },
     {
       icon: "Palette",
-      kind: "Theme",
+      kind: t("tools.pluginCapabilities.kind.theme", "Theme"),
       items: declared("theme"),
     },
   ];
@@ -577,11 +706,15 @@ export function PluginIncludes({
     plugin.status === "running" ||
     plugin.status === "degraded" ||
     plugin.status === "needs-configuration";
-  const liveCapabilitiesNote =
-    "This plugin isn't running, so its commands, settings, agent tools, app surfaces, and thread integrations can't be listed.";
+  const liveCapabilitiesNote = t(
+    "tools.pluginCapabilities.notRunningNote",
+    "This plugin isn't running, so its commands, settings, agent tools, app surfaces, and thread integrations can't be listed.",
+  );
 
   return (
-    <ResourceDetailIncludesSection label="Capabilities">
+    <ResourceDetailIncludesSection
+      label={t("tools.pluginCapabilities.capabilitiesLabel", "Capabilities")}
+    >
       <div className="space-y-3">
         <PluginDetailTable>
           {items.map((item) => (
@@ -635,6 +768,7 @@ function PluginRuntimeStatusAlert({
   onReload: () => void;
   reloadPending: boolean;
 }) {
+  const { t } = useTranslation();
   const settingsSections = usePluginSlotKind("settingsSections");
   const hasSettingsPage =
     plugin.hasSettings ||
@@ -677,7 +811,7 @@ function PluginRuntimeStatusAlert({
                     getSettingsTargetPath({ pluginId: plugin.id })
                   }
                 >
-                  Open settings
+                  {t("tools.pluginCapabilities.openSettings", "Open settings")}
                   <Icon name="ChevronRight" className="size-3.5" aria-hidden />
                 </Link>
               </Button>
@@ -686,7 +820,11 @@ function PluginRuntimeStatusAlert({
               <ResourceActionButton
                 icon="RotateCcw"
                 className="[&_[data-icon-root]]:size-3.5"
-                label={reloadPending ? "Reloading…" : "Reload"}
+                label={
+                  reloadPending
+                    ? t("tools.pluginCapabilities.reloading", "Reloading…")
+                    : t("tools.pluginCapabilities.reload", "Reload")
+                }
                 loading={reloadPending}
                 disabled={reloadPending}
                 onClick={onReload}
@@ -714,9 +852,15 @@ export function PluginHealthBanner({
     mutationFn: () => reloadPlugin(fetch, plugin.id),
     onSuccess: () => invalidatePluginList({ queryClient }),
     onError: (error) => {
-      appToast.error("Failed to reload plugin", {
-        description: error instanceof Error ? error.message : String(error),
-      });
+      appToast.error(
+        t(
+          "tools.pluginCapabilities.reloadFailedToast",
+          "Failed to reload plugin",
+        ),
+        {
+          description: error instanceof Error ? error.message : String(error),
+        },
+      );
     },
   });
   const showOverallState = plugin.enabled && runtimeStatus !== null;
@@ -733,10 +877,14 @@ export function PluginHealthBanner({
 }
 
 export function PluginServices({ plugin }: { plugin: PluginListItem }) {
+  const { t } = useTranslation();
   return (
     <div className="@container/plugin-detail max-w-full overflow-hidden rounded-lg border border-border bg-card align-top">
       <table
-        aria-label="Background services"
+        aria-label={t(
+          "tools.pluginCapabilities.servicesAriaLabel",
+          "Background services",
+        )}
         className="w-full max-w-full table-fixed border-collapse text-left"
       >
         <colgroup>
@@ -752,7 +900,7 @@ export function PluginServices({ plugin }: { plugin: PluginListItem }) {
                 "px-4 py-2 font-medium",
               )}
             >
-              Status
+              {t("tools.pluginCapabilities.statusColumn", "Status")}
             </th>
             <th
               scope="col"
@@ -761,7 +909,7 @@ export function PluginServices({ plugin }: { plugin: PluginListItem }) {
                 "border-l border-border px-4 py-2 font-medium",
               )}
             >
-              Service
+              {t("tools.pluginCapabilities.serviceColumn", "Service")}
             </th>
           </tr>
         </thead>
@@ -798,6 +946,7 @@ export function PluginServices({ plugin }: { plugin: PluginListItem }) {
 }
 
 export function PluginSchedules({ plugin }: { plugin: PluginListItem }) {
+  const { t } = useTranslation();
   return (
     <PluginDetailTable>
       {plugin.schedules.map((schedule) => (
@@ -807,7 +956,9 @@ export function PluginSchedules({ plugin }: { plugin: PluginListItem }) {
           name={schedule.name}
           detail={
             schedule.lastError ??
-            `Next ${formatAbsoluteDate(schedule.nextRunAt)}`
+            t("tools.pluginCapabilities.nextRun", "Next {date}", {
+              date: formatAbsoluteDate(schedule.nextRunAt),
+            })
           }
         />
       ))}

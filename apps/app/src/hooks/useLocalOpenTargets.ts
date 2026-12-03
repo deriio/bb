@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from "react";
+import { t } from "@bb/i18n";
 import type {
   OpenInTargetContext,
   WorkspaceOpenTarget,
@@ -112,18 +113,27 @@ function getOpenUnavailableDescription(
   args: OpenUnavailableDescriptionArgs,
 ): string {
   if (!args.hasDaemon) {
-    return LOCAL_DAEMON_UNAVAILABLE_OPEN_DESCRIPTION;
+    return t(
+      "appLib.localOpen.daemonUnavailable",
+      LOCAL_DAEMON_UNAVAILABLE_OPEN_DESCRIPTION,
+    );
   }
 
   if (args.targetKind === "file-open-target") {
-    return LOCAL_NO_FILE_OPEN_TARGETS_DESCRIPTION;
+    return t(
+      "appLib.localOpen.noFileTargets",
+      LOCAL_NO_FILE_OPEN_TARGETS_DESCRIPTION,
+    );
   }
 
-  return LOCAL_NO_DIRECTORY_OPEN_TARGETS_DESCRIPTION;
+  return t(
+    "appLib.localOpen.noDirectoryTargets",
+    LOCAL_NO_DIRECTORY_OPEN_TARGETS_DESCRIPTION,
+  );
 }
 
 function dispatchOpenFailureToast(args: DispatchOpenFailureToastArgs): void {
-  appToast.error(LOCAL_OPEN_FAILURE_TITLE, {
+  appToast.error(t("appLib.localOpen.failedTitle", LOCAL_OPEN_FAILURE_TITLE), {
     ...(args.description ? { description: args.description } : {}),
   });
 }

@@ -1,4 +1,5 @@
 import type { ProvisioningTranscriptEntry } from "@bb/domain";
+import { t } from "@bb/i18n";
 import type {
   EventProjectionOperationMessage,
   EventProjectionProvisioningMetadata,
@@ -56,14 +57,20 @@ export function provisioningTitleForStatus(
 ): string {
   switch (status) {
     case "completed":
-      return "Provisioned thread";
+      return t("threadView.provisioning.completed", "Provisioned thread");
     case "error":
-      return "Provisioning thread failed";
+      return t(
+        "threadView.provisioning.error",
+        "Provisioning thread failed",
+      );
     case "interrupted":
-      return "Provisioning thread interrupted";
+      return t(
+        "threadView.provisioning.interrupted",
+        "Provisioning thread interrupted",
+      );
     case "pending":
     case undefined:
-      return "Provisioning thread";
+      return t("threadView.provisioning.pending", "Provisioning thread");
   }
 }
 

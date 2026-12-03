@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import { useMemo } from "react";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { z } from "zod";
@@ -73,7 +74,16 @@ export async function resolveInitialPromptDraft(
         };
       }
       return unavailableIds.has(resource.threadId)
-        ? { ...mention, resource: { ...resource, label: "Unavailable thread" } }
+        ? {
+            ...mention,
+            resource: {
+              ...resource,
+              label: t(
+                "promptbox.mentions.unavailableThread",
+                "Unavailable thread",
+              ),
+            },
+          }
         : mention;
     }),
   };

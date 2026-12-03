@@ -6,6 +6,7 @@ import {
   type ThreadEventItemApprovalStatus,
   type ThreadEventItemStatus,
 } from "@bb/domain";
+import { formatNumber, t, tp } from "@bb/i18n";
 import type { EventProjection } from "./event-projection.js";
 import type {
   EventProjectionApprovalLifecycleStatus,
@@ -170,7 +171,16 @@ function normalizeReasoningDetail(detail: string): string {
   const trimmed = detail.trim();
   if (trimmed.length <= MAX_REASONING_DETAIL_CHARS) return trimmed;
   const dropped = trimmed.length - MAX_REASONING_DETAIL_CHARS;
-  return `${sliceUtf16Head(trimmed, MAX_REASONING_DETAIL_CHARS)}\n…[${dropped.toLocaleString("en-US")} more characters truncated]`;
+  const suffix = tp(
+    "threadView.reasoning.truncated",
+    dropped,
+    {
+      one: "{formattedCount} more character truncated",
+      other: "{formattedCount} more characters truncated",
+    },
+    { formattedCount: formatNumber(dropped) },
+  );
+  return `${sliceUtf16Head(trimmed, MAX_REASONING_DETAIL_CHARS)}\n…[${suffix}]`;
 }
 
 function reasoningFinalText(item: ThreadEventItem | null): string {
@@ -208,8 +218,10 @@ function reasoningRecordMessage(
     opType: "reasoning",
     title:
       durationMs > 0
-        ? `Thought for ${durationToCompactString(durationMs)}`
-        : "Thought",
+        ? t("threadView.reasoning.thoughtFor", "Thought for {duration}", {
+            duration: durationToCompactString(durationMs),
+          })
+        : t("threadView.reasoning.thought", "Thought"),
     detail: normalizeReasoningDetail(detail),
     status: record.stop?.interrupted === true ? "interrupted" : "completed",
   };

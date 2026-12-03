@@ -1,8 +1,11 @@
+import { formatDate, formatDateTime, formatTime, t } from "@bb/i18n";
+import { useTranslation } from "@bb/i18n/react";
+
 function formatMessageDay(date: Date, now: Date): string {
   if (date.toDateString() === now.toDateString()) {
-    return "Today";
+    return t("sharedUi.messageTime.today", "Today");
   }
-  return date.toLocaleDateString(undefined, {
+  return formatDate(date, {
     month: "short",
     day: "numeric",
     ...(date.getFullYear() !== now.getFullYear() ? { year: "numeric" } : {}),
@@ -10,7 +13,7 @@ function formatMessageDay(date: Date, now: Date): string {
 }
 
 function formatClockTime(date: Date): string {
-  return date.toLocaleTimeString(undefined, {
+  return formatTime(date, {
     hour: "numeric",
     minute: "2-digit",
   });
@@ -38,15 +41,20 @@ export function MessageTime({
   label: string;
   className?: string;
 }) {
+  const { locale } = useTranslation();
   const date = new Date(timestamp);
   return (
     <time
       className={className}
       dateTime={date.toISOString()}
-      title={date.toLocaleString(undefined, {
-        dateStyle: "full",
-        timeStyle: "long",
-      })}
+      title={formatDateTime(
+        date,
+        {
+          dateStyle: "full",
+          timeStyle: "long",
+        },
+        locale,
+      )}
     >
       {label}
     </time>

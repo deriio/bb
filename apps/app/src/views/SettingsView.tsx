@@ -5,6 +5,12 @@ import { MachineEnvironmentSettings } from "@/components/settings/MachineEnviron
 import { MachineAccessSettings } from "@/components/settings/MachineAccessSettings";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { Navigate, useLocation, matchPath } from "react-router-dom";
+import {
+  useLocalePreference,
+  useTranslation,
+  type TranslatorFn,
+} from "@bb/i18n/react";
+import type { LocalePreference, TranslationKey } from "@bb/i18n";
 import "@bb/shared-ui/icon-extended";
 import {
   builtInThemes,
@@ -111,20 +117,12 @@ import { isNonImeKey } from "@bb/shared-ui/lib/ime-keyboard";
 const LOCAL_EDITOR_INTEGRATION_DOCS_URL =
   "https://github.com/get-bb/bb/blob/main/docs/multiple-devices.md#open-bb-from-another-browser";
 
-interface ThemePreferenceOption {
-  label: string;
-  value: ThemePreference;
-}
-
-interface FaviconColorOption {
-  label: string;
-  value: FaviconColorPreference;
-}
-
 interface LocalOpenTargetPreferenceDefinition {
   capability: WorkspaceOpenTargetCapability;
   emptyDescription: string;
+  emptyDescriptionKey: TranslationKey;
   label: string;
+  labelKey: TranslationKey;
 }
 
 interface LocalOpenTargetPreferenceControlProps {
@@ -226,40 +224,73 @@ interface ExperimentsSettingsSectionProps {
   onExperimentChange: (key: ExperimentKey, enabled: boolean) => void;
 }
 
-const THEME_PREFERENCE_OPTIONS: ReadonlyArray<ThemePreferenceOption> = [
-  { label: "System", value: "system" },
-  { label: "Light", value: "light" },
-  { label: "Dark", value: "dark" },
+const THEME_PREFERENCE_OPTIONS: ReadonlyArray<{
+  label: string;
+  labelKey: TranslationKey;
+  value: ThemePreference;
+}> = [
+  { label: "System", labelKey: "settings.appearance.theme.system", value: "system" },
+  { label: "Light", labelKey: "settings.appearance.theme.light", value: "light" },
+  { label: "Dark", labelKey: "settings.appearance.theme.dark", value: "dark" },
 ];
 
-const THEME_PREFERENCE_LABELS: Record<ThemePreference, string> = {
-  dark: "Dark",
-  light: "Light",
-  system: "System",
+const THEME_PREFERENCE_LABEL_KEYS: Record<
+  ThemePreference,
+  { defaultMessage: string; key: TranslationKey }
+> = {
+  dark: { defaultMessage: "Dark", key: "settings.appearance.theme.dark" },
+  light: { defaultMessage: "Light", key: "settings.appearance.theme.light" },
+  system: { defaultMessage: "System", key: "settings.appearance.theme.system" },
 };
 
-const FAVICON_COLOR_OPTIONS: ReadonlyArray<FaviconColorOption> = [
-  { label: "Default", value: "default" },
-  { label: "Red", value: "red" },
-  { label: "Orange", value: "orange" },
-  { label: "Yellow", value: "yellow" },
-  { label: "Green", value: "green" },
-  { label: "Teal", value: "teal" },
-  { label: "Blue", value: "blue" },
-  { label: "Purple", value: "purple" },
-  { label: "Pink", value: "pink" },
+const LOCALE_PREFERENCE_OPTIONS: ReadonlyArray<{
+  label: string;
+  labelKey: TranslationKey;
+  value: LocalePreference;
+}> = [
+  { label: "System", labelKey: "settings.language.system", value: "system" },
+  { label: "English", labelKey: "settings.language.en", value: "en" },
+  { label: "Russian", labelKey: "settings.language.ru", value: "ru" },
 ];
 
-const FAVICON_COLOR_LABELS: Record<FaviconColorPreference, string> = {
-  blue: "Blue",
-  default: "Default",
-  green: "Green",
-  orange: "Orange",
-  pink: "Pink",
-  purple: "Purple",
-  red: "Red",
-  teal: "Teal",
-  yellow: "Yellow",
+const LOCALE_PREFERENCE_LABEL_KEYS: Record<
+  LocalePreference,
+  { defaultMessage: string; key: TranslationKey }
+> = {
+  system: { defaultMessage: "System", key: "settings.language.system" },
+  en: { defaultMessage: "English", key: "settings.language.en" },
+  ru: { defaultMessage: "Russian", key: "settings.language.ru" },
+};
+
+const FAVICON_COLOR_OPTIONS: ReadonlyArray<{
+  label: string;
+  labelKey: TranslationKey;
+  value: FaviconColorPreference;
+}> = [
+  { label: "Default", labelKey: "settings.appearance.favicon.default", value: "default" },
+  { label: "Red", labelKey: "settings.appearance.favicon.red", value: "red" },
+  { label: "Orange", labelKey: "settings.appearance.favicon.orange", value: "orange" },
+  { label: "Yellow", labelKey: "settings.appearance.favicon.yellow", value: "yellow" },
+  { label: "Green", labelKey: "settings.appearance.favicon.green", value: "green" },
+  { label: "Teal", labelKey: "settings.appearance.favicon.teal", value: "teal" },
+  { label: "Blue", labelKey: "settings.appearance.favicon.blue", value: "blue" },
+  { label: "Purple", labelKey: "settings.appearance.favicon.purple", value: "purple" },
+  { label: "Pink", labelKey: "settings.appearance.favicon.pink", value: "pink" },
+];
+
+const FAVICON_COLOR_LABEL_KEYS: Record<
+  FaviconColorPreference,
+  { defaultMessage: string; key: TranslationKey }
+> = {
+  blue: { defaultMessage: "Blue", key: "settings.appearance.favicon.blue" },
+  default: { defaultMessage: "Default", key: "settings.appearance.favicon.default" },
+  green: { defaultMessage: "Green", key: "settings.appearance.favicon.green" },
+  orange: { defaultMessage: "Orange", key: "settings.appearance.favicon.orange" },
+  pink: { defaultMessage: "Pink", key: "settings.appearance.favicon.pink" },
+  purple: { defaultMessage: "Purple", key: "settings.appearance.favicon.purple" },
+  red: { defaultMessage: "Red", key: "settings.appearance.favicon.red" },
+  teal: { defaultMessage: "Teal", key: "settings.appearance.favicon.teal" },
+  yellow: { defaultMessage: "Yellow", key: "settings.appearance.favicon.yellow" },
 };
 
 const SETTINGS_DROPDOWN_TRIGGER_CLASS =
@@ -326,10 +357,16 @@ function FaviconColorSettingsControl({
   faviconColor,
   onFaviconColorChange,
 }: FaviconColorSettingsControlProps) {
+  const { t } = useTranslation();
+  const faviconLabel = t("settings.appearance.favicon.label", "Favicon color");
+  const currentColorMeta = FAVICON_COLOR_LABEL_KEYS[faviconColor];
   return (
     <SettingsWithControl
-      label="Favicon color"
-      description="Tint browser tabs to tell instances apart."
+      label={faviconLabel}
+      description={t(
+        "settings.appearance.favicon.description",
+        "Tint browser tabs to tell instances apart.",
+      )}
     >
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -337,13 +374,13 @@ function FaviconColorSettingsControl({
             variant="outline"
             size="sm"
             className={SETTINGS_DROPDOWN_TRIGGER_CLASS}
-            aria-label="Favicon color"
+            aria-label={faviconLabel}
             disabled={disabled}
           >
             <span className="flex min-w-0 items-center gap-2">
               <FaviconColorPreview value={faviconColor} />
               <span className="min-w-0 truncate">
-                {FAVICON_COLOR_LABELS[faviconColor]}
+                {t(currentColorMeta.key, currentColorMeta.defaultMessage)}
               </span>
             </span>
             <Icon
@@ -362,7 +399,7 @@ function FaviconColorSettingsControl({
               onSelect={() => onFaviconColorChange(option.value)}
             >
               <FaviconColorPreview value={option.value} />
-              {option.label}
+              {t(option.labelKey, option.label)}
               <Icon
                 name="Check"
                 className={cn(
@@ -382,13 +419,17 @@ function FaviconColorSettingsControl({
 const DIRECTORY_TARGET_PREFERENCE: LocalOpenTargetPreferenceDefinition = {
   capability: "openDirectory",
   emptyDescription: "No local app can open directories.",
+  emptyDescriptionKey: "settings.files.emptyDirectory",
   label: "Directory default",
+  labelKey: "settings.files.directoryDefault",
 };
 
 const FILE_TARGET_PREFERENCE: LocalOpenTargetPreferenceDefinition = {
   capability: "openFile",
   emptyDescription: "No local app can open files.",
+  emptyDescriptionKey: "settings.files.emptyFile",
   label: "File default",
+  labelKey: "settings.files.fileDefault",
 };
 
 function LocalOpenTargetPreferenceControl({
@@ -397,6 +438,7 @@ function LocalOpenTargetPreferenceControl({
   preferredTargetId,
   targets,
 }: LocalOpenTargetPreferenceControlProps) {
+  const { t } = useTranslation();
   const compatibleTargets = useMemo(
     () =>
       targets.filter((target) =>
@@ -417,23 +459,26 @@ function LocalOpenTargetPreferenceControl({
     [definition.capability, preferredTargetId, targets],
   );
   const unavailableMessage =
-    compatibleTargets.length === 0 ? definition.emptyDescription : null;
+    compatibleTargets.length === 0
+      ? t(definition.emptyDescriptionKey, definition.emptyDescription)
+      : null;
   const selectedTargetId = resolvedTarget?.id ?? preferredTargetId;
   const buttonLabel =
     resolvedTarget?.label ??
     (preferredTargetId
       ? getWorkspaceOpenTargetFallbackLabel(preferredTargetId)
-      : "Unavailable");
+      : t("settings.files.unavailable", "Unavailable"));
+  const definitionLabel = t(definition.labelKey, definition.label);
 
   return (
-    <SettingsWithControl label={definition.label}>
+    <SettingsWithControl label={definitionLabel}>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
             variant="outline"
             size="sm"
             className={SETTINGS_DROPDOWN_TRIGGER_CLASS}
-            aria-label={definition.label}
+            aria-label={definitionLabel}
           >
             <span className="flex min-w-0 items-center gap-2">
               {selectedTargetId ? (
@@ -491,6 +536,7 @@ function LocalOpenTargetPreferenceControl({
 async function requestLocalOpenTargetAccess(
   onRequestAccess: () => Promise<boolean>,
   setPending: (pending: boolean) => void,
+  t: TranslatorFn,
 ): Promise<void> {
   setPending(true);
   try {
@@ -498,7 +544,10 @@ async function requestLocalOpenTargetAccess(
   } catch (error) {
     showMutationErrorToast({
       error,
-      fallbackMessage: "Failed to connect to bb on this device",
+      fallbackMessage: t(
+        "settings.files.localEditor.connectError",
+        "Failed to connect to bb on this device",
+      ),
     });
   } finally {
     setPending(false);
@@ -515,6 +564,7 @@ export function LocalOpenTargetSettingsSection({
   onRequestAccess,
   targets,
 }: LocalOpenTargetSettingsSectionProps) {
+  const { t } = useTranslation();
   const [accessRequestPending, setAccessRequestPending] = useState(false);
 
   if (accessState === "unavailable") {
@@ -522,30 +572,44 @@ export function LocalOpenTargetSettingsSection({
   }
 
   const handleRequestAccess = () =>
-    requestLocalOpenTargetAccess(onRequestAccess, setAccessRequestPending);
+    requestLocalOpenTargetAccess(onRequestAccess, setAccessRequestPending, t);
+
+  const sectionTitle = t("settings.files.title", "File preferences");
 
   if (!hasDaemon) {
     const accessDenied = accessState === "denied";
     const accessAvailable = accessState === "available";
     const descriptionText = accessDenied
-      ? "Your browser blocked access to bb on this device. Allow local network access for this site in browser settings, then reload bb."
+      ? t(
+          "settings.files.localEditor.denied",
+          "Your browser blocked access to bb on this device. Allow local network access for this site in browser settings, then reload bb.",
+        )
       : accessAvailable
-        ? "bb couldn’t connect to its local editor helper. Make sure the bb desktop app or CLI is running on this device, then retry. If it is already running, a remote browser origin may need to be configured."
-        : "Connect this browser to bb on this device so it can discover installed editors. bb only contacts the local helper after you choose Enable; your browser may ask for local network access.";
+        ? t(
+            "settings.files.localEditor.available",
+            "bb couldn’t connect to its local editor helper. Make sure the bb desktop app or CLI is running on this device, then retry. If it is already running, a remote browser origin may need to be configured.",
+          )
+        : t(
+            "settings.files.localEditor.default",
+            "Connect this browser to bb on this device so it can discover installed editors. bb only contacts the local helper after you choose Enable; your browser may ask for local network access.",
+          );
     const buttonLabel = accessRequestPending
       ? accessAvailable
-        ? "Retrying…"
-        : "Enabling…"
+        ? t("settings.files.localEditor.retrying", "Retrying…")
+        : t("settings.files.localEditor.enabling", "Enabling…")
       : accessDenied
-        ? "Blocked"
+        ? t("settings.files.localEditor.blocked", "Blocked")
         : accessAvailable
-          ? "Retry"
-          : "Enable";
+          ? t("settings.files.localEditor.retry", "Retry")
+          : t("settings.files.localEditor.enable", "Enable");
 
     return (
-      <SettingsSection title="File preferences">
+      <SettingsSection title={sectionTitle}>
         <SettingsWithControl
-          label="Local editor integration"
+          label={t(
+            "settings.files.localEditor.label",
+            "Local editor integration",
+          )}
           description={
             <>
               {descriptionText}{" "}
@@ -559,7 +623,7 @@ export function LocalOpenTargetSettingsSection({
                   openUrlInExternalBrowser(LOCAL_EDITOR_INTEGRATION_DOCS_URL);
                 }}
               >
-                Setup guide
+                {t("settings.files.localEditor.setupGuide", "Setup guide")}
                 <Icon
                   name="ExternalLink"
                   className="size-3 shrink-0"
@@ -584,7 +648,7 @@ export function LocalOpenTargetSettingsSection({
   }
 
   return (
-    <SettingsSection title="File preferences">
+    <SettingsSection title={sectionTitle}>
       <div className="space-y-5">
         <LocalOpenTargetPreferenceControl
           definition={DIRECTORY_TARGET_PREFERENCE}
@@ -603,28 +667,24 @@ export function LocalOpenTargetSettingsSection({
   );
 }
 
-const IN_APP_BROWSER_LINK_SETTING_LABEL = "Open links in the in-app browser";
-const REWRITE_LOCALHOST_LINKS_SETTING_LABEL = "Rewrite localhost links";
-const NAVIGATE_TO_THREAD_AFTER_CREATE_SETTING_LABEL =
-  "Navigate to threads on creation";
-const DIAGNOSTIC_EVENTS_SETTING_LABEL = "Show diagnostic events";
-const FOLLOW_UP_BEHAVIOR_SETTING_LABEL = "Default thread followup behavior";
 const FOLLOW_UP_BEHAVIOR_OPTIONS = [
   {
     steerOnEnter: false,
     label: "Queue",
+    labelKey: "settings.general.followup.queue.label" as const,
     description:
       "Enter adds a follow-up. It runs when the agent stops. Command+Enter (Ctrl+Enter on Windows and Linux) steers the run.",
+    descriptionKey: "settings.general.followup.queue.description" as const,
   },
   {
     steerOnEnter: true,
     label: "Steer",
+    labelKey: "settings.general.followup.steer.label" as const,
     description:
       "Enter steers the run now. Command+Enter (Ctrl+Enter on Windows and Linux) adds a follow-up for later.",
+    descriptionKey: "settings.general.followup.steer.description" as const,
   },
 ] as const;
-const STREAMER_MODE_SETTING_LABEL = "Streamer mode";
-const MANAGED_BRANCH_PREFIX_SETTING_LABEL = "New branch prefix";
 const MANAGED_BRANCH_PREFIX_EXAMPLE_SLUG = "fix-login-flow-thr_ab12cd34ef";
 
 interface ManagedBranchPrefixSettingProps {
@@ -638,6 +698,7 @@ function ManagedBranchPrefixSetting({
   onChange,
   value,
 }: ManagedBranchPrefixSettingProps) {
+  const { t } = useTranslation();
   const [draft, setDraft] = useState(value);
   const [committedValue, setCommittedValue] = useState(value);
   if (value !== committedValue) {
@@ -655,16 +716,24 @@ function ManagedBranchPrefixSetting({
       void Promise.resolve(onChange(draft)).catch(() => setDraft(value));
     }
   };
+  const label = t("settings.general.branchPrefix.label", "New branch prefix");
 
   return (
     <SettingsWithControl
-      label={MANAGED_BRANCH_PREFIX_SETTING_LABEL}
+      label={label}
       description={
         valid ? (
-          `bb puts this in front of every branch it creates for a worktree, such as ${draft}${MANAGED_BRANCH_PREFIX_EXAMPLE_SLUG}. Leave it empty for no prefix.`
+          t(
+            "settings.general.branchPrefix.description",
+            "bb puts this in front of every branch it creates for a worktree, such as {example}. Leave it empty for no prefix.",
+            { example: `${draft}${MANAGED_BRANCH_PREFIX_EXAMPLE_SLUG}` },
+          )
         ) : (
           <span className="text-destructive" role="alert">
-            This prefix cannot start a valid git branch name.
+            {t(
+              "settings.general.branchPrefix.invalid",
+              "This prefix cannot start a valid git branch name.",
+            )}
           </span>
         )
       }
@@ -672,10 +741,10 @@ function ManagedBranchPrefixSetting({
     >
       <Input
         value={draft}
-        aria-label={MANAGED_BRANCH_PREFIX_SETTING_LABEL}
+        aria-label={label}
         aria-invalid={!valid}
         disabled={disabled}
-        placeholder="No prefix"
+        placeholder={t("settings.general.branchPrefix.placeholder", "No prefix")}
         className={cn(
           "h-8 font-mono text-xs",
           !valid && "border-destructive focus-visible:ring-destructive",
@@ -711,6 +780,7 @@ export function AppearanceSettingsSection({
   onThemePreferenceChange,
   themePreference,
 }: AppearanceSettingsSectionProps) {
+  const { t } = useTranslation();
   const paletteSelectedRef = useRef(false);
   const previewPalette = (themeId: string | null) => {
     if (themeId === null && paletteSelectedRef.current) return;
@@ -720,20 +790,23 @@ export function AppearanceSettingsSection({
     paletteSelectedRef.current = true;
     onAppearanceThemeChange(themeId);
   };
+  const themeLabel = t("settings.appearance.theme.label", "Theme");
+  const currentThemeMeta = THEME_PREFERENCE_LABEL_KEYS[themePreference];
+  const paletteLabel = t("settings.appearance.palette.label", "Palette");
   return (
     <div className="space-y-6">
-      <SettingsSection title="Appearance">
+      <SettingsSection title={t("settings.appearance.title", "Appearance")}>
         <div className="space-y-5">
-          <SettingsWithControl label="Theme">
+          <SettingsWithControl label={themeLabel}>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
                   variant="outline"
                   size="sm"
                   className={SETTINGS_DROPDOWN_TRIGGER_CLASS}
-                  aria-label="Theme"
+                  aria-label={themeLabel}
                 >
-                  {THEME_PREFERENCE_LABELS[themePreference]}
+                  {t(currentThemeMeta.key, currentThemeMeta.defaultMessage)}
                   <Icon
                     name="ChevronDown"
                     className="size-3.5 text-muted-foreground"
@@ -749,7 +822,7 @@ export function AppearanceSettingsSection({
                     key={option.value}
                     onSelect={() => onThemePreferenceChange(option.value)}
                   >
-                    {option.label}
+                    {t(option.labelKey, option.label)}
                     <Icon
                       name="Check"
                       className={cn(
@@ -765,8 +838,11 @@ export function AppearanceSettingsSection({
           </SettingsWithControl>
 
           <SettingsWithControl
-            label="Palette"
-            description={PALETTE_SETTING_DESCRIPTION}
+            label={paletteLabel}
+            description={t(
+              "settings.appearance.palette.description",
+              PALETTE_SETTING_DESCRIPTION,
+            )}
           >
             <DropdownMenu
               onOpenChange={(open) => {
@@ -787,7 +863,7 @@ export function AppearanceSettingsSection({
                   variant="outline"
                   size="sm"
                   className={SETTINGS_DROPDOWN_TRIGGER_CLASS}
-                  aria-label="Palette"
+                  aria-label={paletteLabel}
                   disabled={appearanceDisabled}
                 >
                   <span className="min-w-0 truncate">
@@ -845,7 +921,7 @@ export function AppearanceSettingsSection({
                     name="Plus"
                     className={COARSE_POINTER_ICON_SIZE_CLASS}
                   />
-                  Create
+                  {t("settings.appearance.palette.create", "Create")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -859,7 +935,9 @@ export function AppearanceSettingsSection({
           <SplitDimmingSetting />
         </div>
       </SettingsSection>
-      <SettingsSection title="Interface">
+      <SettingsSection
+        title={t("settings.appearance.interface.title", "Interface")}
+      >
         <div className="space-y-5">
           <PluginSlotChoiceRows />
           <SidebarFooterSettings />
@@ -898,26 +976,121 @@ export function GeneralSettingsSection({
   rewriteLocalhostLinks,
   steerActiveThreadOnEnter,
 }: GeneralSettingsSectionProps) {
+  const { t } = useTranslation();
+  const [localePreference, setLocalePreference] = useLocalePreference();
   const localhostRewriteDescription = localhostLinkRewriteDescription(
     typeof window === "undefined" ? undefined : window.location.hostname,
   );
+  const languageLabel = t("settings.language.title", "Interface language");
+  const currentLocaleMeta = LOCALE_PREFERENCE_LABEL_KEYS[localePreference];
+  const navigateToThreadLabel = t(
+    "settings.general.navigateToThread.label",
+    "Navigate to threads on creation",
+  );
+  const followupLabel = t(
+    "settings.general.followup.label",
+    "Default thread followup behavior",
+  );
+  const confirmDesktopQuitLabel = t(
+    "settings.general.confirmDesktopQuit.label",
+    "Ask before quitting",
+  );
+  const confirmThreadArchiveLabel = t(
+    "settings.general.confirmThreadArchive.label",
+    "Thread archive confirmation",
+  );
+  const keepHistoryLabel = t(
+    "settings.general.keepHistoryAfterContextClear.label",
+    "Show messages from before a context clear",
+  );
+  const resumeThreadsLabel = t(
+    "settings.general.resumeThreadsAfterRestart.label",
+    "Resume interrupted threads after a restart",
+  );
+  const summarizeShellLabel = t(
+    "settings.general.summarizeShellCommands.label",
+    "Summarize shell commands",
+  );
+  const inAppBrowserLabel = t(
+    "settings.general.inAppBrowser.label",
+    "Open links in the in-app browser",
+  );
+  const rewriteLocalhostLabel = t(
+    "settings.general.rewriteLocalhost.label",
+    "Rewrite localhost links",
+  );
+  const copyOnSelectLabel = t(
+    "settings.general.terminalCopyOnSelect.label",
+    "Copy on select",
+  );
+
   return (
     <>
-      <SettingsSection title="Threads & editing">
+      <SettingsSection title={t("settings.language.sectionTitle", "Language")}>
+        <SettingsWithControl
+          label={languageLabel}
+          description={t(
+            "settings.language.description",
+            "Choose the display language for bb.",
+          )}
+        >
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="outline"
+                size="sm"
+                className={SETTINGS_DROPDOWN_TRIGGER_CLASS}
+                aria-label={languageLabel}
+              >
+                {t(currentLocaleMeta.key, currentLocaleMeta.defaultMessage)}
+                <Icon
+                  name="ChevronDown"
+                  className="size-3.5 text-muted-foreground"
+                />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="end"
+              className={SETTINGS_DROPDOWN_CONTENT_CLASS}
+            >
+              {LOCALE_PREFERENCE_OPTIONS.map((option) => (
+                <DropdownMenuItem
+                  key={option.value}
+                  onSelect={() => setLocalePreference(option.value)}
+                >
+                  {t(option.labelKey, option.label)}
+                  <Icon
+                    name="Check"
+                    className={cn(
+                      "ml-auto",
+                      localePreference !== option.value && "opacity-0",
+                      COARSE_POINTER_ICON_SIZE_CLASS,
+                    )}
+                  />
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </SettingsWithControl>
+      </SettingsSection>
+      <SettingsSection
+        title={t("settings.general.threadsAndEditing.title", "Threads & editing")}
+      >
         <div className="space-y-5">
-          <SettingsWithControl
-            label={NAVIGATE_TO_THREAD_AFTER_CREATE_SETTING_LABEL}
-          >
+          <SettingsWithControl label={navigateToThreadLabel}>
             <Switch
               checked={navigateToThreadAfterCreate}
               onCheckedChange={onNavigateToThreadAfterCreateChange}
-              aria-label={NAVIGATE_TO_THREAD_AFTER_CREATE_SETTING_LABEL}
+              aria-label={navigateToThreadLabel}
             />
           </SettingsWithControl>
 
           <SettingsWithControl
-            label={FOLLOW_UP_BEHAVIOR_SETTING_LABEL}
-            description="What Enter does in the prompt box while the thread runs."
+            label={followupLabel}
+            description={t(
+              "settings.general.followup.description",
+              "What Enter does in the prompt box while the thread runs.",
+            )}
           >
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -926,9 +1099,11 @@ export function GeneralSettingsSection({
                   size="sm"
                   className={SETTINGS_DROPDOWN_TRIGGER_CLASS}
                   disabled={generalSettingsDisabled}
-                  aria-label={FOLLOW_UP_BEHAVIOR_SETTING_LABEL}
+                  aria-label={followupLabel}
                 >
-                  {steerActiveThreadOnEnter ? "Steer" : "Queue"}
+                  {steerActiveThreadOnEnter
+                    ? t("settings.general.followup.steer.label", "Steer")
+                    : t("settings.general.followup.queue.label", "Queue")}
                   <Icon
                     name="ChevronDown"
                     className="size-3.5 text-muted-foreground"
@@ -948,9 +1123,11 @@ export function GeneralSettingsSection({
                     }
                   >
                     <span className="min-w-0">
-                      <span className="block">{option.label}</span>
+                      <span className="block">
+                        {t(option.labelKey, option.label)}
+                      </span>
                       <span className="block text-2xs leading-snug text-subtle-foreground">
-                        {option.description}
+                        {t(option.descriptionKey, option.description)}
                       </span>
                     </span>
                     <Icon
@@ -970,69 +1147,87 @@ export function GeneralSettingsSection({
 
           {desktopQuitConfirmationAvailable ? (
             <SettingsWithControl
-              label="Ask before quitting"
-              description="Ask first when quitting the desktop app would stop agents working on this computer's bb server. Shown only while this window uses that server."
+              label={confirmDesktopQuitLabel}
+              description={t(
+                "settings.general.confirmDesktopQuit.description",
+                "Ask first when quitting the desktop app would stop agents working on this computer's bb server. Shown only while this window uses that server.",
+              )}
             >
               <Switch
                 checked={confirmDesktopQuit}
                 disabled={generalSettingsDisabled}
                 onCheckedChange={onConfirmDesktopQuitChange}
-                aria-label="Ask before quitting"
+                aria-label={confirmDesktopQuitLabel}
               />
             </SettingsWithControl>
           ) : null}
 
           <SettingsWithControl
-            label="Thread archive confirmation"
-            description="Ask before archiving a thread with unarchived child threads."
+            label={confirmThreadArchiveLabel}
+            description={t(
+              "settings.general.confirmThreadArchive.description",
+              "Ask before archiving a thread with unarchived child threads.",
+            )}
           >
             <Switch
               checked={confirmThreadArchive}
               disabled={generalSettingsDisabled}
               onCheckedChange={onConfirmThreadArchiveChange}
-              aria-label="Thread archive confirmation"
+              aria-label={confirmThreadArchiveLabel}
             />
           </SettingsWithControl>
 
           <SettingsWithControl
-            label="Show messages from before a context clear"
-            description="Earlier messages stay in the thread for you to read. The agent doesn't see them."
+            label={keepHistoryLabel}
+            description={t(
+              "settings.general.keepHistoryAfterContextClear.description",
+              "Earlier messages stay in the thread for you to read. The agent doesn't see them.",
+            )}
           >
             <Switch
               checked={keepHistoryAfterContextClear}
               disabled={generalSettingsDisabled}
               onCheckedChange={onKeepHistoryAfterContextClearChange}
-              aria-label="Show messages from before a context clear"
+              aria-label={keepHistoryLabel}
             />
           </SettingsWithControl>
 
           <SettingsWithControl
-            label="Resume interrupted threads after a restart"
-            description="Resume threads interrupted by an update, crash or restart, and tell the agent what was cut off. Queued messages send afterward."
+            label={resumeThreadsLabel}
+            description={t(
+              "settings.general.resumeThreadsAfterRestart.description",
+              "Resume threads interrupted by an update, crash or restart, and tell the agent what was cut off. Queued messages send afterward.",
+            )}
           >
             <Switch
               checked={resumeThreadsAfterRestart}
               disabled={generalSettingsDisabled}
               onCheckedChange={onResumeThreadsAfterRestartChange}
-              aria-label="Resume interrupted threads after a restart"
+              aria-label={resumeThreadsLabel}
             />
           </SettingsWithControl>
 
           <SettingsWithControl
-            label="Summarize shell commands"
-            description="Show short summaries for commands that read, list, or search files. Turn off to show command text and let you expand each command to view its output."
+            label={summarizeShellLabel}
+            description={t(
+              "settings.general.summarizeShellCommands.description",
+              "Show short summaries for commands that read, list, or search files. Turn off to show command text and let you expand each command to view its output.",
+            )}
           >
             <Switch
               checked={summarizeShellCommands}
               disabled={generalSettingsDisabled}
               onCheckedChange={onSummarizeShellCommandsChange}
-              aria-label="Summarize shell commands"
+              aria-label={summarizeShellLabel}
             />
           </SettingsWithControl>
 
           <SettingsWithControl
-            label="Setup guide"
-            description="Walk through connecting an agent, adding projects, plugins, and devices again."
+            label={t("settings.general.setupGuide.label", "Setup guide")}
+            description={t(
+              "settings.general.setupGuide.description",
+              "Walk through connecting an agent, adding projects, plugins, and devices again.",
+            )}
           >
             <Button
               type="button"
@@ -1041,29 +1236,32 @@ export function GeneralSettingsSection({
               disabled={generalSettingsDisabled}
               onClick={onReplaySetupGuide}
             >
-              Show setup guide
+              {t("settings.general.setupGuide.button", "Show setup guide")}
             </Button>
           </SettingsWithControl>
         </div>
       </SettingsSection>
-      <SettingsSection title="Links">
+      <SettingsSection title={t("settings.general.links.title", "Links")}>
         <div className="space-y-5">
           {desktopBrowserAvailable ? (
             <SettingsWithControl
-              label={IN_APP_BROWSER_LINK_SETTING_LABEL}
-              description="Open web links inside bb."
+              label={inAppBrowserLabel}
+              description={t(
+                "settings.general.inAppBrowser.description",
+                "Open web links inside bb.",
+              )}
             >
               <Switch
                 checked={openLinksInAppBrowser}
                 onCheckedChange={onOpenLinksInAppBrowserChange}
-                aria-label={IN_APP_BROWSER_LINK_SETTING_LABEL}
+                aria-label={inAppBrowserLabel}
               />
             </SettingsWithControl>
           ) : null}
 
           {localhostRewriteDescription !== null ? (
             <SettingsWithControl
-              label={REWRITE_LOCALHOST_LINKS_SETTING_LABEL}
+              label={rewriteLocalhostLabel}
               description={
                 <span className="break-words [overflow-wrap:anywhere]">
                   {localhostRewriteDescription}
@@ -1073,27 +1271,32 @@ export function GeneralSettingsSection({
               <Switch
                 checked={rewriteLocalhostLinks}
                 onCheckedChange={onRewriteLocalhostLinksChange}
-                aria-label={REWRITE_LOCALHOST_LINKS_SETTING_LABEL}
+                aria-label={rewriteLocalhostLabel}
               />
             </SettingsWithControl>
           ) : null}
           <ApplicationLinkApprovalsSettings />
         </div>
       </SettingsSection>
-      <SettingsSection title="Terminals">
+      <SettingsSection
+        title={t("settings.general.terminals.title", "Terminals")}
+      >
         <SettingsWithControl
-          label="Copy on select"
-          description="Automatically copy selected terminal text and show a notification. Does not affect text elsewhere in the app. Linux middle-click paste uses the primary selection independently."
+          label={copyOnSelectLabel}
+          description={t(
+            "settings.general.terminalCopyOnSelect.description",
+            "Automatically copy selected terminal text and show a notification. Does not affect text elsewhere in the app. Linux middle-click paste uses the primary selection independently.",
+          )}
         >
           <Switch
             checked={terminalCopyOnSelect}
             disabled={generalSettingsDisabled}
             onCheckedChange={onTerminalCopyOnSelectChange}
-            aria-label="Copy on select"
+            aria-label={copyOnSelectLabel}
           />
         </SettingsWithControl>
       </SettingsSection>
-      <SettingsSection title="Git">
+      <SettingsSection title={t("settings.general.git.title", "Git")}>
         <div className="space-y-5">
           <ManagedBranchPrefixSetting
             value={managedBranchPrefix}
@@ -1115,42 +1318,66 @@ export function PrivacySettingsSection({
   telemetryEnabled,
   onTelemetryEnabledChange,
 }: PrivacySettingsSectionProps) {
+  const { t } = useTranslation();
+  const streamerModeLabel = t(
+    "settings.privacy.streamerMode.label",
+    "Streamer mode",
+  );
+  const telemetryLabel = t(
+    "settings.privacy.telemetry.label",
+    "Share anonymous usage data",
+  );
+  const diagnosticEventsLabel = t(
+    "settings.privacy.diagnosticEvents.label",
+    "Show diagnostic events",
+  );
   return (
-    <SettingsSection title="Privacy & diagnostics">
+    <SettingsSection
+      title={t("settings.privacy.title", "Privacy & diagnostics")}
+    >
       <div className="space-y-5">
         <SettingsWithControl
-          label={STREAMER_MODE_SETTING_LABEL}
-          description="Hide the custom models from config.json in every model picker, so a screen share does not show them."
+          label={streamerModeLabel}
+          description={t(
+            "settings.privacy.streamerMode.description",
+            "Hide the custom models from config.json in every model picker, so a screen share does not show them.",
+          )}
         >
           <Switch
             checked={streamerMode}
             disabled={disabled}
             onCheckedChange={onStreamerModeChange}
-            aria-label={STREAMER_MODE_SETTING_LABEL}
+            aria-label={streamerModeLabel}
           />
         </SettingsWithControl>
 
         <SettingsWithControl
-          label="Share anonymous usage data"
-          description="Send anonymous usage data, such as app starts, setup progress and feature use, to help improve bb. Turning this off takes effect immediately for this server."
+          label={telemetryLabel}
+          description={t(
+            "settings.privacy.telemetry.description",
+            "Send anonymous usage data, such as app starts, setup progress and feature use, to help improve bb. Turning this off takes effect immediately for this server.",
+          )}
         >
           <Switch
             checked={telemetryEnabled}
             disabled={disabled}
             onCheckedChange={onTelemetryEnabledChange}
-            aria-label="Share anonymous usage data"
+            aria-label={telemetryLabel}
           />
         </SettingsWithControl>
 
         <SettingsWithControl
-          label={DIAGNOSTIC_EVENTS_SETTING_LABEL}
-          description="Show provider environment resolution and unhandled provider events for troubleshooting."
+          label={diagnosticEventsLabel}
+          description={t(
+            "settings.privacy.diagnosticEvents.description",
+            "Show provider environment resolution and unhandled provider events for troubleshooting.",
+          )}
         >
           <Switch
             checked={enabled}
             disabled={disabled}
             onCheckedChange={onEnabledChange}
-            aria-label={DIAGNOSTIC_EVENTS_SETTING_LABEL}
+            aria-label={diagnosticEventsLabel}
           />
         </SettingsWithControl>
       </div>
@@ -1160,32 +1387,47 @@ export function PrivacySettingsSection({
 
 const EXPERIMENT_DEFINITIONS: Record<
   ExperimentKey,
-  { label: string; description: string }
+  {
+    description: string;
+    descriptionKey: TranslationKey;
+    label: string;
+    labelKey: TranslationKey;
+  }
 > = {
   compactExpiredCache: {
     label: "Compact before resuming expired sessions",
+    labelKey: "settings.experiments.compactExpiredCache.label",
     description:
       "When an idle thread holds at least 100k tokens and its prompt cache has expired, the composer offers to compact before your next send. Works with supported providers (e.g. Claude Code, Pi).",
+    descriptionKey: "settings.experiments.compactExpiredCache.description",
   },
   performanceDiagnostics: {
     label: "Server performance diagnostics",
+    labelKey: "settings.experiments.performanceDiagnostics.label",
     description:
       "Collect CPU profiles and detailed performance logs while the server was launched with --perf-diagnostics. Turning this off stops collection; saved profiles remain.",
+    descriptionKey: "settings.experiments.performanceDiagnostics.description",
   },
   pluginUpdates: {
     label: "Plugin updates",
+    labelKey: "settings.experiments.pluginUpdates.label",
     description:
       "List plugins with updates on the Updates page, update them one by one or all at once, and count them in the sidebar updates badge.",
+    descriptionKey: "settings.experiments.pluginUpdates.description",
   },
   serverRoutes: {
     label: "Reach machines over several routes",
+    labelKey: "settings.experiments.serverRoutes.label",
     description:
       "Machines learn every route in Settings → Machines (such as bb connect, Tailscale, the local network or your own address) and connect over the highest one in your order that answers, moving to the next when it stops working. Lets you add a Local network route. Applies when each machine next connects.",
+    descriptionKey: "settings.experiments.serverRoutes.description",
   },
   serverMove: {
     label: "Server move",
+    labelKey: "settings.experiments.serverMove.label",
     description:
       "Move the bb server to another machine from Settings → Machines, and export or import server data with bb server.",
+    descriptionKey: "settings.experiments.serverMove.description",
   },
 };
 export function visibleExperimentKeys(
@@ -1198,8 +1440,6 @@ export function visibleExperimentKeys(
   );
 }
 
-const EARLY_ADOPTER_LABEL = "Early adopter";
-
 export function ExperimentsSettingsSection({
   performanceDiagnosticsAvailable,
   disabled,
@@ -1208,15 +1448,23 @@ export function ExperimentsSettingsSection({
   experiments,
   onExperimentChange,
 }: ExperimentsSettingsSectionProps) {
+  const { t } = useTranslation();
+  const earlyAdopterBadge = t(
+    "settings.experiments.earlyAdopter.badge",
+    "Early adopter",
+  );
   return (
     <>
       <SettingsSection
-        title="Experiments"
-        description="Early features that are off by default. Opt in to try them."
+        title={t("settings.experiments.title", "Experiments")}
+        description={t(
+          "settings.experiments.description",
+          "Early features that are off by default. Opt in to try them.",
+        )}
         banner={
           <section
-            data-settings-anchor={EARLY_ADOPTER_LABEL}
-            aria-label={EARLY_ADOPTER_LABEL}
+            data-settings-anchor={earlyAdopterBadge}
+            aria-label={earlyAdopterBadge}
             className="flex scroll-mt-4 items-start gap-3 rounded-lg border border-border bg-accent px-4 py-3.5"
           >
             <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-background">
@@ -1228,19 +1476,23 @@ export function ExperimentsSettingsSection({
             </div>
             <div className="min-w-0 flex-1">
               <h3 className="text-sm font-semibold text-foreground">
-                Become an early adopter
+                {t(
+                  "settings.experiments.earlyAdopter.title",
+                  "Become an early adopter",
+                )}
               </h3>
               <p className="mt-0.5 text-xs leading-snug text-subtle-foreground">
-                Get new experiments turned on by default sooner and help us try
-                out features before they reach everyone. Turn this off anytime;
-                experiments you switch yourself keep your choice.
+                {t(
+                  "settings.experiments.earlyAdopter.description",
+                  "Get new experiments turned on by default sooner and help us try out features before they reach everyone. Turn this off anytime; experiments you switch yourself keep your choice.",
+                )}
               </p>
             </div>
             <Switch
               checked={earlyAdopter}
               disabled={disabled}
               onCheckedChange={onEarlyAdopterChange}
-              aria-label={EARLY_ADOPTER_LABEL}
+              aria-label={earlyAdopterBadge}
             />
           </section>
         }
@@ -1249,16 +1501,20 @@ export function ExperimentsSettingsSection({
           {visibleExperimentKeys(performanceDiagnosticsAvailable).map(
             (experimentKey) => {
               const definition = EXPERIMENT_DEFINITIONS[experimentKey];
+              const label = t(definition.labelKey, definition.label);
               return (
                 <SettingsWithControl
                   key={experimentKey}
-                  label={definition.label}
+                  label={label}
                   labelBadge={
                     earlyAdopterExperiments[experimentKey]
-                      ? EARLY_ADOPTER_LABEL
+                      ? earlyAdopterBadge
                       : undefined
                   }
-                  description={definition.description}
+                  description={t(
+                    definition.descriptionKey,
+                    definition.description,
+                  )}
                 >
                   <Switch
                     checked={experiments[experimentKey]}
@@ -1266,7 +1522,7 @@ export function ExperimentsSettingsSection({
                     onCheckedChange={(enabled) =>
                       onExperimentChange(experimentKey, enabled)
                     }
-                    aria-label={definition.label}
+                    aria-label={label}
                   />
                 </SettingsWithControl>
               );
@@ -1279,6 +1535,7 @@ export function ExperimentsSettingsSection({
 }
 
 export function SettingsView() {
+  const { t } = useTranslation();
   const openNewThread = useOpenNewThread();
   const themePreference = useThemePreference();
   const systemConfigQuery = useSystemConfig();
@@ -1372,7 +1629,10 @@ export function SettingsView() {
         onCreatePalette={() =>
           openNewThread({
             focusPrompt: true,
-            initialPrompt: CREATE_CUSTOM_PALETTE_PROMPT,
+            initialPrompt: t(
+              "settings.appearance.palette.createPrompt",
+              CREATE_CUSTOM_PALETTE_PROMPT,
+            ),
           })
         }
         onFaviconColorChange={(faviconColor) =>

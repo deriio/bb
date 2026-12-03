@@ -6,6 +6,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import type {
   ComposerPlusMenuItem,
   ComposerView,
@@ -92,6 +93,7 @@ const PluginComposerActionList = memo(function PluginComposerActionList({
   actions: readonly PluginComposerActionContribution[];
   scopeKey: string;
 }) {
+  const { t } = useTranslation();
   const usageCounts = usePluginComposerActionUsage();
   const orderedGroups = useMemo(
     () => orderActionGroups(actions, usageCounts),
@@ -114,6 +116,10 @@ const PluginComposerActionList = memo(function PluginComposerActionList({
   );
   const overflowGroups = presentedGroups.slice(
     PLUGIN_COMPOSER_INLINE_PLUGIN_LIMIT,
+  );
+  const morePluginActionsLabel = t(
+    "pluginsUi.composerActions.moreActions",
+    "More plugin actions",
   );
 
   return (
@@ -141,7 +147,7 @@ const PluginComposerActionList = memo(function PluginComposerActionList({
               type="button"
               size="icon"
               variant="ghost"
-              aria-label="More plugin actions"
+              aria-label={morePluginActionsLabel}
               className={cn(
                 COARSE_POINTER_PROMPT_ICON_ACTION_BUTTON_CLASS,
                 "shrink-0 data-[state=open]:bg-state-active data-[state=open]:text-foreground",
@@ -152,11 +158,11 @@ const PluginComposerActionList = memo(function PluginComposerActionList({
           </PopoverTrigger>
           <PopoverContent
             data-plugin-composer-action-overflow=""
-            aria-label="More plugin actions"
+            aria-label={morePluginActionsLabel}
             align="end"
             side="top"
             sideOffset={6}
-            mobileTitle="More plugin actions"
+            mobileTitle={morePluginActionsLabel}
             className="max-h-[min(24rem,calc(100dvh-4rem))] w-max max-w-[min(28rem,calc(100vw-2rem))] overflow-y-auto p-1.5"
           >
             <div className="flex flex-col gap-1">
@@ -319,6 +325,7 @@ function PluginComposerPlusMenuEntryContent({
   item: ComposerPlusMenuItem;
   onSelected?(selection: PluginComposerPlusMenuSelection): void;
 }) {
+  const { t } = useTranslation();
   const composer = useComposer();
   const view = useComposerView();
   const disabled = useComposerMenuItemDisabled(item, composer);
@@ -340,7 +347,10 @@ function PluginComposerPlusMenuEntryContent({
         `[plugin:${pluginId}] composer plus-menu item "${item.id}" failed: ${message}`,
         error,
       );
-      appToast.error(`Plugin action failed`, { description: message });
+      appToast.error(
+        t("pluginsUi.composerActions.actionFailed", "Plugin action failed"),
+        { description: message },
+      );
     }
   };
 

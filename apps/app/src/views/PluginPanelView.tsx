@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { PageShell } from "@/components/ui/page-shell.js";
 import { EmptyStatePanel } from "@bb/shared-ui/empty-state";
 import { PluginSlotMount } from "@/components/plugin/PluginSlotMount";
@@ -17,6 +18,7 @@ export function PluginPanelView({
   panelPath,
   subPath,
 }: PluginPanelViewProps) {
+  const { t } = useTranslation();
   const navPanels = usePluginSlotKind("navPanels");
   const pluginSettled = usePluginFrontendSettled(pluginId);
   const panel =
@@ -36,8 +38,10 @@ export function PluginPanelView({
     return (
       <PageShell contentClassName="pt-[calc(var(--bb-app-chrome-row-height)+1rem)] md:pt-[calc(var(--bb-app-chrome-row-height)+1.25rem)]">
         <EmptyStatePanel className="rounded-lg p-6 text-sm">
-          This plugin panel is not available. The plugin may have been disabled
-          or removed.
+          {t(
+            "pluginPanel.unavailable",
+            "This plugin panel is not available. The plugin may have been disabled or removed.",
+          )}
         </EmptyStatePanel>
       </PageShell>
     );

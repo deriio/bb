@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import type { Host } from "@bb/domain";
 import { Button } from "@bb/shared-ui/button";
 import {
@@ -21,6 +22,7 @@ export function MachineReconnectDialog({
   target: Host | null;
   onOpenChange: (open: boolean) => void;
 }) {
+  const { t } = useTranslation();
   const reconnectHost = useReconnectHost();
   const hostId = target?.id ?? null;
   const { mutate, reset } = reconnectHost;
@@ -37,7 +39,10 @@ export function MachineReconnectDialog({
   const errorMessage = reconnectHost.isError
     ? getMutationErrorMessage({
         error: reconnectHost.error,
-        fallbackMessage: "Couldn't prepare a reconnect command.",
+        fallbackMessage: t(
+          "machines.reconnect.prepareError",
+          "Couldn't prepare a reconnect command.",
+        ),
       })
     : null;
 
@@ -48,14 +53,24 @@ export function MachineReconnectDialog({
         onInteractOutside={(event) => event.preventDefault()}
       >
         <DialogHeader>
-          <DialogTitle>Reconnect machine</DialogTitle>
+          <DialogTitle>
+            {t("machines.reconnect.title", "Reconnect machine")}
+          </DialogTitle>
           <DialogDescription
             className={
               errorMessage === null ? undefined : "text-destructive-text"
             }
           >
             {errorMessage ??
-              `Run this command on ${target?.name ?? "the machine"} to bring it back online. It keeps the machine's projects, environments and history.`}
+              t(
+                "machines.reconnect.description",
+                "Run this command on {name} to bring it back online. It keeps the machine's projects, environments and history.",
+                {
+                  name:
+                    target?.name ??
+                    t("machines.reconnect.machineFallback", "the machine"),
+                },
+              )}
           </DialogDescription>
         </DialogHeader>
         {errorMessage === null ? null : (
@@ -67,7 +82,7 @@ export function MachineReconnectDialog({
                 if (hostId !== null) mutate(hostId);
               }}
             >
-              Try again
+              {t("machines.reconnect.tryAgain", "Try again")}
             </Button>
           </div>
         )}
@@ -91,7 +106,11 @@ export function MachineReconnectDialog({
                   role="status"
                   className="min-w-0 flex-1 truncate text-sm text-foreground"
                 >
-                  {target?.name} reconnected
+                  {t(
+                    "machines.reconnect.reconnectedStatus",
+                    "{name} reconnected",
+                    { name: target?.name ?? "" },
+                  )}
                 </span>
                 <Button
                   size="sm"
@@ -99,7 +118,7 @@ export function MachineReconnectDialog({
                   className="h-7 shrink-0 px-2 text-xs"
                   onClick={() => onOpenChange(false)}
                 >
-                  Done
+                  {t("machines.reconnect.done", "Done")}
                 </Button>
               </>
             ) : (
@@ -110,8 +129,14 @@ export function MachineReconnectDialog({
                 />
                 <span role="status" className="text-sm text-muted-foreground">
                   {prepared === null
-                    ? "Preparing a reconnect command…"
-                    : "Waiting for the machine to reconnect…"}
+                    ? t(
+                        "machines.reconnect.preparingCommand",
+                        "Preparing a reconnect command…",
+                      )
+                    : t(
+                        "machines.reconnect.waitingForMachine",
+                        "Waiting for the machine to reconnect…",
+                      )}
                 </span>
               </>
             )}

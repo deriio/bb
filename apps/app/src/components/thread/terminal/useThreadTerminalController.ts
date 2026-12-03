@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import type {
@@ -205,7 +206,10 @@ export function useThreadTerminalController({
       [activeSession, renameTerminal],
     );
 
-  const terminalBodyMessage = "No terminals";
+  const terminalBodyMessage = t(
+    "thread.terminal.noTerminals",
+    "No terminals",
+  );
 
   return {
     activeSession,

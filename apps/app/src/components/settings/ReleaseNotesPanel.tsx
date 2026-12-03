@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import { useQuery } from "@tanstack/react-query";
 import { Icon } from "@bb/shared-ui/icon";
@@ -120,11 +121,8 @@ function Blocks({ blocks }: { blocks: ChangelogBlock[] }) {
   });
 }
 
-function pluralCommits(count: number): string {
-  return `${String(count)} new commit${count === 1 ? "" : "s"} on main`;
-}
-
 function IncomingCommits({ update }: { update: SourceUpdateNotes }) {
+  const { tp } = useTranslation();
   const remaining = update.commitCount - update.subjects.length;
   return (
     <ul className="mt-1 space-y-1">
@@ -154,7 +152,14 @@ function IncomingCommits({ update }: { update: SourceUpdateNotes }) {
         );
       })}
       {remaining > 0 ? (
-        <li className="pl-3">and {String(remaining)} more</li>
+        <li className="pl-3">
+          {tp(
+            "settings.updates.releaseNotes.andMore",
+            remaining,
+            { one: "and {count} more", other: "and {count} more" },
+            { count: remaining },
+          )}
+        </li>
       ) : null}
     </ul>
   );
@@ -171,6 +176,7 @@ export function ReleaseNotesPanel({
   version,
   sourceUpdate,
 }: ReleaseNotesPanelProps) {
+  const { t, tp } = useTranslation();
   const changelogQuery = useQuery(changelogEntriesQueryOptions());
   const entry = findReleaseEntry(
     version,
@@ -199,14 +205,26 @@ export function ReleaseNotesPanel({
   return (
     <section
       id={id}
-      aria-label={`bb ${version} changelog`}
+      aria-label={t(
+        "settings.updates.releaseNotes.aria",
+        "bb {version} changelog",
+        { version },
+      )}
       data-updates-domain="release-notes"
       className="bg-sidebar px-4 py-3 text-xs leading-relaxed text-muted-foreground"
     >
       {sourceUpdate !== null ? (
         <div className="mb-2">
           <h3 className="text-xs font-medium text-foreground">
-            {pluralCommits(sourceUpdate.commitCount)}
+            {tp(
+              "settings.updates.releaseNotes.newCommits",
+              sourceUpdate.commitCount,
+              {
+                one: "{count} new commit on main",
+                other: "{count} new commits on main",
+              },
+              { count: sourceUpdate.commitCount },
+            )}
           </h3>
           <p className="text-2xs">
             {sourceUpdate.from === null
@@ -216,7 +234,11 @@ export function ReleaseNotesPanel({
         </div>
       ) : releaseMeta === undefined ? (
         <h3 className="mb-2 text-xs font-medium text-foreground">
-          What&apos;s new in bb {notesVersion}
+          {t(
+            "settings.updates.releaseNotes.whatsNew",
+            "What's new in bb {version}",
+            { version: notesVersion },
+          )}
         </h3>
       ) : (
         <div className="mb-2">
@@ -231,10 +253,20 @@ export function ReleaseNotesPanel({
       {sourceUpdate === null && entry === null ? (
         <p>
           {changelogQuery.isPending
-            ? "Loading the changelog…"
+            ? t(
+                "settings.updates.releaseNotes.loading",
+                "Loading the changelog…",
+              )
             : changelogQuery.isError
-              ? "Couldn't load the changelog."
-              : `bb ${version} has no changelog in the app.`}
+              ? t(
+                  "settings.updates.releaseNotes.loadError",
+                  "Couldn't load the changelog.",
+                )
+              : t(
+                  "settings.updates.releaseNotes.noneInApp",
+                  "bb {version} has no changelog in the app.",
+                  { version },
+                )}
         </p>
       ) : null}
       {sourceUpdate !== null || entry !== null ? (
@@ -272,7 +304,11 @@ export function ReleaseNotesPanel({
       <div className="mt-2 flex items-baseline justify-end gap-3">
         {entry !== null && nightlyBaseVersion(version) !== null ? (
           <p className="mr-auto min-w-0 text-2xs">
-            This build includes changes since {entry.version}
+            {t(
+              "settings.updates.releaseNotes.changesSince",
+              "This build includes changes since {version}",
+              { version: entry.version },
+            )}
           </p>
         ) : null}
         {sourceUpdate === null ? (
@@ -281,7 +317,7 @@ export function ReleaseNotesPanel({
             className={FOOTER_LINK_CLASS_NAME}
             onOpen={() => openReleaseNotesOnWeb(version, notesVersion)}
           >
-            Full changelog
+            {t("settings.updates.releaseNotes.fullChangelog", "Full changelog")}
             <Icon aria-hidden name="ExternalLink" className="size-3" />
           </ExternalLink>
         ) : (
@@ -290,7 +326,10 @@ export function ReleaseNotesPanel({
             className={FOOTER_LINK_CLASS_NAME}
             onOpen={() => openSourceCompareOnWeb(version, sourceUpdate)}
           >
-            Compare on GitHub
+            {t(
+              "settings.updates.releaseNotes.compareOnGithub",
+              "Compare on GitHub",
+            )}
             <Icon aria-hidden name="ExternalLink" className="size-3" />
           </ExternalLink>
         )}

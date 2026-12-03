@@ -1,4 +1,5 @@
 import { ExpandableText } from "@bb/shared-ui/expandable-text";
+import { useTranslation } from "@bb/i18n/react";
 import { usePluginEnabledMutation } from "@/components/plugin/usePluginEnabledMutation";
 import { useId, useState, type FocusEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -128,6 +129,7 @@ function PluginSettingField({
   onChange,
   storedValue,
 }: PluginSettingFieldProps) {
+  const { t } = useTranslation();
   const projects = useSidebarNavigation({
     enabled: descriptor.type === "project",
   });
@@ -165,7 +167,7 @@ function PluginSettingField({
         valueLabel={
           value.length > 0
             ? (descriptor.experimental_optionLabels?.[value] ?? value)
-            : "Select…"
+            : t("pluginsUi.settings.selectPlaceholder", "Select…")
         }
         options={descriptor.options.map((option) => ({
           label: descriptor.experimental_optionLabels?.[option] ?? option,
@@ -198,7 +200,9 @@ function PluginSettingField({
       : [];
     const valueLabel =
       options.find((option) => option.value === value)?.label ??
-      (value.length > 0 ? value : "Select a project…");
+      (value.length > 0
+        ? value
+        : t("pluginsUi.settings.selectProjectPlaceholder", "Select a project…"));
     return (
       <SettingOptionPicker
         ariaDescribedBy={ariaDescribedBy}
@@ -271,7 +275,13 @@ function PluginSettingField({
       aria-label={descriptor.label}
       aria-describedby={ariaDescribedBy}
       aria-invalid={ariaInvalid}
-      placeholder={isSecret ? (secretIsSet ? "[set]" : "[not set]") : undefined}
+      placeholder={
+        isSecret
+          ? secretIsSet
+            ? t("pluginsUi.settings.secretSet", "[set]")
+            : t("pluginsUi.settings.secretNotSet", "[not set]")
+          : undefined
+      }
       onChange={(event) => onChange(event.target.value)}
       onBlur={onBlur}
       className="h-7 w-full text-xs @min-[36rem]/settings:w-64"
@@ -306,6 +316,7 @@ function AutosavingPluginSetting({
   settingKey,
   storedValue,
 }: AutosavingPluginSettingProps) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const messageId = useId();
   const initialDraft = initialSettingDraft(descriptor, storedValue);
@@ -318,13 +329,17 @@ function AutosavingPluginSetting({
     scope: { id: `plugin-setting:${pluginId}:${settingKey}` },
     mutationFn: (value: string | boolean | typeof INVALID_NUMBER_DRAFT) => {
       if (value === INVALID_NUMBER_DRAFT)
-        throw new Error("Enter a finite number");
+        throw new Error(
+          t("pluginsUi.settings.finiteNumberError", "Enter a finite number"),
+        );
       let settingValue: string | number | boolean | null = value;
       if (descriptor.type === "number") {
         const trimmed = typeof value === "string" ? value.trim() : "";
         const parsed = Number(trimmed);
         if (trimmed.length > 0 && !Number.isFinite(parsed)) {
-          throw new Error("Enter a finite number");
+          throw new Error(
+            t("pluginsUi.settings.finiteNumberError", "Enter a finite number"),
+          );
         }
         settingValue = trimmed.length === 0 ? null : parsed;
       }
@@ -409,7 +424,10 @@ function AutosavingPluginSetting({
   const saveError = save.isError
     ? getMutationErrorMessage({
         error: save.error,
-        fallbackMessage: "Could not save this setting",
+        fallbackMessage: t(
+          "pluginsUi.settings.saveError",
+          "Could not save this setting",
+        ),
       })
     : null;
   return (
@@ -417,7 +435,7 @@ function AutosavingPluginSetting({
       label={descriptor.label}
       labelBadge={
         descriptor.type === "string" && descriptor.secret === true
-          ? "secret"
+          ? t("pluginsUi.settings.secretBadge", "secret")
           : undefined
       }
       controlPlacement={
@@ -485,6 +503,7 @@ function PluginSettingsFieldSkeleton() {
 }
 
 function PluginSettingsPageSkeleton() {
+  const { t } = useTranslation();
   return (
     <div
       className="mx-auto w-full max-w-3xl"
@@ -492,7 +511,9 @@ function PluginSettingsPageSkeleton() {
       role="status"
       aria-busy="true"
     >
-      <span className="sr-only">Loading plugin settings…</span>
+      <span className="sr-only">
+        {t("pluginsUi.settings.loading", "Loading plugin settings…")}
+      </span>
       <div aria-hidden>
         <header className="flex items-start justify-between gap-4">
           <div className="flex min-w-0 items-start gap-3">
@@ -532,6 +553,7 @@ export function PluginSettingsPage({
   pluginId: string;
   onBackToDetails?: () => void;
 }) {
+  const { t } = useTranslation();
   const listQuery = usePluginList({ enabled: true });
   const plugin =
     listQuery.data?.plugins.find(
@@ -543,14 +565,14 @@ export function PluginSettingsPage({
   if (listQuery.data === undefined && listQuery.isError) {
     return (
       <p className="text-sm text-muted-foreground" role="status">
-        Could not load plugin settings.
+        {t("pluginsUi.settings.loadError", "Could not load plugin settings.")}
       </p>
     );
   }
   if (plugin === null) {
     return (
       <p className="text-sm text-muted-foreground" role="status">
-        This plugin is not installed.
+        {t("pluginsUi.settings.notInstalled", "This plugin is not installed.")}
       </p>
     );
   }
@@ -570,10 +592,11 @@ function PluginSettingsDetailsLink({
   pluginId: string;
   onBackToDetails?: () => void;
 }) {
+  const { t } = useTranslation();
   const content = (
     <>
       <Icon name="ChevronLeft" className="size-3.5" aria-hidden />
-      Plugin details
+      {t("pluginsUi.settings.pluginDetails", "Plugin details")}
     </>
   );
   const className =
@@ -603,6 +626,7 @@ function PluginSettingsContent({
   plugin: PluginListItem;
   onBackToDetails?: () => void;
 }) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const settingsSections = usePluginSlotKind("settingsSections");
   const { toggle, enabled } = usePluginEnabledMutation(plugin, () =>
@@ -642,7 +666,15 @@ function PluginSettingsContent({
           checked={enabled}
           disabled={toggle.isPending}
           onCheckedChange={(next) => toggle.mutate(next)}
-          aria-label={`${enabled ? "Disable" : "Enable"} ${plugin.id}`}
+          aria-label={
+            enabled
+              ? t("pluginsUi.settings.disableAriaLabel", "Disable {id}", {
+                  id: plugin.id,
+                })
+              : t("pluginsUi.settings.enableAriaLabel", "Enable {id}", {
+                  id: plugin.id,
+                })
+          }
         />
       </header>
       <ResourceDetailStack className="mt-6">
@@ -650,7 +682,9 @@ function PluginSettingsContent({
           <PluginMachineServerAccessNotice pluginId={plugin.id} />
         ) : null}
         {enabled && plugin.enabled && hasAvailableSettings ? (
-          <ResourceDetailConfigurationSection label="Configuration">
+          <ResourceDetailConfigurationSection
+            label={t("pluginsUi.settings.configuration", "Configuration")}
+          >
             <PluginSettingsDetail plugin={plugin} />
           </ResourceDetailConfigurationSection>
         ) : null}
@@ -660,6 +694,7 @@ function PluginSettingsContent({
 }
 
 export function PluginSettingsDetail({ plugin }: { plugin: PluginListItem }) {
+  const { t } = useTranslation();
   const settingsSections = usePluginSlotKind("settingsSections");
   const hasSettingsSections = settingsSections.some(
     (section) => section.pluginId === plugin.id,
@@ -676,8 +711,15 @@ export function PluginSettingsDetail({ plugin }: { plugin: PluginListItem }) {
           ) : (
             <p className="text-xs text-muted-foreground">
               {plugin.enabled
-                ? `Settings are unavailable while the plugin is ${plugin.status}.`
-                : "Enable this plugin to edit its settings."}
+                ? t(
+                    "pluginsUi.settings.unavailableStatus",
+                    "Settings are unavailable while the plugin is {status}.",
+                    { status: plugin.status },
+                  )
+                : t(
+                    "pluginsUi.settings.enableToEdit",
+                    "Enable this plugin to edit its settings.",
+                  )}
             </p>
           )}
         </div>

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { t } from "@bb/i18n";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import type { PluginUpdateJob } from "@bb/server-contract";
 import { usePluginUpdateJobs } from "@/hooks/queries/plugin-update-job-queries";
@@ -33,7 +34,9 @@ export function reportPluginUpdateJobs({
     if (job.state === "queued" || job.state === "running") {
       trackPluginUpdate(job.id, true);
       appToast.loading(
-        job.state === "queued" ? "Plugin update queued" : "Updating plugin…",
+        job.state === "queued"
+          ? t("pluginsUi.updateJobs.queued", "Plugin update queued")
+          : t("pluginsUi.updateJobs.updating", "Updating plugin…"),
         {
           id,
           description: job.displayName,
@@ -46,20 +49,32 @@ export function reportPluginUpdateJobs({
     void invalidatePluginList({ queryClient });
     invalidatePluginCatalogSearch({ queryClient });
     if (job.state === "failed") {
-      appToast.error("Plugin update failed", {
-        id,
-        description: `${job.displayName} — ${job.error}`,
-        action: action(job.pluginId, "installed"),
-      });
+      appToast.error(
+        t("pluginsUi.updateJobs.failed", "Plugin update failed"),
+        {
+          id,
+          description: `${job.displayName} — ${job.error}`,
+          action: action(job.pluginId, "installed"),
+        },
+      );
     } else if (job.result.outcome === "rolled-back") {
-      appToast.error("Plugin update failed", {
-        id,
-        description: `${job.displayName} — Previous version and data restored.`,
-        action: action(job.pluginId, "installed"),
-      });
+      appToast.error(
+        t("pluginsUi.updateJobs.failed", "Plugin update failed"),
+        {
+          id,
+          description: t(
+            "pluginsUi.updateJobs.rolledBackDescription",
+            "{name} — Previous version and data restored.",
+            { name: job.displayName },
+          ),
+          action: action(job.pluginId, "installed"),
+        },
+      );
     } else {
       appToast.success(
-        job.result.applied ? "Plugin updated" : "Plugin is up to date",
+        job.result.applied
+          ? t("pluginsUi.updateJobs.updated", "Plugin updated")
+          : t("pluginsUi.updateJobs.upToDate", "Plugin is up to date"),
         {
           id,
           description: job.displayName,

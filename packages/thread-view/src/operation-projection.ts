@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import type {
   EventProjectionMessage,
   EventProjectionOperationMessage,
@@ -353,7 +354,10 @@ export function onCompactionBegin(
     existing.sourceSeqEnd = Math.max(existing.sourceSeqEnd, meta.seq);
     existing.createdAt = Math.max(existing.createdAt, meta.createdAt);
     existing.status = "pending";
-    existing.title = "Compacting context";
+    existing.title = t(
+      "threadView.operation.compactingContext",
+      "Compacting context",
+    );
     existing.detail = payload.detail ?? existing.detail;
     existing.parentToolCallId =
       payload.parentToolCallId ?? existing.parentToolCallId;
@@ -374,7 +378,7 @@ export function onCompactionBegin(
       ? eventProjectionMessageTurnScopeFields(turnId)
       : eventProjectionMessageThreadScopeFields()),
     opType: "compaction",
-    title: "Compacting context",
+    title: t("threadView.operation.compactingContext", "Compacting context"),
     detail: payload.detail,
     ...(payload.parentToolCallId
       ? { parentToolCallId: payload.parentToolCallId }
@@ -398,7 +402,10 @@ export function onCompactionEnd(
     existing.createdAt = Math.max(existing.createdAt, meta.createdAt);
     existing.completedAt = meta.createdAt;
     existing.status = "completed";
-    existing.title = "Context compacted";
+    existing.title = t(
+      "threadView.operation.contextCompacted",
+      "Context compacted",
+    );
     existing.detail = payload.detail ?? existing.detail;
     existing.parentToolCallId =
       payload.parentToolCallId ?? existing.parentToolCallId;
@@ -425,7 +432,7 @@ export function onCompactionEnd(
       ? eventProjectionMessageTurnScopeFields(turnId)
       : eventProjectionMessageThreadScopeFields()),
     opType: "compaction",
-    title: "Context compacted",
+    title: t("threadView.operation.contextCompacted", "Context compacted"),
     detail: payload.detail,
     ...(payload.parentToolCallId
       ? { parentToolCallId: payload.parentToolCallId }
@@ -447,10 +454,16 @@ function finalizeOpenCompaction(
   message.status = status;
   message.title =
     status === "error"
-      ? "Context compaction failed"
+      ? t("threadView.operation.compactionFailed", "Context compaction failed")
       : status === "completed"
-        ? "Context compaction skipped"
-        : "Context compaction interrupted";
+        ? t(
+            "threadView.operation.compactionSkipped",
+            "Context compaction skipped",
+          )
+        : t(
+            "threadView.operation.compactionInterrupted",
+            "Context compaction interrupted",
+          );
   message.detail = detail ?? message.detail;
 }
 

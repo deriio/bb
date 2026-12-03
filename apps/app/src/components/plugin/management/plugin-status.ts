@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import type {
   PluginRangeUpgrade,
   PluginRuntimeStatus,
@@ -18,27 +19,54 @@ type PluginRuntimeStatusDefinition = Omit<
   "condition" | "recovery"
 >;
 
-const PLUGIN_RUNTIME_STATUS_DEFINITIONS: Record<
-  PluginRuntimeStatus,
-  PluginRuntimeStatusDefinition | null
-> = {
-  starting: { icon: "Clock", label: "Starting", tone: "muted" },
-  running: null,
-  error: { icon: "CircleX", label: "Failed", tone: "error" },
-  incompatible: {
-    icon: "AlertCircle",
-    label: "Incompatible",
-    tone: "error",
-  },
-  missing: { icon: "FileQuestion", label: "Missing", tone: "error" },
-  disabled: null,
-  "needs-configuration": {
-    icon: "Settings",
-    label: "Needs configuration",
-    tone: "warning",
-  },
-  degraded: { icon: "AlertTriangle", label: "Degraded", tone: "warning" },
-};
+function getPluginRuntimeStatusDefinition(
+  status: PluginRuntimeStatus,
+): PluginRuntimeStatusDefinition | null {
+  switch (status) {
+    case "starting":
+      return {
+        icon: "Clock",
+        label: t("pluginsUi.status.starting", "Starting"),
+        tone: "muted",
+      };
+    case "running":
+    case "disabled":
+      return null;
+    case "error":
+      return {
+        icon: "CircleX",
+        label: t("pluginsUi.status.failed", "Failed"),
+        tone: "error",
+      };
+    case "incompatible":
+      return {
+        icon: "AlertCircle",
+        label: t("pluginsUi.status.incompatible", "Incompatible"),
+        tone: "error",
+      };
+    case "missing":
+      return {
+        icon: "FileQuestion",
+        label: t("pluginsUi.status.missing", "Missing"),
+        tone: "error",
+      };
+    case "needs-configuration":
+      return {
+        icon: "Settings",
+        label: t(
+          "pluginsUi.status.needsConfiguration",
+          "Needs configuration",
+        ),
+        tone: "warning",
+      };
+    case "degraded":
+      return {
+        icon: "AlertTriangle",
+        label: t("pluginsUi.status.degraded", "Degraded"),
+        tone: "warning",
+      };
+  }
+}
 
 function configuredPathUnavailable(plugin: PluginListItem): boolean {
   return /\bconfigured\b.*\b(directory|folder|path)\b/iu.test(
@@ -50,24 +78,44 @@ function pluginRuntimeRecovery(plugin: PluginListItem): string {
   switch (plugin.status) {
     case "error":
       if (configuredPathUnavailable(plugin))
-        return "Check the path, then reload.";
+        return t(
+          "pluginsUi.status.recovery.checkPath",
+          "Check the path, then reload.",
+        );
       return plugin.source.startsWith("path:")
-        ? "Fix the plugin, then reload."
-        : "Try reloading it.";
+        ? t(
+            "pluginsUi.status.recovery.fixPlugin",
+            "Fix the plugin, then reload.",
+          )
+        : t("pluginsUi.status.recovery.tryReloading", "Try reloading it.");
     case "incompatible":
       return plugin.provenance === "builtin"
-        ? "Update bb."
-        : "Install a compatible version.";
+        ? t("pluginsUi.status.recovery.updateBb", "Update bb.")
+        : t(
+            "pluginsUi.status.recovery.installCompatible",
+            "Install a compatible version.",
+          );
     case "missing":
       if (plugin.source.startsWith("path:"))
-        return "Restore the folder, then reload.";
+        return t(
+          "pluginsUi.status.recovery.restoreFolder",
+          "Restore the folder, then reload.",
+        );
       return plugin.provenance === "builtin"
-        ? "Update or reinstall bb."
-        : "Reinstall from its source.";
+        ? t(
+            "pluginsUi.status.recovery.updateOrReinstallBb",
+            "Update or reinstall bb.",
+          )
+        : t(
+            "pluginsUi.status.recovery.reinstallFromSource",
+            "Reinstall from its source.",
+          );
     case "needs-configuration":
-      return plugin.hasSettings ? "" : "Then reload.";
+      return plugin.hasSettings
+        ? ""
+        : t("pluginsUi.status.recovery.thenReload", "Then reload.");
     case "degraded":
-      return "Wait, then reload.";
+      return t("pluginsUi.status.recovery.waitReload", "Wait, then reload.");
     default:
       return "";
   }
@@ -76,23 +124,44 @@ function pluginRuntimeRecovery(plugin: PluginListItem): string {
 function pluginRuntimeCondition(plugin: PluginListItem): string {
   switch (plugin.status) {
     case "starting":
-      return "The plugin is starting.";
+      return t(
+        "pluginsUi.status.condition.starting",
+        "The plugin is starting.",
+      );
     case "error":
       return configuredPathUnavailable(plugin)
-        ? "Configured folder unavailable."
-        : "The plugin couldn't start.";
+        ? t(
+            "pluginsUi.status.condition.folderUnavailable",
+            "Configured folder unavailable.",
+          )
+        : t(
+            "pluginsUi.status.condition.couldNotStart",
+            "The plugin couldn't start.",
+          );
     case "incompatible":
-      return "This version is incompatible with bb.";
+      return t(
+        "pluginsUi.status.condition.incompatible",
+        "This version is incompatible with bb.",
+      );
     case "missing":
-      return "Plugin files are missing.";
+      return t(
+        "pluginsUi.status.condition.missing",
+        "Plugin files are missing.",
+      );
     case "needs-configuration": {
       const detail = plugin.statusDetail?.trim();
       return detail && detail.length <= 60
         ? detail
-        : "Complete the required settings.";
+        : t(
+            "pluginsUi.status.condition.completeSettings",
+            "Complete the required settings.",
+          );
     }
     case "degraded":
-      return "A service is still stopping.";
+      return t(
+        "pluginsUi.status.condition.degraded",
+        "A service is still stopping.",
+      );
     default:
       return "";
   }
@@ -101,7 +170,7 @@ function pluginRuntimeCondition(plugin: PluginListItem): string {
 export function pluginRuntimeStatusPresentation(
   plugin: PluginListItem,
 ): PluginRuntimeStatusPresentation | null {
-  const definition = PLUGIN_RUNTIME_STATUS_DEFINITIONS[plugin.status];
+  const definition = getPluginRuntimeStatusDefinition(plugin.status);
   if (definition === null) return null;
   return {
     ...definition,
@@ -142,12 +211,16 @@ function pluginRowStatusSignal(
     return {
       kind: "status",
       icon: "RotateCcw",
-      label: "Update failed",
+      label: t("pluginsUi.updatesCard.updateFailed", "Update failed"),
       tone: "error",
       detail:
         state.lastFailure.detail.length > 0
           ? state.lastFailure.detail
-          : `Update to ${state.lastFailure.label} failed and was rolled back.`,
+          : t(
+              "pluginsUi.status.updateRolledBack",
+              "Update to {version} failed and was rolled back.",
+              { version: state.lastFailure.label },
+            ),
     };
   }
   const runtimeStatus = pluginRuntimeStatusPresentation(plugin);
@@ -164,7 +237,7 @@ function pluginRowStatusSignal(
     return {
       kind: "status",
       icon: "AlertTriangle",
-      label: "Needs attention",
+      label: t("pluginsUi.status.needsAttention", "Needs attention"),
       tone: "warning",
       detail: state.detail,
     };

@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { PluginSlotMount } from "@/components/plugin/PluginSlotMount";
 import {
   usePluginSlotKind,
@@ -48,6 +49,7 @@ export function useMachineProviderInputs({
   blockedReason: string | null;
   control: ReactNode;
 } {
+  const { t } = useTranslation();
   const slots = usePluginSlotKind("machineProviderInputs");
   const registration = findRegistration(provider, slots);
   const scopeKey =
@@ -72,9 +74,13 @@ export function useMachineProviderInputs({
     setState({
       scopeKey,
       value,
-      blockedReason: `${provider.displayName} input control crashed.`,
+      blockedReason: t(
+        "pickers.machineProviderInputs.crashed",
+        "{name} input control crashed.",
+        { name: provider.displayName },
+      ),
     });
-  }, [provider, scopeKey, value]);
+  }, [provider, scopeKey, t, value]);
   const handleChange = useCallback(
     (next: PluginMachineProviderInputsChange) => {
       setState((current) => {
@@ -111,9 +117,17 @@ export function useMachineProviderInputs({
       : activeState?.blockedReason !== undefined
         ? activeState.blockedReason
         : registration === undefined && !provider.acceptsEmptyInputs
-          ? `${provider.displayName} needs its plugin's control.`
+          ? t(
+              "pickers.machineProviderInputs.needsControl",
+              "{name} needs its plugin's control.",
+              { name: provider.displayName },
+            )
           : value === null
-            ? `Configure ${provider.displayName}.`
+            ? t(
+                "pickers.machineProviderInputs.configure",
+                "Configure {name}.",
+                { name: provider.displayName },
+              )
             : null;
   if (provider === null || registration === undefined) {
     return { value, blockedReason, control: null };

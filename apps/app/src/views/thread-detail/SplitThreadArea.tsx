@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import { focusPaneComposer } from "@/lib/pane-composer-focus";
 import { cn } from "@bb/shared-ui/lib/utils";
 import {
@@ -1249,7 +1250,7 @@ function StandalonePaneContent({
         HEADER_PANE_ACTION_ICON_BUTTON_CLASS,
         CHROME_SUBTLE_ICON_BUTTON_FOREGROUND_CLASS,
       )}
-      aria-label="Close pane"
+      aria-label={t("threadDetail.pane.close", "Close pane")}
       onClick={onRequestClose}
     >
       <Icon name="ClosePluginPane" />
@@ -1340,7 +1341,9 @@ function NonThreadPaneContent({
   const panelChrome = panelEntry?.chrome;
   const label =
     panelChrome?.title ??
-    (content.kind === "plugin-detail" ? "Extension" : "New thread");
+    (content.kind === "plugin-detail"
+      ? t("threadDetail.pane.extension", "Extension")
+      : t("sidebar.nav.newThread", "New thread"));
   const handlePointerDown = (event: ReactPointerEvent) => {
     if (
       event.target instanceof Element &&
@@ -1362,7 +1365,7 @@ function NonThreadPaneContent({
             HEADER_PANE_ACTION_ICON_BUTTON_CLASS,
             CHROME_SUBTLE_ICON_BUTTON_FOREGROUND_CLASS,
           )}
-          aria-label="Close pane"
+          aria-label={t("threadDetail.pane.close", "Close pane")}
           onClick={onRequestClose}
         >
           <Icon
@@ -1445,8 +1448,8 @@ function NonThreadPaneContent({
                   )}
                 >
                   {content.kind === "plugin-detail"
-                    ? "Extension"
-                    : "New thread"}
+                    ? t("threadDetail.pane.extension", "Extension")
+                    : t("sidebar.nav.newThread", "New thread")}
                 </p>
               )}
             </div>

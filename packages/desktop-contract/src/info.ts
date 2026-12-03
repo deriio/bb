@@ -37,6 +37,9 @@ export type BbDesktopWindowState = z.infer<typeof bbDesktopWindowStateSchema>;
 export const bbDesktopThemeSchema = z.enum(["system", "light", "dark"]);
 export type BbDesktopTheme = z.infer<typeof bbDesktopThemeSchema>;
 
+export const bbDesktopLocaleSchema = z.enum(["system", "en", "ru"]);
+export type BbDesktopLocale = z.infer<typeof bbDesktopLocaleSchema>;
+
 export const bbDesktopClipboardContentSchema = z
   .object({
     text: z.string(),
@@ -111,5 +114,6 @@ export interface BbDesktopApi extends BbDesktopInfo {
     directionalCommands?: readonly AppCommandId[],
   ): void;
   setTheme(theme: BbDesktopTheme): void;
+  setLocale?(locale: BbDesktopLocale): void;
   writeClipboard?(content: BbDesktopClipboardContent): Promise<void>;
 }

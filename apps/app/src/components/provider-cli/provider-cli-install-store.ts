@@ -1,4 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
+import { t } from "@bb/i18n";
 import type {
   ProviderCliInstallActionKind,
   ProviderCliInstallEvent,
@@ -30,12 +31,16 @@ type ProviderCliInstallCompletedEvent = Extract<
 >;
 
 type ProviderCliTitlePhase = "failure" | "log";
-type ProviderCliTitleTemplate = (displayName: string) => string;
 
 export const PROVIDER_CLI_FAILURE_LOG_MAX_BYTES = 128 * 1024;
 export const PROVIDER_CLI_FAILURE_MAX_ENTRIES = 32;
-const PROVIDER_CLI_FAILURE_LOG_TRUNCATION_MARKER =
-  "\n\n… provider update output truncated …\n\n";
+
+function getProviderCliFailureLogTruncationMarker(): string {
+  return t(
+    "providerCli.log.truncatedMarker",
+    "\n\n… provider update output truncated …\n\n",
+  );
+}
 
 interface ProviderCliInstallJob {
   hostId: string;
@@ -67,25 +72,9 @@ interface ProviderCliInstallSnapshot {
   failuresByJobKey: ReadonlyMap<string, ProviderCliInstallFailure>;
 }
 
-const PROVIDER_CLI_TITLE_TEMPLATES = {
-  failure: {
-    install: (displayName) => `${displayName} install failed`,
-    update: (displayName) => `${displayName} update failed`,
-  },
-  log: {
-    install: (displayName) => `${displayName} install log`,
-    update: (displayName) => `${displayName} update log`,
-  },
-} satisfies Record<
-  ProviderCliTitlePhase,
-  Record<ProviderCliInstallActionKind, ProviderCliTitleTemplate>
->;
-
 const EMPTY_QUEUED_JOB_KEYS: ReadonlySet<string> = new Set();
-const EMPTY_FAILURES_BY_JOB_KEY: ReadonlyMap<
-  string,
-  ProviderCliInstallFailure
-> = new Map();
+const EMPTY_FAILURES_BY_JOB_KEY: ReadonlyMap<string, ProviderCliInstallFailure> =
+  new Map();
 
 const INITIAL_SNAPSHOT: ProviderCliInstallSnapshot = {
   runningJobKey: null,
@@ -156,9 +145,17 @@ function setQueuedJobKey(jobKey: string, queued: boolean): void {
 
 function exitDescription(event: ProviderCliInstallCompletedEvent): string {
   if (event.exitCode !== null) {
-    return `Command exited with code ${event.exitCode}`;
+    return t(
+      "providerCli.error.exitedWithCode",
+      "Command exited with code {exitCode}",
+      { exitCode: event.exitCode },
+    );
   }
-  return `Command exited after signal ${event.signal ?? "unknown"}`;
+  return t(
+    "providerCli.error.exitedAfterSignal",
+    "Command exited after signal {signal}",
+    { signal: event.signal ?? t("common.unknown", "unknown") },
+  );
 }
 
 const CONNECTION_LOST_HTTP_STATUSES: ReadonlySet<number> = new Set([
@@ -178,7 +175,10 @@ function describeInstallRequestFailure(error: unknown): {
   if (connectionLost) {
     return {
       kind: "interrupted",
-      message: PROVIDER_CLI_FAILURE_SUMMARIES.interrupted,
+      message: t(
+        "providerCli.error.connectionLost",
+        "Connection lost during update",
+      ),
     };
   }
   const message =
@@ -191,9 +191,24 @@ function getProviderCliTitle(args: {
   issue: ProviderCliActionableIssue;
   phase: ProviderCliTitlePhase;
 }): string {
-  return PROVIDER_CLI_TITLE_TEMPLATES[args.phase][args.issue.action.kind](
-    args.issue.status.displayName,
-  );
+  const displayName = args.issue.status.displayName;
+  const kind: ProviderCliInstallActionKind = args.issue.action.kind;
+  if (args.phase === "failure") {
+    return kind === "install"
+      ? t("providerCli.title.installFailed", "{displayName} install failed", {
+          displayName,
+        })
+      : t("providerCli.title.updateFailed", "{displayName} update failed", {
+          displayName,
+        });
+  }
+  return kind === "install"
+    ? t("providerCli.title.installLog", "{displayName} install log", {
+        displayName,
+      })
+    : t("providerCli.title.updateLog", "{displayName} update log", {
+        displayName,
+      });
 }
 
 function truncateProviderCliFailureLog(log: string): string {
@@ -203,9 +218,8 @@ function truncateProviderCliFailureLog(log: string): string {
     return log;
   }
 
-  const encodedMarker = encoder.encode(
-    PROVIDER_CLI_FAILURE_LOG_TRUNCATION_MARKER,
-  );
+  const truncationMarker = getProviderCliFailureLogTruncationMarker();
+  const encodedMarker = encoder.encode(truncationMarker);
   const outputBudget =
     PROVIDER_CLI_FAILURE_LOG_MAX_BYTES - encodedMarker.byteLength;
   const headBudget = Math.floor(outputBudget / 2);
@@ -216,7 +230,7 @@ function truncateProviderCliFailureLog(log: string): string {
   const tail = new TextDecoder()
     .decode(encodedLog.slice(-tailBudget))
     .replace(/^\uFFFD/u, "");
-  return `${head}${PROVIDER_CLI_FAILURE_LOG_TRUNCATION_MARKER}${tail}`;
+  return `${head}${truncationMarker}${tail}`;
 }
 
 function setProviderCliInstallFailure(args: {
@@ -263,7 +277,7 @@ function showProviderCliInstallFailureToast(args: {
     id: args.toastId,
     description: args.message,
     action: {
-      label: "View log",
+      label: t("providerCli.toast.viewLog", "View log"),
       onClick: () => openProviderCliInstallLog(logDialogState),
     },
   });
@@ -358,7 +372,10 @@ function runInstall(job: ProviderCliInstallJob): void {
         errorMessage ??
         (completedEvent
           ? exitDescription(completedEvent)
-          : "Command finished without reporting success.");
+          : t(
+              "providerCli.error.noSuccessReported",
+              "Command finished without reporting success.",
+            ));
       showProviderCliInstallFailureToast({
         jobKey,
         issue,
@@ -407,7 +424,12 @@ async function runServerInstall(
     jobId,
   });
   if (settled.state === "running") {
-    throw new Error("Provider CLI install did not finish");
+    throw new Error(
+      t(
+        "providerCli.error.didNotFinish",
+        "Provider CLI install did not finish",
+      ),
+    );
   }
   if (settled.state === "failed") throw new Error(settled.error);
   return settled.events;

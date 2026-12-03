@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import {
   useCallback,
   useEffect,
@@ -126,6 +127,7 @@ export function SidebarNavigationProviderMount({
 }: {
   resolved: ResolvedSidebarNavigation;
 }) {
+  const { t } = useTranslation();
   const { isCompactViewport } = useSidebar();
   if (resolved.kind === "loading") return null;
   if (resolved.kind === "missing") {
@@ -135,7 +137,7 @@ export function SidebarNavigationProviderMount({
         data-sidebar-navigation-placeholder="missing"
         className="px-4 py-2 text-sm text-muted-foreground"
       >
-        No navigation plugin is enabled.
+        {t("sidebar.nav.missing", "No navigation plugin is enabled.")}
       </div>
     );
   }
@@ -146,7 +148,9 @@ export function SidebarNavigationProviderMount({
         data-sidebar-navigation-placeholder="failed"
         className="flex flex-col gap-2 px-4 py-2 text-sm text-muted-foreground"
       >
-        <span>Navigation couldn't load.</span>
+        <span>
+          {t("sidebar.nav.failed", "Navigation couldn't load.")}
+        </span>
         <Button
           type="button"
           variant="outline"
@@ -154,7 +158,7 @@ export function SidebarNavigationProviderMount({
           className="self-start"
           onClick={schedulePluginFrontendReconcile}
         >
-          Retry
+          {t("common.retry", "Retry")}
         </Button>
       </div>
     );
@@ -174,12 +178,27 @@ export function SidebarNavigationProviderMount({
         )
       }
       onCrash={(pluginId) => {
-        appToast.error("Sidebar navigation plugin crashed", {
-          description:
-            fallback === null
-              ? `${slot.title} (${pluginId}) stopped working.`
-              : `${slot.title} (${pluginId}) stopped working, so bb drew ${fallback.title} instead.`,
-        });
+        appToast.error(
+          t("sidebar.nav.crashedTitle", "Sidebar navigation plugin crashed"),
+          {
+            description:
+              fallback === null
+                ? t(
+                    "sidebar.nav.crashedDesc",
+                    "{title} ({pluginId}) stopped working.",
+                    { title: slot.title, pluginId },
+                  )
+                : t(
+                    "sidebar.nav.crashedDescFallback",
+                    "{title} ({pluginId}) stopped working, so bb drew {fallbackTitle} instead.",
+                    {
+                      title: slot.title,
+                      pluginId,
+                      fallbackTitle: fallback.title,
+                    },
+                  ),
+          },
+        );
       }}
     />
   );
@@ -196,6 +215,7 @@ export function SidebarNavigationRegion({
   className?: string;
   children: ReactNode;
 }) {
+  const { t } = useTranslation();
   const isRail = placement === "rail";
   const { isCustomizing, setCustomizing, containerRef, focusReturnRef } =
     customize;
@@ -204,7 +224,7 @@ export function SidebarNavigationRegion({
       <PopoverAnchor asChild>
         <nav
           ref={containerRef}
-          aria-label="Sidebar navigation"
+          aria-label={t("sidebar.nav.ariaLabel", "Sidebar navigation")}
           data-testid={
             isRail ? "sidebar-navigation-rail" : "sidebar-navigation-region"
           }

@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import {
   PLUGIN_CATALOG_CATEGORIES,
   type PluginMarketplaceCategory,
@@ -165,7 +166,7 @@ export function pluginBrowseShelves({
     shelves.push({
       key: "category:uncategorized",
       categoryId: UNCATEGORIZED_PLUGIN_CATEGORY_ID,
-      label: "More plugins",
+      label: t("pluginsUi.browseDiscovery.morePlugins", "More plugins"),
       entries: uncategorizedEntries,
       kind: "uncategorized",
     });

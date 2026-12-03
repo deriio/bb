@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import {
   DarkTheme,
   DefaultTheme,
@@ -19,6 +20,7 @@ const GLASS_HEADER = IS_IOS && IOS_SYSTEM_BAR;
 const renderHeaderGlass = () => <HeaderGlass />;
 
 export function RootNavigator() {
+  const { t } = useTranslation();
   const { tokens, mode } = useTheme();
   const navigationTheme = useMemo(() => {
     const base = mode === "dark" ? DarkTheme : DefaultTheme;
@@ -83,27 +85,36 @@ export function RootNavigator() {
         />
         <Stack.Screen
           name="settings/device"
-          options={{ title: "This device", ...listScreen }}
+          options={{ title: t("mobile.nav.device", "This device"), ...listScreen }}
         />
         <Stack.Screen
           name="settings/appearance"
-          options={{ title: "Appearance" }}
+          options={{ title: t("mobile.nav.appearance", "Appearance") }}
         />
         <Stack.Screen
           name="settings/notifications"
-          options={{ title: "Notifications", ...listScreen }}
+          options={{
+            title: t("mobile.nav.notifications", "Notifications"),
+            ...listScreen,
+          }}
         />
         <Stack.Screen
           name="settings/servers/index"
-          options={{ title: "Servers", ...listScreen }}
+          options={{ title: t("mobile.nav.servers", "Servers"), ...listScreen }}
         />
         <Stack.Screen
           name="settings/servers/add"
-          options={{ title: "Add server", ...MODAL_SCREEN_OPTIONS }}
+          options={{
+            title: t("mobile.nav.addServer", "Add server"),
+            ...MODAL_SCREEN_OPTIONS,
+          }}
         />
         <Stack.Screen
           name="connect/index"
-          options={{ title: "bb connect", ...MODAL_SCREEN_OPTIONS }}
+          options={{
+            title: t("mobile.nav.connect", "bb connect"),
+            ...MODAL_SCREEN_OPTIONS,
+          }}
         />
         <Stack.Screen name="dev/webview-spike" options={hiddenHeader} />
         <Stack.Screen name="e2e/reset" options={hiddenHeader} />

@@ -5,6 +5,7 @@ import {
 import { useOpenNewThread } from "@/hooks/useOpenNewThread";
 import { usePluginCollectionParams } from "./management/usePluginCollectionParams";
 import { useMemo, useState, type ReactNode } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import { useNavigate } from "react-router-dom";
 import {
   ResourceInfiniteScrollSentinel,
@@ -58,6 +59,7 @@ export function PluginsOverview({
   mode?: "installed" | "browse";
   onOpenPlugin?: (pluginId: string, trigger: HTMLButtonElement) => void;
 } = {}) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const openNewThread = useOpenNewThread();
   const removal = usePluginRemoval();
@@ -96,12 +98,14 @@ export function PluginsOverview({
           categoryId: isLocal
             ? "local"
             : (entry?.categoryId ?? plugin.categoryId),
-          category: isLocal ? "Local" : (entry?.category ?? plugin.category),
+          category: isLocal
+            ? t("pluginsUi.overview.localCategory", "Local")
+            : (entry?.category ?? plugin.category),
           publishedAt: entry?.publishedAt,
           installs: entry?.installs ?? null,
         };
       }),
-    [plugins, catalogQuery.data?.entries],
+    [plugins, catalogQuery.data?.entries, t],
   );
   const sourceFilterOptions = useMemo(
     () => pluginSourceFilterOptions(plugins),
@@ -249,7 +253,10 @@ export function PluginsOverview({
         toolbar={
           <PluginCollectionToolbar
             query={installedQuery}
-            searchPlaceholder="Search installed plugins"
+            searchPlaceholder={t(
+              "pluginsUi.overview.searchInstalledPlaceholder",
+              "Search installed plugins",
+            )}
             selectedCategories={selectedCategories}
             categoryOptions={categoryOptions}
             sort={installedSort}
@@ -274,21 +281,38 @@ export function PluginsOverview({
           {listQuery.isError ? (
             <ResourceListState
               state="error"
-              message="Couldn't load plugins."
+              message={t(
+                "pluginsUi.overview.loadError",
+                "Couldn't load plugins.",
+              )}
               onRetry={() => void listQuery.refetch()}
             />
           ) : listQuery.isFetching && listQuery.data === undefined ? (
-            <ResourceListState state="loading" message="Loading plugins" />
+            <ResourceListState
+              state="loading"
+              message={t("pluginsUi.overview.loading", "Loading plugins")}
+            />
           ) : plugins.length > 0 && visiblePlugins.length === 0 ? (
             <ResourceListState
               state="empty"
               message={
                 normalizedInstalledQuery === ""
-                  ? "No plugins match these filters."
+                  ? t(
+                      "pluginsUi.overview.emptyFiltered",
+                      "No plugins match these filters.",
+                    )
                   : selectedCategories.length > 0 ||
                       activeSourceFilters.length > 0
-                    ? `No plugins match "${installedQuery}" with these filters.`
-                    : `No plugins match "${installedQuery}"`
+                    ? t(
+                        "pluginsUi.overview.emptyQueryFiltered",
+                        'No plugins match "{query}" with these filters.',
+                        { query: installedQuery },
+                      )
+                    : t(
+                        "pluginsUi.overview.emptyQuery",
+                        'No plugins match "{query}"',
+                        { query: installedQuery },
+                      )
               }
             />
           ) : (
@@ -316,7 +340,10 @@ export function PluginsOverview({
       ) : (
         <ResourceCollectionPage
           id="plugins-collection"
-          description={PLUGINS_INSTALLED_DESCRIPTION}
+          description={t(
+            "pluginsUi.collection.installedDescription",
+            PLUGINS_INSTALLED_DESCRIPTION,
+          )}
           bandClassName={TOOLS_PAGE_BAND_CLASSES}
         >
           {content}

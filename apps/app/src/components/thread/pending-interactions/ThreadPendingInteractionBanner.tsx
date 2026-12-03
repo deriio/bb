@@ -1,3 +1,4 @@
+import { t, tp } from "@bb/i18n";
 import { PendingInteractionShell } from "./PendingInteractionShell";
 import { useMemo, useState, type ReactNode } from "react";
 import {
@@ -226,7 +227,10 @@ function PlanReviewRequestBanner({
 }: PlanReviewRequestBannerProps) {
   const { errorMessage, loadingDecision, submitDecision, submitDisabled } =
     useApprovalDecisionSubmission({
-      fallbackMessage: "Failed to resolve plan review",
+      fallbackMessage: t(
+        "thread.pending.resolvePlanFailed",
+        "Failed to resolve plan review",
+      ),
       interaction,
       threadId,
     });
@@ -234,8 +238,8 @@ function PlanReviewRequestBanner({
   const { plan, planFilePath } = request.review;
   return (
     <PendingInteractionShell
-      label="Plan review"
-      title={approval.reason ?? "Ready to code?"}
+      label={t("thread.pending.planReview", "Plan review")}
+      title={approval.reason ?? t("thread.pending.readyToCode", "Ready to code?")}
       expandedByDefault={!collapsedByDefault}
       errorMessage={errorMessage}
       testId="plan-review-banner"
@@ -292,7 +296,10 @@ function ApprovalPendingInteractionBanner({
 }: ApprovalPendingInteractionBannerProps) {
   const { errorMessage, loadingDecision, submitDecision, submitDisabled } =
     useApprovalDecisionSubmission({
-      fallbackMessage: "Failed to resolve pending interaction",
+      fallbackMessage: t(
+        "thread.pending.resolveFailed",
+        "Failed to resolve pending interaction",
+      ),
       interaction,
       threadId,
     });
@@ -303,7 +310,7 @@ function ApprovalPendingInteractionBanner({
 
   return (
     <PendingInteractionShell
-      label="Approval needed"
+      label={t("thread.pending.approvalNeeded", "Approval needed")}
       title={view.title}
       expandedByDefault={!collapsedByDefault}
       errorMessage={errorMessage}
@@ -333,9 +340,10 @@ function ThreadUserQuestionPendingInteractionBanner({
 
   return (
     <PendingInteractionShell
-      label={
-        questions.length === 1 ? "Question" : `${questions.length} questions`
-      }
+      label={tp("thread.pending.questionCount", questions.length, {
+        one: "Question",
+        other: "{count} questions",
+      })}
       expandedByDefault={!collapsedByDefault}
       testId="user-question-banner"
     >
@@ -479,7 +487,7 @@ function ToolUseAskCard({ ask }: { ask: PendingInteractionToolUseAsk }) {
         ) : (
           <Icon
             name={presentationIconName(ask) ?? "Terminal"}
-            fallback="Terminal"
+            fallback={t("thread.pending.terminalFallback", "Terminal")}
             className="size-3.5 shrink-0"
             style={presentationTintStyle(ask)}
           />
@@ -489,7 +497,9 @@ function ToolUseAskCard({ ask }: { ask: PendingInteractionToolUseAsk }) {
         </span>
       </div>
       {ask.headline !== null ? (
-        <p className="mt-1 text-xs text-muted-foreground">Tool: {ask.tool}</p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          {t("thread.pending.toolLabel", "Tool: {tool}", { tool: ask.tool })}
+        </p>
       ) : null}
       {ask.detail !== null ? (
         <MarkdownPreview
@@ -540,10 +550,11 @@ function CommandPreview({
           className="block w-full border-t border-border px-3 py-1.5 text-left text-xs text-muted-foreground hover:bg-state-hover hover:text-foreground"
         >
           {showsAllLines
-            ? "Show less"
-            : hiddenLineCount === 1
-              ? "Show 1 more line"
-              : `Show ${hiddenLineCount} more lines`}
+            ? t("thread.pending.showLess", "Show less")
+            : tp("thread.pending.showMoreLines", hiddenLineCount, {
+                one: "Show {count} more line",
+                other: "Show {count} more lines",
+              })}
         </button>
       ) : null}
       {detailLines.length > 0 ? (
@@ -624,14 +635,16 @@ function labelForApprovalDecision(
   subjectKind: PendingInteractionApprovalSubject["kind"],
 ): string {
   if (subjectKind === "plan") {
-    return decision === "deny" ? "Keep planning" : "Approve plan";
+    return decision === "deny"
+      ? t("thread.pending.keepPlanning", "Keep planning")
+      : t("thread.pending.approvePlan", "Approve plan");
   }
   switch (decision) {
     case "allow_once":
-      return "Allow once";
+      return t("thread.pending.allowOnce", "Allow once");
     case "allow_for_session":
-      return "Allow for session";
+      return t("thread.pending.allowForSession", "Allow for session");
     case "deny":
-      return "Deny";
+      return t("thread.pending.deny", "Deny");
   }
 }

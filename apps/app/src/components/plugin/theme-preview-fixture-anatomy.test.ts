@@ -257,7 +257,8 @@ const VIEW_FIXTURE_ANCHORS: Record<string, readonly FixtureAnchor[]> = {
     {
       file: "apps/app/src/components/settings/settings-sections.ts",
       mustContain: [
-        '{ icon: "Palette", id: "appearance", label: "Appearance" }',
+        'id: "appearance"',
+        'label: "Appearance"',
       ],
       because:
         "The settings navigation keeps Appearance as a first-class BB settings destination.",
@@ -265,11 +266,11 @@ const VIEW_FIXTURE_ANCHORS: Record<string, readonly FixtureAnchor[]> = {
     {
       file: "apps/app/src/views/SettingsView.tsx",
       mustContain: [
-        '<SettingsSection title="Appearance">',
-        '<SettingsWithControl label="Theme">',
-        'label="Palette"',
+        'title={t("settings.appearance.title", "Appearance")}',
+        't("settings.appearance.theme.label", "Theme")',
+        't("settings.appearance.palette.label", "Palette")',
         "Palettes change bb's colors, including syntax colors in diffs and file previews.",
-        'label="Favicon color"',
+        't("settings.appearance.favicon.label", "Favicon color")',
         "<SplitDimmingSetting />",
       ],
       because:

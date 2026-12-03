@@ -1,4 +1,5 @@
 import { Component, Suspense, type ErrorInfo, type ReactNode } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import { Pill } from "@bb/shared-ui/pill";
 import { useRouteAnchorDelegate } from "@/components/ui/app-route-anchor";
 import { usePluginCss } from "@/lib/plugin-css";
@@ -76,9 +77,12 @@ export function resetAllCrashedPluginSlotsForTest(): void {
 }
 
 function CrashedPluginChip({ pluginId }: { pluginId: string }) {
+  const { t } = useTranslation();
   return (
     <Pill variant="outline" className="text-muted-foreground">
-      plugin {pluginId} crashed
+      {t("pluginsUi.slotMount.crashed", "plugin {pluginId} crashed", {
+        pluginId,
+      })}
     </Pill>
   );
 }

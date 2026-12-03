@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { useMemo, type ReactNode } from "react";
 import { DiffStatsTally } from "../ui/diff-stats-tally";
 import { FilePathLink } from "../ui/file-path-link";
@@ -63,9 +64,14 @@ export function GitDiffCardRawToggle({
   isRaw,
   onToggle,
 }: GitDiffCardRawToggleProps) {
+  const { t } = useTranslation();
   const label = isRaw
-    ? `Show image preview for ${fileLabel}`
-    : `Show raw SVG diff for ${fileLabel}`;
+    ? t("sharedUi.gitDiff.showImagePreview", "Show image preview for {file}", {
+        file: fileLabel,
+      })
+    : t("sharedUi.gitDiff.showRawSvgDiff", "Show raw SVG diff for {file}", {
+        file: fileLabel,
+      });
   return (
     <button
       type="button"
@@ -104,6 +110,7 @@ export function GitDiffCardHeader({
   statSlot,
   actionSlot,
 }: GitDiffCardHeaderProps) {
+  const { t } = useTranslation();
   const isAddedFile = model.changeKind === "added";
   const isDeletedFile = model.changeKind === "deleted";
   const headerInsertions = isDeletedFile ? 0 : model.insertions;
@@ -137,8 +144,18 @@ export function GitDiffCardHeader({
             disabled={!hasChanges}
             aria-label={
               hasChanges
-                ? `${isCollapsed ? "Expand" : "Collapse"} ${model.label}`
-                : `${model.label} has no changes to expand`
+                ? isCollapsed
+                  ? t("sharedUi.gitDiff.expandFile", "Expand {file}", {
+                      file: model.label,
+                    })
+                  : t("sharedUi.gitDiff.collapseFile", "Collapse {file}", {
+                      file: model.label,
+                    })
+                : t(
+                    "sharedUi.gitDiff.noChangesToExpand",
+                    "{file} has no changes to expand",
+                    { file: model.label },
+                  )
             }
             aria-expanded={hasChanges ? !isCollapsed : undefined}
           >
@@ -180,14 +197,22 @@ export function GitDiffCardHeader({
           {copyablePath ? (
             <GitDiffCopyButton
               text={copyablePath}
-              label={`Copy path for ${model.label}`}
+              label={t(
+                "sharedUi.gitDiff.copyPathForFile",
+                "Copy path for {file}",
+                { file: model.label },
+              )}
               className="rounded-md hover:bg-state-hover"
             />
           ) : null}
           {canOpenFile && openablePath && onOpenFileInEditor ? (
             <OpenInEditorButton
               onClick={() => onOpenFileInEditor(openablePath)}
-              label={`Open ${model.label} in editor`}
+              label={t(
+                "sharedUi.gitDiff.openFileInEditor",
+                "Open {file} in editor",
+                { file: model.label },
+              )}
             />
           ) : null}
         </span>

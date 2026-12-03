@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation, type TranslatorFn } from "@bb/i18n/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   type PluginCatalogInstallPlan,
@@ -40,14 +41,26 @@ export type AddPluginInitial = {
 function catalogInstallDescription(
   source: string,
   publisherLabel: string,
+  t: TranslatorFn,
 ): string {
   if (source.startsWith("builtin:")) {
-    return "Install this plugin, bundled with BB.";
+    return t(
+      "pluginsUi.addDialog.builtinDescription",
+      "Install this plugin, bundled with BB.",
+    );
   }
   if (source.startsWith("npm:")) {
-    return `Install this ${publisherLabel} plugin from its listed npm package.`;
+    return t(
+      "pluginsUi.addDialog.npmDescription",
+      "Install this {publisherLabel} plugin from its listed npm package.",
+      { publisherLabel },
+    );
   }
-  return `Install this ${publisherLabel} plugin from its listed source repository.`;
+  return t(
+    "pluginsUi.addDialog.repoDescription",
+    "Install this {publisherLabel} plugin from its listed source repository.",
+    { publisherLabel },
+  );
 }
 
 interface AddPluginDialogProps {
@@ -98,44 +111,91 @@ function buildRequest(
 
 function resolvedSourceRows(
   source: PluginCatalogResolvedSource,
+  t: TranslatorFn,
 ): { label: string; value: string; href?: string }[] {
   if (source.kind === "npm") {
     return [
       {
-        label: "npm package",
+        label: t("pluginsUi.addDialog.source.npmPackage", "npm package"),
         value: `${source.package}@${source.range ?? source.tag ?? "latest"}`,
       },
       ...(source.registry === undefined
         ? []
-        : [{ label: "registry", value: source.registry }]),
+        : [
+            {
+              label: t("pluginsUi.addDialog.source.registry", "registry"),
+              value: source.registry,
+            },
+          ]),
     ];
   }
   return [
-    { label: "repository", value: source.url, href: source.url },
+    {
+      label: t("pluginsUi.addDialog.source.repository", "repository"),
+      value: source.url,
+      href: source.url,
+    },
     ...(source.subdir === undefined
       ? []
-      : [{ label: "subdirectory", value: source.subdir }]),
-    ...(source.ref === undefined ? [] : [{ label: "ref", value: source.ref }]),
+      : [
+          {
+            label: t("pluginsUi.addDialog.source.subdirectory", "subdirectory"),
+            value: source.subdir,
+          },
+        ]),
+    ...(source.ref === undefined
+      ? []
+      : [
+          {
+            label: t("pluginsUi.addDialog.source.ref", "ref"),
+            value: source.ref,
+          },
+        ]),
     ...(source.range === undefined
       ? []
       : [
           {
-            label: "semver range",
+            label: t("pluginsUi.addDialog.source.semverRange", "semver range"),
             value:
               source.tagPrefix === undefined
                 ? source.range
-                : `${source.range} (tags ${source.tagPrefix}vX.Y.Z)`,
+                : t(
+                    "pluginsUi.addDialog.source.semverWithTags",
+                    "{range} (tags {prefix}vX.Y.Z)",
+                    { range: source.range, prefix: source.tagPrefix },
+                  ),
           },
         ]),
     ...(source.resolvedTag === undefined
       ? []
-      : [{ label: "resolves to tag", value: source.resolvedTag }]),
+      : [
+          {
+            label: t(
+              "pluginsUi.addDialog.source.resolvesToTag",
+              "resolves to tag",
+            ),
+            value: source.resolvedTag,
+          },
+        ]),
     ...(source.resolvedCommit === undefined
       ? []
-      : [{ label: "resolves to commit", value: source.resolvedCommit }]),
+      : [
+          {
+            label: t(
+              "pluginsUi.addDialog.source.resolvesToCommit",
+              "resolves to commit",
+            ),
+            value: source.resolvedCommit,
+          },
+        ]),
     ...(source.unresolvedReason === undefined
       ? []
-      : [{ label: "not resolved", value: source.unresolvedReason }]),
+      : [
+          {
+            label: t("pluginsUi.addDialog.source.notResolved", "not resolved"),
+            value: source.unresolvedReason,
+          },
+        ]),
   ];
 }
 
@@ -150,10 +210,11 @@ function MarketplaceSourceDisclosure({
   error: unknown;
   onRetry: () => void;
 }) {
+  const { t } = useTranslation();
   if (pending) {
     return (
       <p className="text-2xs text-subtle-foreground" role="status">
-        Resolving the listed source…
+        {t("pluginsUi.addDialog.resolvingSource", "Resolving the listed source…")}
       </p>
     );
   }
@@ -168,12 +229,24 @@ function MarketplaceSourceDisclosure({
       status === null || status === 408 || status === 429 || status >= 500;
     const message =
       status === 401 || status === 403
-        ? "Source access denied. Check repository permissions."
+        ? t(
+            "pluginsUi.addDialog.errorAccessDenied",
+            "Source access denied. Check repository permissions.",
+          )
         : status === 404
-          ? "Source not found. Check the marketplace listing."
+          ? t(
+              "pluginsUi.addDialog.errorNotFound",
+              "Source not found. Check the marketplace listing.",
+            )
           : retryable
-            ? "Source unavailable. Try again."
-            : "Invalid source. Check the marketplace listing.";
+            ? t(
+                "pluginsUi.addDialog.errorUnavailable",
+                "Source unavailable. Try again.",
+              )
+            : t(
+                "pluginsUi.addDialog.errorInvalid",
+                "Invalid source. Check the marketplace listing.",
+              );
     return (
       <div
         className="flex items-center gap-3 rounded-md border border-warning/20 bg-warning/5 p-3"
@@ -195,7 +268,7 @@ function MarketplaceSourceDisclosure({
             className="h-7 shrink-0 px-2 text-xs"
             onClick={onRetry}
           >
-            Retry
+            {t("pluginsUi.addDialog.retry", "Retry")}
           </Button>
         ) : null}
       </div>
@@ -216,22 +289,28 @@ function MarketplaceSourceDisclosure({
   return (
     <div className="space-y-1.5 rounded-md border border-border bg-muted/30 px-3 py-2">
       <p className="text-2xs text-subtle-foreground">
-        Listed by{" "}
+        {t("pluginsUi.addDialog.listedByPrefix", "Listed by ")}
         <span className="text-foreground">{plan.marketplaceDisplayName}</span>
         {plan.official
-          ? ". BB does not review its plugins."
-          : ", a third-party marketplace that BB does not review."}
+          ? t(
+              "pluginsUi.addDialog.officialNotice",
+              ". BB does not review its plugins.",
+            )
+          : t(
+              "pluginsUi.addDialog.thirdPartyNotice",
+              ", a third-party marketplace that BB does not review.",
+            )}
       </p>
       <dl className="space-y-0.5">
         <div className="flex gap-2">
           <dt className="w-28 shrink-0 text-2xs text-subtle-foreground">
-            author
+            {t("pluginsUi.addDialog.source.author", "author")}
           </dt>
           <dd className="min-w-0 break-all font-mono text-2xs text-foreground">
             {author ?? plan.author.name}
           </dd>
         </div>
-        {resolvedSourceRows(plan.resolvedSource).map((row) => (
+        {resolvedSourceRows(plan.resolvedSource, t).map((row) => (
           <div key={row.label} className="flex gap-2">
             <dt className="w-28 shrink-0 text-2xs text-subtle-foreground">
               {row.label}
@@ -266,6 +345,7 @@ function AddPluginDialogContent({
   onOpenChange: (open: boolean) => void;
   onInstallStarted?: (job: PluginInstallJob) => void;
 }) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [sourceText, setSourceText] = useState("");
   const request = buildRequest(initial, sourceText);
@@ -301,12 +381,23 @@ function AddPluginDialogContent({
     <>
       <DialogHeader>
         <DialogTitle>
-          {initial !== null ? `Install ${initial.displayName}?` : "Add plugin"}
+          {initial !== null
+            ? t("pluginsUi.addDialog.installTitle", "Install {name}?", {
+                name: initial.displayName,
+              })
+            : t("pluginsUi.addDialog.addTitle", "Add plugin")}
         </DialogTitle>
         <DialogDescription>
           {initial === null
-            ? "Install from npm, a Git repository, or a local path."
-            : catalogInstallDescription(initial.source, initial.publisherLabel)}
+            ? t(
+                "pluginsUi.addDialog.directDescription",
+                "Install from npm, a Git repository, or a local path.",
+              )
+            : catalogInstallDescription(
+                initial.source,
+                initial.publisherLabel,
+                t,
+              )}
         </DialogDescription>
       </DialogHeader>
       <div className="space-y-3">
@@ -331,7 +422,7 @@ function AddPluginDialogContent({
               value={sourceText}
               autoFocus
               placeholder="https://github.com/owner/bb-plugin-name"
-              aria-label="Plugin source"
+              aria-label={t("pluginsUi.addDialog.sourceAriaLabel", "Plugin source")}
               className="h-8 font-mono text-xs"
               onChange={(event) => setSourceText(event.target.value)}
             />
@@ -367,7 +458,7 @@ function AddPluginDialogContent({
           variant="outline"
           onClick={() => onOpenChange(false)}
         >
-          Cancel
+          {t("pluginsUi.addDialog.cancel", "Cancel")}
         </Button>
         <Button
           type="button"
@@ -385,7 +476,11 @@ function AddPluginDialogContent({
           {install.isPending ? (
             <Icon name="Spinner" className="animate-spin" />
           ) : null}
-          {`Install ${initial?.displayName ?? "plugin"}`}
+          {initial !== null
+            ? t("pluginsUi.addDialog.installNamedButton", "Install {name}", {
+                name: initial.displayName,
+              })
+            : t("pluginsUi.addDialog.installPluginButton", "Install plugin")}
         </Button>
       </DialogFooter>
     </>

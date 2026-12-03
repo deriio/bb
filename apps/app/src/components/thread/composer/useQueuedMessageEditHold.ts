@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import { useEffect, useRef } from "react";
 import { showMutationErrorToast } from "@/lib/mutation-errors";
 import { BbHttpError, sdk } from "@/lib/sdk";
@@ -49,7 +50,10 @@ export function startQueuedMessageEditHold({
       ) {
         showMutationErrorToast({
           error,
-          fallbackMessage: "Failed to edit queued message",
+          fallbackMessage: t(
+            "thread.composer.editQueuedFailed",
+            "Failed to edit queued message",
+          ),
           lifecycleOperation: "update_queued_message",
         });
         onRejected();

@@ -8,6 +8,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "@bb/i18n/react";
 import type { ExperimentalSidebarFooterCommandKind } from "@get-bb/plugin-sdk/internal/plugin-app-collector";
 import { observeSharedResize } from "@bb/shared-ui/lib/shared-resize-observer";
 import { cn } from "@bb/shared-ui/lib/utils";
@@ -227,6 +228,7 @@ export function PluginSidebarFooterItems({
   const menuRef = useRef<HTMLUListElement>(null);
   const moreRef = useRef<HTMLButtonElement>(null);
   useMeasureSidebarFooterCapacity(menuRef, moreRef);
+  const { t } = useTranslation();
   const isAvailable = (item: FooterItem) =>
     item.kind === "plugin" ||
     builtInActions.some((action) => action.id === item.id);
@@ -375,11 +377,17 @@ export function PluginSidebarFooterItems({
                     onSelect={() => preferences.hideFromFooter(item.key)}
                   >
                     <Icon name="EyeOff" />
-                    Hide from footer
+                    {t(
+                      "pluginsUi.sidebarFooter.hideFromFooter",
+                      "Hide from footer",
+                    )}
                   </ContextMenuItem>
                   <ContextMenuItem onSelect={customize}>
                     <Icon name="SlidersHorizontal" />
-                    Customize footer
+                    {t(
+                      "pluginsUi.sidebarFooter.customizeFooter",
+                      "Customize footer",
+                    )}
                   </ContextMenuItem>
                 </ContextMenuContent>
               </ContextMenu>
@@ -391,18 +399,30 @@ export function PluginSidebarFooterItems({
                 <SidebarMenuButton
                   ref={moreRef}
                   id={SIDEBAR_FOOTER_MORE_ID}
-                  aria-label="More footer actions"
-                  tooltip={{ children: "More", hidden: false, side: "top" }}
+                  aria-label={t(
+                    "pluginsUi.sidebarFooter.moreActions",
+                    "More footer actions",
+                  )}
+                  tooltip={{
+                    children: t("pluginsUi.sidebarFooter.more", "More"),
+                    hidden: false,
+                    side: "top",
+                  }}
                   className={SIDEBAR_FOOTER_ACTION_CLASS}
                 >
                   <Icon name="MoreHorizontal" />
-                  <span className="sr-only">More</span>
+                  <span className="sr-only">
+                    {t("pluginsUi.sidebarFooter.more", "More")}
+                  </span>
                 </SidebarMenuButton>
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 side="top"
                 align="start"
-                mobileTitle="More footer actions"
+                mobileTitle={t(
+                  "pluginsUi.sidebarFooter.moreActions",
+                  "More footer actions",
+                )}
                 onCloseAutoFocus={handleCloseAutoFocus}
               >
                 {hidden.map((item) => (
@@ -419,14 +439,19 @@ export function PluginSidebarFooterItems({
                   onSelect={isCompactViewport ? onCustomize : customize}
                 >
                   <Icon name="SlidersHorizontal" />
-                  Customize footer
+                  {t(
+                    "pluginsUi.sidebarFooter.customizeFooter",
+                    "Customize footer",
+                  )}
                 </DropdownMenuItem>
                 {items.length > 0 && (
                   <DropdownMenuItem
                     onSelect={() => setFooterShown(footerHidden)}
                   >
                     <Icon name={footerHidden ? "Eye" : "EyeOff"} />
-                    {footerHidden ? "Show footer" : "Hide footer"}
+                    {footerHidden
+                      ? t("pluginsUi.sidebarFooter.showFooter", "Show footer")
+                      : t("pluginsUi.sidebarFooter.hideFooter", "Hide footer")}
                   </DropdownMenuItem>
                 )}
               </DropdownMenuContent>

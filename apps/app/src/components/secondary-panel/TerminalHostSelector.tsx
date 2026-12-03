@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import type { Host } from "@bb/domain";
 import { OptionDisplay } from "@bb/shared-ui/option-display";
 import { OptionPicker, type PickerOption } from "@bb/shared-ui/option-picker";
@@ -49,6 +50,7 @@ export function TerminalHostSelector({
   onChange,
   selectedHostId,
 }: TerminalHostSelectorProps) {
+  const { t } = useTranslation();
   const options = useMemo<readonly PickerOption<string>[]>(
     () =>
       hosts.map((host) => ({
@@ -56,16 +58,19 @@ export function TerminalHostSelector({
         label: host.name,
         ...(host.status === "connected"
           ? {}
-          : { disabled: true, disabledReason: "Offline" }),
+          : {
+              disabled: true,
+              disabledReason: t("panels.terminal.offline", "Offline"),
+            }),
       })),
-    [hosts],
+    [hosts, t],
   );
 
   if (isLoading) {
     return (
       <OptionDisplay
-        label="Machine"
-        value="Loading…"
+        label={t("panels.terminal.machineLabel", "Machine")}
+        value={t("panels.terminal.loading", "Loading…")}
         className={CONTROL_CLASS_NAME}
       />
     );
@@ -74,8 +79,8 @@ export function TerminalHostSelector({
   if (hosts.length === 0) {
     return (
       <OptionDisplay
-        label="Machine"
-        value="No machines"
+        label={t("panels.terminal.machineLabel", "Machine")}
+        value={t("panels.terminal.noMachines", "No machines")}
         className={CONTROL_CLASS_NAME}
       />
     );
@@ -89,7 +94,7 @@ export function TerminalHostSelector({
   if (hosts.length === 1) {
     return (
       <OptionDisplay
-        label="Machine"
+        label={t("panels.terminal.machineLabel", "Machine")}
         value={selectedHost.name}
         className={CONTROL_CLASS_NAME}
       />
@@ -99,7 +104,7 @@ export function TerminalHostSelector({
   return (
     <OptionPicker
       align="end"
-      label="Machine"
+      label={t("panels.terminal.machineLabel", "Machine")}
       value={selectedHost.id}
       options={options}
       onChange={onChange}

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { UPDATE_ACTION_ICON } from "@bb/domain/update-state";
 import { Button } from "@bb/shared-ui/button";
@@ -36,6 +37,7 @@ export function PluginDetailReleaseControl({
 }: {
   plugin: PluginListItem;
 }) {
+  const { t } = useTranslation();
   const [detailsOpen, setDetailsOpen] = useState(false);
   const queryClient = useQueryClient();
   const notificationAction = usePluginNotificationAction();
@@ -48,10 +50,13 @@ export function PluginDetailReleaseControl({
       applyPluginUpdateJob({ queryClient, job });
     },
     onError: (error) => {
-      appToast.error("Plugin update failed", {
-        description: `${plugin.name ?? plugin.id} — ${pluginAdminErrorMessage(error)}`,
-        action: notificationAction(plugin.id, "installed"),
-      });
+      appToast.error(
+        t("pluginsUi.updateJobs.failed", "Plugin update failed"),
+        {
+          description: `${plugin.name ?? plugin.id} — ${pluginAdminErrorMessage(error)}`,
+          action: notificationAction(plugin.id, "installed"),
+        },
+      );
     },
   });
 
@@ -66,11 +71,18 @@ export function PluginDetailReleaseControl({
           variant="outline"
           size="sm"
           className="h-6 px-2 text-xs"
-          aria-label={`Review the update of ${plugin.name ?? plugin.id} to ${rangeUpgrade.candidate.label}`}
+          aria-label={t(
+            "pluginsUi.updatesCard.reviewAriaLabel",
+            "Review the update of {name} to {version}",
+            {
+              name: plugin.name ?? plugin.id,
+              version: rangeUpgrade.candidate.label,
+            },
+          )}
           onClick={() => setDetailsOpen(true)}
         >
           <Icon name={UPDATE_ACTION_ICON} className="size-3.5" aria-hidden />
-          Review
+          {t("pluginsUi.updatesCard.review", "Review")}
         </Button>
         <UpdatePluginDialog
           plugin={plugin}
@@ -90,7 +102,11 @@ export function PluginDetailReleaseControl({
         className="h-6 px-2 text-xs"
         disabled={retry.isPending}
         aria-busy={retry.isPending}
-        aria-label={`Retry update to ${availableVersion}`}
+        aria-label={t(
+          "pluginsUi.updatesCard.retryAriaLabel",
+          "Retry update to {version}",
+          { version: availableVersion },
+        )}
         onClick={() => retry.mutate()}
       >
         {retry.isPending ? (
@@ -98,7 +114,7 @@ export function PluginDetailReleaseControl({
         ) : (
           <Icon name="RotateCcw" className="size-3.5" aria-hidden />
         )}
-        Retry
+        {t("pluginsUi.addDialog.retry", "Retry")}
       </Button>
     );
   }
@@ -110,11 +126,15 @@ export function PluginDetailReleaseControl({
         variant="outline"
         size="sm"
         className="h-6 px-2 text-xs"
-        aria-label={`Update ${plugin.name ?? plugin.id} to ${availableVersion}`}
+        aria-label={t(
+          "pluginsUi.updatesCard.updateAriaLabel",
+          "Update {name} to {version}",
+          { name: plugin.name ?? plugin.id, version: availableVersion },
+        )}
         onClick={() => setDetailsOpen(true)}
       >
         <Icon name={UPDATE_ACTION_ICON} className="size-3.5" aria-hidden />
-        Update
+        {t("pluginsUi.updatesCard.update", "Update")}
       </Button>
       <UpdatePluginDialog
         plugin={plugin}
@@ -126,14 +146,25 @@ export function PluginDetailReleaseControl({
 }
 
 function PluginRangeUpgradeStatus({ plugin }: { plugin: PluginListItem }) {
+  const { t } = useTranslation();
   const rangeUpgrade = plugin.updateState.rangeUpgrade;
   if (rangeUpgrade === null) return null;
-  const outside = `${rangeUpgrade.candidate.label} is available outside the version range ${rangeUpgrade.currentRange} this plugin follows.`;
+  const outside = t(
+    "pluginsUi.updatesCard.outsideRange",
+    "{candidate} is available outside the version range {range} this plugin follows.",
+    {
+      candidate: rangeUpgrade.candidate.label,
+      range: rangeUpgrade.currentRange,
+    },
+  );
   const runsHere = rangeUpgrade.reasons.length === 0;
   return (
     <div
       role="status"
-      aria-label="Update outside the version range"
+      aria-label={t(
+        "pluginsUi.updatesCard.outsideRangeAriaLabel",
+        "Update outside the version range",
+      )}
       className="flex min-w-0 items-start gap-2.5"
     >
       <Icon
@@ -146,15 +177,38 @@ function PluginRangeUpgradeStatus({ plugin }: { plugin: PluginListItem }) {
         {runsHere
           ? [
               rangeUpgrade.basis === "catalog"
-                ? `The marketplace now lists ${rangeUpgrade.range}.`
+                ? t(
+                    "pluginsUi.updatesCard.marketplaceNowLists",
+                    "The marketplace now lists {range}.",
+                    { range: rangeUpgrade.range },
+                  )
                 : null,
               rangeUpgrade.breaking
-                ? "It may include breaking changes, so bb won’t install it until you review it."
-                : "Review it to change the range and update.",
+                ? t(
+                    "pluginsUi.updatesCard.breakingReview",
+                    "It may include breaking changes, so bb won’t install it until you review it.",
+                  )
+                : t(
+                    "pluginsUi.updatesCard.reviewToChangeRange",
+                    "Review it to change the range and update.",
+                  ),
             ]
               .filter((part) => part !== null)
               .join(" ")
-          : `${sentence(rangeUpgrade.reasons[0] ?? "it isn’t compatible with this bb")} ${plugin.version} remains installed.`}
+          : t(
+              "pluginsUi.updatesCard.reasonRemainsInstalled",
+              "{reason} {version} remains installed.",
+              {
+                reason: sentence(
+                  rangeUpgrade.reasons[0] ??
+                    t(
+                      "pluginsUi.updatesCard.incompatibleFallback",
+                      "it isn’t compatible with this bb",
+                    ),
+                ),
+                version: plugin.version,
+              },
+            )}
       </p>
     </div>
   );
@@ -165,6 +219,7 @@ export function PluginDetailReleaseStatus({
 }: {
   plugin: PluginListItem;
 }) {
+  const { t } = useTranslation();
   const failure = plugin.updateState.lastFailure;
   const blockedVersion = pluginCompatibilityBlockedVersion(plugin);
   const blockedReasons = plugin.updateState.blockedReasons;
@@ -176,7 +231,7 @@ export function PluginDetailReleaseStatus({
       <div className="flex min-w-0 flex-col gap-2">
         <div
           role="status"
-          aria-label="Update failed"
+          aria-label={t("pluginsUi.updatesCard.updateFailed", "Update failed")}
           className="flex min-w-0 items-start gap-2.5"
         >
           <Icon
@@ -185,8 +240,11 @@ export function PluginDetailReleaseStatus({
             aria-hidden
           />
           <p className="min-w-0 text-xs leading-relaxed text-muted-foreground">
-            bb couldn&rsquo;t activate {failure.label}. It restored{" "}
-            {plugin.version} and its data.
+            {t(
+              "pluginsUi.updatesCard.activateFailedRestored",
+              "bb couldn’t activate {label}. It restored {version} and its data.",
+              { label: failure.label, version: plugin.version },
+            )}
           </p>
         </div>
         {plugin.updateState.availableLabel === null ? (
@@ -203,7 +261,10 @@ export function PluginDetailReleaseStatus({
     return (
       <div
         role="status"
-        aria-label="Update needs attention"
+        aria-label={t(
+          "pluginsUi.updatesCard.updateNeedsAttention",
+          "Update needs attention",
+        )}
         className="flex min-w-0 items-start gap-2.5"
       >
         <Icon
@@ -224,7 +285,9 @@ export function PluginDetailReleaseStatus({
         <span className="font-mono text-xs text-foreground">
           {plugin.updateState.availableLabel}
         </span>
-        <span className="text-xs text-muted-foreground">Available</span>
+        <span className="text-xs text-muted-foreground">
+          {t("pluginsUi.updatesCard.available", "Available")}
+        </span>
       </div>
     );
   }
@@ -237,7 +300,7 @@ export function PluginDetailReleaseStatus({
   return (
     <div
       role="status"
-      aria-label="Update blocked"
+      aria-label={t("pluginsUi.updatesCard.updateBlocked", "Update blocked")}
       className="flex min-w-0 items-start gap-2.5"
     >
       <Icon
@@ -247,15 +310,30 @@ export function PluginDetailReleaseStatus({
       />
       <div className="min-w-0">
         <p className="text-xs leading-relaxed text-muted-foreground">
-          {blockedReasons[0] === undefined
-            ? `${blockedVersion} isn’t compatible with this bb.`
-            : sentence(blockedReasons[0])}{" "}
-          {plugin.version} remains installed. Keep using it and check again when
-          a compatible plugin version is available.
+          {t(
+            "pluginsUi.updatesCard.blockedKeepUsing",
+            "{reason} {version} remains installed. Keep using it and check again when a compatible plugin version is available.",
+            {
+              reason:
+                blockedReasons[0] === undefined
+                  ? t(
+                      "pluginsUi.updatesCard.versionNotCompatiblePeriod",
+                      "{version} isn’t compatible with this bb.",
+                      { version: blockedVersion },
+                    )
+                  : sentence(blockedReasons[0]),
+              version: plugin.version,
+            },
+          )}
         </p>
         {blockedReasons.length > 1 ? (
           <div className="mt-1.5">
-            <DetailsDisclosure summary="Other requirements">
+            <DetailsDisclosure
+              summary={t(
+                "pluginsUi.updatesCard.otherRequirements",
+                "Other requirements",
+              )}
+            >
               <ul className="space-y-1 text-foreground">
                 {blockedReasons.slice(1).map((reason) => (
                   <li key={reason}>{sentence(reason)}</li>

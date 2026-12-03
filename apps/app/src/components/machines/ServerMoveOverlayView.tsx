@@ -1,4 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { t } from "@bb/i18n";
+import { useTranslation } from "@bb/i18n/react";
 import type {
   ServerMoveStatus,
   ServerMoveStep,
@@ -17,36 +19,44 @@ type VisibleServerMoveOverlayContent = Exclude<
   { kind: "arrived" }
 >;
 
-const STEP_STATUS_PRESENTATION: Record<
-  ServerMoveStepStatus,
-  { icon: IconName; iconClassName: string; label: string }
-> = {
-  pending: {
-    icon: "Circle",
-    iconClassName: "text-subtle-foreground/60",
-    label: "Waiting",
-  },
-  running: {
-    icon: "Spinner",
-    iconClassName: "animate-spin text-foreground",
-    label: "In progress",
-  },
-  done: {
-    icon: "CircleCheck",
-    iconClassName: "text-foreground",
-    label: "Done",
-  },
-  failed: {
-    icon: "CircleX",
-    iconClassName: "text-destructive-text",
-    label: "Failed",
-  },
-  skipped: {
-    icon: "Circle",
-    iconClassName: "text-subtle-foreground/40",
-    label: "Skipped",
-  },
-};
+function stepStatusPresentation(status: ServerMoveStepStatus): {
+  icon: IconName;
+  iconClassName: string;
+  label: string;
+} {
+  switch (status) {
+    case "pending":
+      return {
+        icon: "Circle",
+        iconClassName: "text-subtle-foreground/60",
+        label: t("machines.moveOverlay.stepStatus.pending", "Waiting"),
+      };
+    case "running":
+      return {
+        icon: "Spinner",
+        iconClassName: "animate-spin text-foreground",
+        label: t("machines.moveOverlay.stepStatus.running", "In progress"),
+      };
+    case "done":
+      return {
+        icon: "CircleCheck",
+        iconClassName: "text-foreground",
+        label: t("machines.moveOverlay.stepStatus.done", "Done"),
+      };
+    case "failed":
+      return {
+        icon: "CircleX",
+        iconClassName: "text-destructive-text",
+        label: t("machines.moveOverlay.stepStatus.failed", "Failed"),
+      };
+    case "skipped":
+      return {
+        icon: "Circle",
+        iconClassName: "text-subtle-foreground/40",
+        label: t("machines.moveOverlay.stepStatus.skipped", "Skipped"),
+      };
+  }
+}
 
 export interface ServerMoveOverlayViewProps {
   content: VisibleServerMoveOverlayContent;
@@ -168,6 +178,7 @@ function ServerMoveOverlayActions({
   onCancel: () => void;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   if (content.kind === "progress") {
     if (!content.move.cancellable) return null;
     return (
@@ -178,7 +189,9 @@ function ServerMoveOverlayActions({
           disabled={cancelPending}
           onClick={onCancel}
         >
-          {cancelPending ? "Cancelling…" : "Cancel move"}
+          {cancelPending
+            ? t("machines.moveOverlay.cancelling", "Cancelling…")
+            : t("machines.moveOverlay.cancelMove", "Cancel move")}
         </Button>
       </div>
     );
@@ -196,7 +209,9 @@ function ServerMoveOverlayActions({
     return (
       <div className="flex justify-end">
         <Button asChild variant="outline">
-          <a href={content.destination}>Open the new address</a>
+          <a href={content.destination}>
+            {t("machines.moveOverlay.openNewAddress", "Open the new address")}
+          </a>
         </Button>
       </div>
     );
@@ -207,7 +222,7 @@ function ServerMoveOverlayActions({
   return (
     <div className="flex justify-end">
       <Button type="button" onClick={onClose}>
-        Close
+        {t("machines.moveOverlay.close", "Close")}
       </Button>
     </div>
   );
@@ -222,6 +237,7 @@ function ServerMoveRecoveryActions({
   cancelPending: boolean;
   onAbandon: () => void;
 }) {
+  const { t } = useTranslation();
   const [confirming, setConfirming] = useState(false);
   if (!confirming) {
     return (
@@ -231,7 +247,7 @@ function ServerMoveRecoveryActions({
           variant="outline"
           onClick={() => setConfirming(true)}
         >
-          Abandon move…
+          {t("machines.moveOverlay.abandonMoveEllipsis", "Abandon move…")}
         </Button>
       </div>
     );
@@ -239,7 +255,11 @@ function ServerMoveRecoveryActions({
   return (
     <div className="space-y-3">
       <p className="text-sm text-destructive-text">
-        {`Abandon only if ${targetHostName} isn't running the server. If it already took over, two servers will run with the same data.`}
+        {t(
+          "machines.moveOverlay.abandonWarning",
+          "Abandon only if {name} isn't running the server. If it already took over, two servers will run with the same data.",
+          { name: targetHostName },
+        )}
       </p>
       <div className="flex justify-end gap-2">
         <Button
@@ -248,7 +268,7 @@ function ServerMoveRecoveryActions({
           disabled={cancelPending}
           onClick={() => setConfirming(false)}
         >
-          Keep waiting
+          {t("machines.moveOverlay.keepWaiting", "Keep waiting")}
         </Button>
         <Button
           type="button"
@@ -256,7 +276,9 @@ function ServerMoveRecoveryActions({
           disabled={cancelPending}
           onClick={onAbandon}
         >
-          {cancelPending ? "Abandoning…" : "Abandon move"}
+          {cancelPending
+            ? t("machines.moveOverlay.abandoning", "Abandoning…")
+            : t("machines.moveOverlay.abandonMove", "Abandon move")}
         </Button>
       </div>
     </div>
@@ -271,24 +293,54 @@ function overlayTitle(content: VisibleServerMoveOverlayContent): string {
   const name = content.move.targetHostName;
   switch (content.kind) {
     case "progress":
-      return `Moving server to ${name}`;
+      return t(
+        "machines.moveOverlay.title.progress",
+        "Moving server to {name}",
+        { name },
+      );
     case "recovery":
-      return `Couldn't confirm the switch to ${name}`;
+      return t(
+        "machines.moveOverlay.title.recovery",
+        "Couldn't confirm the switch to {name}",
+        { name },
+      );
     case "waiting":
-      return `Starting the server on ${name}…`;
+      return t(
+        "machines.moveOverlay.title.waiting",
+        "Starting the server on {name}…",
+        { name },
+      );
     case "redirecting":
-      return `Server moved to ${name}`;
+      return t(
+        "machines.moveOverlay.title.redirecting",
+        "Server moved to {name}",
+        { name },
+      );
     case "reconnecting":
-      return `Reconnecting to ${name}…`;
+      return t(
+        "machines.moveOverlay.title.reconnecting",
+        "Reconnecting to {name}…",
+        { name },
+      );
     case "ended":
       if (isAbandonedSwitch(content.move)) {
-        return "Server move abandoned";
+        return t(
+          "machines.moveOverlay.title.abandonedSwitch",
+          "Server move abandoned",
+        );
       }
       return content.move.state === "cancelled"
-        ? "Server move cancelled"
-        : `Couldn't move the server to ${name}`;
+        ? t("machines.moveOverlay.title.cancelled", "Server move cancelled")
+        : t(
+            "machines.moveOverlay.title.failed",
+            "Couldn't move the server to {name}",
+            { name },
+          );
     case "abandoned":
-      return "Server move stopped";
+      return t(
+        "machines.moveOverlay.title.abandoned",
+        "Server move stopped",
+      );
   }
 }
 
@@ -297,42 +349,91 @@ function overlayDescription(content: VisibleServerMoveOverlayContent): string {
   switch (content.kind) {
     case "progress":
       return content.move.state === "switching"
-        ? `Every machine and app is switching over to ${name}. The move can't be cancelled now.`
-        : `bb is copying the server to ${name}.`;
+        ? t(
+            "machines.moveOverlay.desc.switching",
+            "Every machine and app is switching over to {name}. The move can't be cancelled now.",
+            { name },
+          )
+        : t(
+            "machines.moveOverlay.desc.copying",
+            "bb is copying the server to {name}.",
+            { name },
+          );
     case "recovery":
-      return `${name} didn't confirm that it took over, so this server stays up but read-only. bb keeps checking and finishes the move as soon as ${name} answers.`;
+      return t(
+        "machines.moveOverlay.desc.recovery",
+        "{name} didn't confirm that it took over, so this server stays up but read-only. bb keeps checking and finishes the move as soon as {name} answers.",
+        { name },
+      );
     case "waiting":
       return content.destinationState === "activating"
-        ? `${name} is switching over to the new server. This page opens it as soon as it's ready.`
-        : `The server on ${name} is starting. This page opens ${content.move.serverUrl} as soon as it answers.`;
+        ? t(
+            "machines.moveOverlay.desc.waitingActivating",
+            "{name} is switching over to the new server. This page opens it as soon as it's ready.",
+            { name },
+          )
+        : t(
+            "machines.moveOverlay.desc.waitingStarting",
+            "The server on {name} is starting. This page opens {serverUrl} as soon as it answers.",
+            { name, serverUrl: content.move.serverUrl },
+          );
     case "redirecting":
-      return `Opening the server at ${content.move.serverUrl}…`;
+      return t(
+        "machines.moveOverlay.desc.redirecting",
+        "Opening the server at {serverUrl}…",
+        { serverUrl: content.move.serverUrl },
+      );
     case "reconnecting":
-      return `The server on ${name} is starting. This page reconnects as soon as it answers.`;
+      return t(
+        "machines.moveOverlay.desc.reconnecting",
+        "The server on {name} is starting. This page reconnects as soon as it answers.",
+        { name },
+      );
     case "ended":
       if (isAbandonedSwitch(content.move)) {
-        return `The server keeps running here. If ${name} took over anyway, stop the server there.`;
+        return t(
+          "machines.moveOverlay.desc.abandonedSwitch",
+          "The server keeps running here. If {name} took over anyway, stop the server there.",
+          { name },
+        );
       }
       return content.move.state === "cancelled"
-        ? "The server keeps running where it was."
+        ? t(
+            "machines.moveOverlay.desc.cancelled",
+            "The server keeps running where it was.",
+          )
         : (content.move.error?.message ??
-            "The move stopped before it finished.");
+            t(
+              "machines.moveOverlay.desc.failedDefault",
+              "The move stopped before it finished.",
+            ));
     case "abandoned":
-      return `The server restarted before the move to ${name} finished, so nothing switched over.`;
+      return t(
+        "machines.moveOverlay.desc.abandoned",
+        "The server restarted before the move to {name} finished, so nothing switched over.",
+        { name },
+      );
   }
 }
 
 function overlayNote(content: VisibleServerMoveOverlayContent): string | null {
   if (content.kind === "recovery") {
     const name = content.move.targetHostName;
-    return `If ${name} isn't running the server, abandon the move to keep the server here. If this server stops, run bb server unlock on this computer.`;
+    return t(
+      "machines.moveOverlay.note.recovery",
+      "If {name} isn't running the server, abandon the move to keep the server here. If this server stops, run bb server unlock on this computer.",
+      { name },
+    );
   }
   if (
     content.kind === "ended" &&
     content.move.state === "failed" &&
     content.move.error?.step !== "switch"
   ) {
-    return "The server keeps running where it was.";
+    return t(
+      "machines.moveOverlay.note.failed",
+      "The server keeps running where it was.",
+    );
   }
   return null;
 }
@@ -344,10 +445,14 @@ export function ServerMoveStepList({
   steps: readonly ServerMoveStep[];
   targetHostName: string;
 }) {
+  const { t } = useTranslation();
   return (
-    <ol className="space-y-2" aria-label="Move steps">
+    <ol
+      className="space-y-2"
+      aria-label={t("machines.moveOverlay.stepsAriaLabel", "Move steps")}
+    >
       {steps.map((step) => {
-        const presentation = STEP_STATUS_PRESENTATION[step.status];
+        const presentation = stepStatusPresentation(step.status);
         return (
           <li
             key={step.id}
@@ -378,7 +483,9 @@ export function ServerMoveStepList({
                 <span className="sr-only">{`, ${presentation.label}`}</span>
               </p>
               {step.status === "skipped" ? (
-                <p className="text-xs text-subtle-foreground">Skipped</p>
+                <p className="text-xs text-subtle-foreground">
+                  {t("machines.moveOverlay.stepStatus.skipped", "Skipped")}
+                </p>
               ) : step.message === null ? null : (
                 <p className="text-xs break-words text-subtle-foreground">
                   {step.message}

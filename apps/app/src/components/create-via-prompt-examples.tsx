@@ -1,3 +1,4 @@
+import { useTranslation, type TranslatorFn } from "@bb/i18n/react";
 import {
   ResourceCreateButton,
   type ResourceCreateMenuAction,
@@ -13,53 +14,6 @@ import { CREATE_PLUGIN_PROMPT, CREATE_SKILL_PROMPT } from "@bb/client-core";
 
 type CreateViaPromptKind = "skill" | "plugin";
 
-interface Example {
-  label: string;
-  icon: IconName;
-  description: string;
-  prompt?: string;
-}
-
-interface KindConfig {
-  prefix: string;
-  examples: readonly Example[];
-}
-
-const CONFIG: Record<CreateViaPromptKind, KindConfig> = {
-  skill: {
-    prefix: CREATE_SKILL_PROMPT,
-    examples: [
-      {
-        label: "PR review",
-        icon: "GitPullRequest",
-        description:
-          "reviews a GitHub PR, checks changed files, runs focused tests, and returns blocking findings first",
-      },
-      {
-        label: "Release notes",
-        icon: "FileText",
-        description:
-          "turns merged PRs into concise customer-facing release notes with links and risk notes",
-      },
-      {
-        label: "Incident debug",
-        icon: "Bug",
-        description:
-          "collects logs, recent deploys, and failing checks before proposing the smallest fix",
-      },
-    ],
-  },
-  plugin: {
-    prefix: CREATE_PLUGIN_PROMPT,
-    examples: BROWSE_ARCHETYPES.map((archetype) => ({
-      label: archetype.title,
-      icon: archetype.icon,
-      description: archetype.hook,
-      prompt: briefPrompt(archetype),
-    })),
-  },
-};
-
 interface CreateExample {
   label: string;
   icon: IconName;
@@ -67,18 +21,46 @@ interface CreateExample {
   prompt: string;
 }
 
-function getCreateExamples(kind: CreateViaPromptKind): {
-  examples: CreateExample[];
-} {
-  const config = CONFIG[kind];
-  return {
-    examples: config.examples.map((example) => ({
-      label: example.label,
-      icon: example.icon,
-      description: example.description,
-      prompt: example.prompt ?? `${config.prefix}${example.description}.`,
-    })),
-  };
+const SKILL_RAW_DESCRIPTIONS = {
+  pr: "reviews a GitHub PR, checks changed files, runs focused tests, and returns blocking findings first",
+  release:
+    "turns merged PRs into concise customer-facing release notes with links and risk notes",
+  incident:
+    "collects logs, recent deploys, and failing checks before proposing the smallest fix",
+} as const;
+
+function getCreateExamples(
+  kind: CreateViaPromptKind,
+  t: TranslatorFn,
+): CreateExample[] {
+  if (kind === "skill") {
+    return [
+      {
+        label: t("createEx.prLabel", "PR review"),
+        icon: "GitPullRequest",
+        description: t("createEx.prDesc", SKILL_RAW_DESCRIPTIONS.pr),
+        prompt: `${CREATE_SKILL_PROMPT}${SKILL_RAW_DESCRIPTIONS.pr}.`,
+      },
+      {
+        label: t("createEx.relLabel", "Release notes"),
+        icon: "FileText",
+        description: t("createEx.relDesc", SKILL_RAW_DESCRIPTIONS.release),
+        prompt: `${CREATE_SKILL_PROMPT}${SKILL_RAW_DESCRIPTIONS.release}.`,
+      },
+      {
+        label: t("createEx.incLabel", "Incident debug"),
+        icon: "Bug",
+        description: t("createEx.incDesc", SKILL_RAW_DESCRIPTIONS.incident),
+        prompt: `${CREATE_SKILL_PROMPT}${SKILL_RAW_DESCRIPTIONS.incident}.`,
+      },
+    ];
+  }
+  return BROWSE_ARCHETYPES.map((archetype) => ({
+    label: archetype.title,
+    icon: archetype.icon,
+    description: archetype.hook,
+    prompt: briefPrompt(archetype) ?? `${CREATE_PLUGIN_PROMPT}${archetype.hook}.`,
+  }));
 }
 
 interface CreateWithTemplatesButtonProps {
@@ -96,13 +78,15 @@ export function CreateWithTemplatesButton({
   compactWhenNarrow,
   onCreate,
 }: CreateWithTemplatesButtonProps) {
-  const { examples } = getCreateExamples(kind);
-  const templateGroups: readonly ResourceCreateTemplateGroup[] | undefined =
+  const { t } = useTranslation();
+  const examples = getCreateExamples(kind, t);
+  const examplesLabel = t("createEx.examples", "Examples");
+  const templateGroups: readonly ResourceCreateTemplateGroup[] =
     kind === "plugin"
       ? [
-          { label: "Examples", templates: examples },
+          { label: examplesLabel, templates: examples },
           {
-            label: "Capabilities",
+            label: t("createEx.capabilities", "Capabilities"),
             templates: UTILITY_EXAMPLES.map((example) => ({
               label: example.label,
               icon: example.icon,
@@ -111,7 +95,7 @@ export function CreateWithTemplatesButton({
             })),
           },
         ]
-      : undefined;
+      : [{ label: examplesLabel, templates: examples }];
   return (
     <ResourceCreateButton
       label={label}

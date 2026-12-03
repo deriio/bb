@@ -5,6 +5,7 @@ import {
   type MouseEvent,
   type ReactNode,
 } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import type { Action, ExternalToast } from "sonner";
 import { Button } from "@bb/shared-ui/button";
 import { Icon, type IconName } from "@bb/shared-ui/icon";
@@ -140,6 +141,7 @@ function AppToastOverflowText({
   onShowMore,
   testId,
 }: AppToastOverflowTextProps) {
+  const { t } = useTranslation();
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const [truncated, setTruncated] = useState(false);
 
@@ -175,7 +177,7 @@ function AppToastOverflowText({
           className="h-auto shrink-0 px-0 py-0 text-xs text-muted-foreground underline underline-offset-4"
           onClick={onShowMore}
         >
-          Show more
+          {t("pluginsUi.ui.toast.showMore", "Show more")}
         </Button>
       ) : null}
     </div>
@@ -193,6 +195,7 @@ export function AppToastContent({
   title,
   tone,
 }: AppToastContentProps) {
+  const { t } = useTranslation();
   const hasActions = action !== undefined || cancel !== undefined;
   const showNotification = () => {
     dismissToast(id);
@@ -252,7 +255,10 @@ export function AppToastContent({
             variant="ghost"
             size="icon"
             className="-mr-1 -mt-1 size-6 shrink-0 text-muted-foreground"
-            aria-label="Dismiss notification"
+            aria-label={t(
+              "pluginsUi.ui.toast.dismissAriaLabel",
+              "Dismiss notification",
+            )}
             onClick={() => (onDismiss ? onDismiss() : dismissToast(id))}
           >
             <Icon

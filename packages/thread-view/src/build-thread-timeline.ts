@@ -75,6 +75,7 @@ import {
 import { extractThreadTimelineModelFallback } from "./model-fallback-extraction.js";
 import { extractThreadTimelinePendingTodos } from "./todo-snapshot-extraction.js";
 import { buildTimelineErrorDisplay } from "./error-display.js";
+import { provisioningTitleForStatus } from "./provisioning-helpers.js";
 
 interface ThreadTimelineFromEventsBaseOptions {
   completedTurnDisplay: CompletedTurnDisplay;
@@ -492,12 +493,7 @@ function provisioningTerminalDetailLine(
     return null;
   }
 
-  const label =
-    message.status === "completed"
-      ? "Provisioned thread"
-      : message.status === "error"
-        ? "Provisioning thread failed"
-        : "Provisioning thread interrupted";
+  const label = provisioningTitleForStatus(message.status);
   return `${label} (${durationToCompactString(elapsedMs)})`;
 }
 

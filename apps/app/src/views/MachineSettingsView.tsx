@@ -1,5 +1,7 @@
 import { MachineLifecycleNoticeContent } from "@/components/machines/MachineLifecycleNotice";
 import { useMemo, useState, type ComponentProps } from "react";
+import { t as translate } from "@bb/i18n";
+import { useTranslation } from "@bb/i18n/react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import type { Host, PermissionMode } from "@bb/domain";
 import type { SystemMachineProvider } from "@bb/server-contract";
@@ -100,7 +102,9 @@ function headerMeta({
   const parts: string[] = [machineStatusLabel({ host, now })];
   if (platformLabel !== null) parts.push(platformLabel);
   parts.push(
-    `paired ${formatRelativeTime({ timestamp: host.createdAt, now })}`,
+    translate("machines.detail.pairedAt", "paired {time}", {
+      time: formatRelativeTime({ timestamp: host.createdAt, now }),
+    }),
   );
   return parts.join(" · ");
 }
@@ -116,8 +120,12 @@ function PermissionLimitCards({
   onSelect,
   value,
 }: PermissionLimitCardProps) {
+  const { t } = useTranslation();
   return (
-    <div role="radiogroup" aria-label="Permission limit">
+    <div
+      role="radiogroup"
+      aria-label={t("machines.detail.permissionLimit", "Permission limit")}
+    >
       <SettingsRowList>
         {PERMISSION_MODE_OPTIONS.map((option) => {
           const selected = option.value === value;
@@ -202,6 +210,7 @@ export function MachineSettingsHeader({
   canMoveServerHere: boolean;
   onMoveServerHere: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="space-y-3">
       <Link
@@ -209,7 +218,7 @@ export function MachineSettingsHeader({
         className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
       >
         <Icon name="ChevronLeft" className="size-3.5" />
-        Machines
+        {t("machines.detail.backLink", "Machines")}
       </Link>
       <div className="flex min-w-0 items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
@@ -217,8 +226,16 @@ export function MachineSettingsHeader({
             <h1 className="min-w-0 text-sm font-semibold text-foreground">
               <MachineLabel host={host} machineProvider={machineProvider} />
             </h1>
-            {isThisMachine ? <SettingsBadge>This machine</SettingsBadge> : null}
-            {showServerBadge ? <SettingsBadge>Server</SettingsBadge> : null}
+            {isThisMachine ? (
+              <SettingsBadge>
+                {t("machines.detail.thisMachineBadge", "This machine")}
+              </SettingsBadge>
+            ) : null}
+            {showServerBadge ? (
+              <SettingsBadge>
+                {t("machines.detail.serverBadge", "Server")}
+              </SettingsBadge>
+            ) : null}
           </div>
           <div className="flex min-w-0 items-center gap-2">
             <MachineStatusDot tone={machineStatusTone(host)} />
@@ -238,7 +255,9 @@ export function MachineSettingsHeader({
             onRetryCleanup={onRetryCleanup}
           />
           <ResourceOverflowMenu
-            label={`${host.name} actions`}
+            label={t("machines.settings.actionsAria", "{name} actions", {
+              name: host.name,
+            })}
             items={machineActions({
               host,
               machineProvider,
@@ -257,6 +276,7 @@ export function MachineSettingsHeader({
 }
 
 export function MachineSettingsView() {
+  const { t, tp } = useTranslation();
   const { hostId } = useParams<{ hostId: string }>();
   const navigate = useNavigate();
   const [openedAt] = useState(Date.now);
@@ -353,7 +373,9 @@ export function MachineSettingsView() {
     return (
       <PageShell contentClassName="pt-4 md:pt-5">
         <div className="mx-auto w-full max-w-3xl">
-          <p className="text-sm text-muted-foreground">Loading…</p>
+          <p className="text-sm text-muted-foreground">
+            {t("machines.settings.loading", "Loading…")}
+          </p>
         </div>
       </PageShell>
     );
@@ -368,10 +390,10 @@ export function MachineSettingsView() {
             className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
           >
             <Icon name="ChevronLeft" className="size-3.5" />
-            Machines
+            {t("machines.detail.backLink", "Machines")}
           </Link>
           <p className="text-sm text-muted-foreground">
-            Machine is no longer paired.
+            {t("machines.detail.notPaired", "Machine is no longer paired.")}
           </p>
         </div>
       </PageShell>
@@ -419,8 +441,11 @@ export function MachineSettingsView() {
         />
 
         <SettingsSection
-          title="Permission limit"
-          description={PERMISSION_LIMIT_DESCRIPTION}
+          title={t("machines.detail.permissionLimit", "Permission limit")}
+          description={t(
+            "machines.detail.permissionLimitDescription",
+            PERMISSION_LIMIT_DESCRIPTION,
+          )}
         >
           <PermissionLimitCards
             value={host.maxPermissionMode}
@@ -432,7 +457,11 @@ export function MachineSettingsView() {
                   onError: (error) => {
                     showMutationErrorToast({
                       error,
-                      fallbackMessage: `Couldn't change the permission limit for ${host.name}.`,
+                      fallbackMessage: t(
+                        "machines.detail.permissionLimitError",
+                        "Couldn't change the permission limit for {name}.",
+                        { name: host.name },
+                      ),
                     });
                   },
                 },
@@ -441,15 +470,29 @@ export function MachineSettingsView() {
           />
         </SettingsSection>
 
-        <SettingsSection title="Provider CLIs">
+        <SettingsSection
+          title={t("machines.detail.providerClisTitle", "Provider CLIs")}
+        >
           <SettingsRowList>
-            <SettingsDetailRow label="Installed">
+            <SettingsDetailRow
+              label={t("machines.detail.installedLabel", "Installed")}
+            >
               {host.status !== "connected" ? (
-                <span>Unavailable while offline</span>
+                <span>
+                  {t(
+                    "machines.detail.offlineUnavailable",
+                    "Unavailable while offline",
+                  )}
+                </span>
               ) : machine?.statusPending ? (
-                <span>Checking…</span>
+                <span>{t("machines.detail.checking", "Checking…")}</span>
               ) : machine?.statusError ? (
-                <span>Status unavailable</span>
+                <span>
+                  {t(
+                    "machines.detail.statusUnavailable",
+                    "Status unavailable",
+                  )}
+                </span>
               ) : (
                 <>
                   {installedProviders.length > 0 ? (
@@ -484,7 +527,9 @@ export function MachineSettingsView() {
                       ))}
                     </span>
                   ) : (
-                    <span>None installed</span>
+                    <span>
+                      {t("machines.detail.noneInstalled", "None installed")}
+                    </span>
                   )}
                   {updateIssueCount > 0 ? (
                     <Link
@@ -496,7 +541,12 @@ export function MachineSettingsView() {
                         size="sm"
                         className="border-attention/50 bg-surface-attention text-warning-text transition-colors hover:border-attention hover:text-foreground"
                       >
-                        {updateIssueCount} to fix
+                        {tp(
+                          "machines.detail.updatesToFix",
+                          updateIssueCount,
+                          { one: "{count} to fix", other: "{count} to fix" },
+                          { count: updateIssueCount },
+                        )}
                       </Pill>
                     </Link>
                   ) : null}
@@ -506,11 +556,15 @@ export function MachineSettingsView() {
           </SettingsRowList>
         </SettingsSection>
 
-        <SettingsSection title="Machine information">
+        <SettingsSection
+          title={t("machines.detail.infoTitle", "Machine information")}
+        >
           <SettingsRowList>
-            <SettingsDetailRow label="Projects">
+            <SettingsDetailRow
+              label={t("machines.detail.projectsLabel", "Projects")}
+            >
               {projects.length === 0 ? (
-                <span>None</span>
+                <span>{t("machines.detail.noneProjects", "None")}</span>
               ) : (
                 <span className="min-w-0 truncate">
                   {projects.map((project, index) => (
@@ -527,8 +581,12 @@ export function MachineSettingsView() {
                 </span>
               )}
             </SettingsDetailRow>
-            <SettingsDetailRow label="Updates">
-              <span>{updateStatus ?? "Up to date"}</span>
+            <SettingsDetailRow
+              label={t("machines.detail.updatesLabel", "Updates")}
+            >
+              <span>
+                {updateStatus ?? t("machines.detail.upToDate", "Up to date")}
+              </span>
               {hostCanRetryUpdate(host) ? (
                 <Button
                   type="button"
@@ -540,13 +598,19 @@ export function MachineSettingsView() {
                     retryHostUpdate.mutate(host.id, {
                       onSuccess: () => {
                         appToast.success(
-                          `Update retry requested for ${host.name}`,
+                          t(
+                            "machines.settings.toastRetryUpdate",
+                            "Update retry requested for {name}",
+                            { name: host.name },
+                          ),
                         );
                       },
                     })
                   }
                 >
-                  {retryHostUpdate.isPending ? "Retrying…" : "Retry update"}
+                  {retryHostUpdate.isPending
+                    ? t("machines.detail.retrying", "Retrying…")
+                    : t("machines.detail.retryUpdate", "Retry update")}
                 </Button>
               ) : null}
             </SettingsDetailRow>
@@ -558,11 +622,18 @@ export function MachineSettingsView() {
         ) : null}
 
         <SettingsSection
-          title="Danger zone"
+          title={t("machines.detail.dangerTitle", "Danger zone")}
           description={
             isPrimary
               ? serverMachineRemoveDisabledReason(serverMoveEnabled)
-              : `Revokes ${host.name}'s access to this server. ${machineRemovalConsequences(host)}`
+              : t(
+                  "machines.detail.dangerDescription",
+                  "Revokes {name}'s access to this server. {consequences}",
+                  {
+                    name: host.name,
+                    consequences: machineRemovalConsequences(host),
+                  },
+                )
           }
         >
           <SettingsRowList>
@@ -574,7 +645,7 @@ export function MachineSettingsView() {
                 disabled={isPrimary}
                 onClick={() => setRemoveOpen(true)}
               >
-                Remove machine
+                {t("machines.detail.removeButton", "Remove machine")}
               </Button>
             </SettingsRow>
           </SettingsRowList>
@@ -588,7 +659,10 @@ export function MachineSettingsView() {
           renameHost.isError
             ? getMutationErrorMessage({
                 error: renameHost.error,
-                fallbackMessage: "Couldn't rename the machine.",
+                fallbackMessage: t(
+                  "machines.settings.renameError",
+                  "Couldn't rename the machine.",
+                ),
               })
             : null
         }

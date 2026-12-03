@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import { type RefObject, useLayoutEffect } from "react";
 import { atom, useAtom, useAtomValue, useSetAtom } from "jotai";
 import { observeSharedResize } from "@bb/shared-ui/lib/shared-resize-observer";
@@ -47,13 +48,6 @@ export type FooterItem = { key: string; label: string; icon: string } & (
   | { kind: "builtin"; id: BuiltinFooterId }
   | { kind: "plugin"; slot: PluginSidebarFooterItemSlot }
 );
-const SETTINGS_FOOTER_ITEM: FooterItem = {
-  kind: "builtin",
-  id: "settings",
-  key: "builtin:settings",
-  label: "Settings",
-  icon: "Settings",
-};
 
 export function footerPreferenceKey(item: {
   pluginId: string;
@@ -69,12 +63,22 @@ export function useSidebarFooterPreferences() {
   const capacity = useAtomValue(sidebarFooterCapacityAtom);
   const hasRail = useSidebarNavigationPlacement() === "rail";
   const items: FooterItem[] = [
-    ...(hasRail ? [] : [SETTINGS_FOOTER_ITEM]),
+    ...(hasRail
+      ? []
+      : [
+          {
+            kind: "builtin" as const,
+            id: "settings" as const,
+            key: "builtin:settings",
+            label: t("common.settings", "Settings"),
+            icon: "Settings",
+          },
+        ]),
     {
       kind: "builtin",
       id: "mobile",
       key: "builtin:mobile",
-      label: "Mobile apps",
+      label: t("sidebar.footer.mobileApps", "Mobile apps"),
       icon: "Smartphone",
     },
     ...sidebarFooterItems.map((slot): FooterItem => ({
@@ -88,7 +92,7 @@ export function useSidebarFooterPreferences() {
       kind: "builtin",
       id: "report-bug",
       key: "builtin:report-bug",
-      label: "Report a bug",
+      label: t("sidebar.footer.reportBug", "Report a bug"),
       icon: "Bug",
     },
   ];

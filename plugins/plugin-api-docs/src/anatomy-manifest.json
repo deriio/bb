@@ -34,7 +34,7 @@
       "sources": [
         {
           "path": "apps/app/src/components/thread/timeline/MessageMetadata.tsx",
-          "anchors": ["aria-label=\"Message metadata\"", "<PluginSlotMount", "<slot.component message={message} />"]
+          "anchors": ["aria-label={t(\"thread.timeline.messageMetadata\", \"Message metadata\")}", "<PluginSlotMount", "<slot.component message={message} />"]
         },
         {
           "path": "apps/app/src/components/thread/timeline/ThreadTimelineRows.tsx",
@@ -389,8 +389,8 @@
           "path": "apps/app/src/components/plugin/PluginSettings.tsx",
           "anchors": [
             "<Switch",
-            "placeholder={isSecret ? (secretIsSet ? \"[set]\" : \"[not set]\") : undefined}",
-            "<ResourceDetailConfigurationSection label=\"Configuration\">"
+            "t(\"pluginsUi.settings.secretSet\", \"[set]\")",
+            "t(\"pluginsUi.settings.configuration\", \"Configuration\")"
           ]
         }
       ]
@@ -425,8 +425,8 @@
         {
           "path": "apps/app/src/components/tools/PluginDetail.tsx",
           "anchors": [
-            "label=\"Details\"",
-            "label={updatesWithBb ? \"Delivery\" : \"Installed\"}",
+            "t(\"tools.pluginDetail.detailsLabel\", \"Details\")",
+            "t(\"tools.pluginDetail.deliveryLabel\", \"Delivery\")",
             "<PluginIncludes plugin={plugin} configurationPath={configurationPath} />"
           ]
         }

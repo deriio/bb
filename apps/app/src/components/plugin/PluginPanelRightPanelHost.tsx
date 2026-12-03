@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { AppPanelTabsPublisher } from "@/lib/app-panel-tabs";
 import {
   useCallback,
@@ -214,6 +215,7 @@ export function PluginPanelRightPanelHost({
   flushPageInsets?: boolean;
   paneId?: string;
 }) {
+  const { t } = useTranslation();
   const navPanels = usePluginSlotKind("navPanels");
   const panel =
     navPanels.find(
@@ -904,7 +906,9 @@ export function PluginPanelRightPanelHost({
     ],
   );
 
-  const toggleLabel = isOpen ? "Hide right panel" : "Show right panel";
+  const toggleLabel = isOpen
+    ? t("pluginsUi.panelRightPanel.hide", "Hide right panel")
+    : t("pluginsUi.panelRightPanel.show", "Show right panel");
   const toggleIconName = RIGHT_PANEL_TOGGLE_ICON_NAME;
   const page = (
     <div
@@ -923,7 +927,7 @@ export function PluginPanelRightPanelHost({
         panelGroupKey={`plugin-panel-host:${panelHostId}`}
         resetKey={panelStateId}
         contentKey={panelStateId}
-        drawerLabel="Right panel"
+        drawerLabel={t("pluginsUi.panelRightPanel.drawerLabel", "Right panel")}
         drawerFallback={null}
         mainPanelId={`plugin-panel-main-${panelHostId}`}
         collapse={{

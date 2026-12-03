@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "@bb/i18n/react";
 import { Button } from "@bb/shared-ui/button";
 import { usePersistentOverlayFocus } from "@bb/shared-ui/responsive-overlay";
 import { usePortalScopeProps } from "@/lib/portal-scope";
@@ -100,6 +101,7 @@ function LightboxZoomableImage({
   src,
   viewport,
 }: LightboxZoomableImageProps) {
+  const { t } = useTranslation();
   const imageRef = useRef<HTMLImageElement>(null);
   const constrainView = useCallback(
     (view: PanZoomView) => {
@@ -156,7 +158,10 @@ function LightboxZoomableImage({
           size="icon"
           className="absolute left-[max(0.5rem,env(safe-area-inset-left))] top-[max(0.5rem,env(safe-area-inset-top))] size-11 rounded-full bg-black/45 text-white hover:bg-black/60 hover:text-white"
           onClick={resetView}
-          aria-label="Fit image to screen"
+          aria-label={t(
+            "pluginsUi.ui.lightbox.fitToScreen",
+            "Fit image to screen",
+          )}
         >
           <Icon name="Minimize2" className="size-5" />
         </Button>
@@ -179,6 +184,7 @@ export function ImageLightbox({
   onPrevious,
   title,
 }: ImageLightboxProps) {
+  const { t } = useTranslation();
   const isVisible = isOpen ?? imageSrc !== null;
   const panelRef = useRef<HTMLDivElement>(null);
   const [panelElement, setPanelElement] = useState<HTMLDivElement | null>(null);
@@ -303,11 +309,14 @@ export function ImageLightbox({
       ) : (
         <div
           role="status"
-          aria-label="Loading image"
+          aria-label={t(
+            "pluginsUi.ui.lightbox.loadingAriaLabel",
+            "Loading image",
+          )}
           className="flex size-32 flex-col items-center justify-center gap-2 rounded-xl bg-black/35 text-sm text-white/60 sm:size-48"
         >
           <Icon name="Loading" className="size-5 animate-spin" />
-          <span>Loading image…</span>
+          <span>{t("pluginsUi.ui.lightbox.loading", "Loading image…")}</span>
         </div>
       )}
 
@@ -320,7 +329,10 @@ export function ImageLightbox({
             className="absolute left-[max(0.5rem,env(safe-area-inset-left))] top-1/2 size-11 -translate-y-1/2 rounded-full bg-black/45 text-white hover:bg-black/60 hover:text-white disabled:pointer-events-auto"
             onClick={onPrevious}
             disabled={previousDisabled}
-            aria-label="Previous image"
+            aria-label={t(
+              "pluginsUi.ui.lightbox.previousImage",
+              "Previous image",
+            )}
           >
             <Icon name="ChevronLeft" className="size-5" />
           </Button>
@@ -331,7 +343,7 @@ export function ImageLightbox({
             className="absolute right-[max(0.5rem,env(safe-area-inset-right))] top-1/2 size-11 -translate-y-1/2 rounded-full bg-black/45 text-white hover:bg-black/60 hover:text-white disabled:pointer-events-auto"
             onClick={onNext}
             disabled={nextDisabled}
-            aria-label="Next image"
+            aria-label={t("pluginsUi.ui.lightbox.nextImage", "Next image")}
           >
             <Icon name="ChevronRight" className="size-5" />
           </Button>
@@ -354,7 +366,9 @@ export function ImageLightbox({
         className="absolute right-[max(0.5rem,env(safe-area-inset-right))] top-[max(0.5rem,env(safe-area-inset-top))] size-11 rounded-full bg-black/45 text-white hover:bg-black/60 hover:text-white"
         onClick={onClose}
         aria-label={
-          mediaType === "video" ? "Close video preview" : "Close image preview"
+          mediaType === "video"
+            ? t("pluginsUi.ui.lightbox.closeVideo", "Close video preview")
+            : t("pluginsUi.ui.lightbox.closeImage", "Close image preview")
         }
       >
         <Icon name="X" className="size-5" />

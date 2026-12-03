@@ -4,6 +4,7 @@ import type {
   TimelineFileReadWorkRow,
   TimelineSearchWorkRow,
 } from "@bb/server-contract";
+import { t } from "@bb/i18n";
 import { assertNever } from "./assert-never.js";
 import {
   formatTimelinePath,
@@ -197,40 +198,57 @@ function formatTimelineActivityIntentText({
   switch (intent.type) {
     case "read": {
       return {
-        prefix: pending ? "Reading" : "Read",
+        prefix: pending
+          ? t("threadView.intent.reading", "Reading")
+          : t("threadView.intent.read", "Read"),
         content: formatReadTarget(intent, pathMode),
       };
     }
     case "list_files": {
-      const verb = pending ? "Listing" : "Listed";
+      const verb = pending
+        ? t("threadView.intent.listing", "Listing")
+        : t("threadView.intent.listed", "Listed");
       return {
         prefix: verb,
-        content: intent.path ? `files in ${intent.path}` : "files",
+        content: intent.path
+          ? t("threadView.intent.filesInPath", "files in {path}", {
+              path: intent.path,
+            })
+          : t("threadView.intent.files", "files"),
       };
     }
     case "search": {
-      const verb = pending ? "Searching" : "Searched";
+      const verb = pending
+        ? t("threadView.intent.searching", "Searching")
+        : t("threadView.intent.searched", "Searched");
       if (intent.query && intent.path) {
         return {
           prefix: verb,
-          content: `for ${intent.query} in ${intent.path}`,
+          content: t("threadView.search.forIn", "for {query} in {path}", {
+            query: intent.query,
+            path: intent.path,
+          }),
         };
       }
       if (intent.query) {
         return {
           prefix: verb,
-          content: `for ${intent.query}`,
+          content: t("threadView.search.for", "for {query}", {
+            query: intent.query,
+          }),
         };
       }
       if (intent.path) {
         return {
           prefix: verb,
-          content: `in ${intent.path}`,
+          content: t("threadView.search.inPath", "in {path}", {
+            path: intent.path,
+          }),
         };
       }
       return {
         prefix: verb,
-        content: "files",
+        content: t("threadView.intent.files", "files"),
       };
     }
     case "unknown":

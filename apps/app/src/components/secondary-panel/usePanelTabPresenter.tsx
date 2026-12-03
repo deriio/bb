@@ -1,4 +1,5 @@
 import { useCallback, type ReactNode } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import type { TerminalSession } from "@bb/server-contract";
 import { getEnvironmentFilePreviewSourceRef } from "@bb/client-core";
 import { COARSE_POINTER_COMPACT_ICON_SIZE_CLASS } from "@bb/shared-ui/coarse-pointer-sizing";
@@ -40,6 +41,7 @@ export function usePanelTabPresenter({
   terminalsById: ReadonlyMap<string, TerminalSession>;
   pluginActions: readonly PanelTabPluginAction[];
 }): (tab: SecondaryFileFixedPanelTab) => PanelTabPresentation {
+  const { t } = useTranslation();
   const hasDetailTabs = tabs.some((tab) => tab.kind === "plugin-detail");
   const plugins = usePluginList({ enabled: hasDetailTabs }).data?.plugins;
   const entries = usePluginCatalogSearch("", { enabled: hasDetailTabs }).data
@@ -53,7 +55,10 @@ export function usePanelTabPresenter({
           return {
             contentFillsRegion: false,
             isPinned: false,
-            label: label.length > 0 ? label : "Browser",
+            label:
+              label.length > 0
+                ? label
+                : t("panels.tabs.browserDefault", "Browser"),
             leadingVisual: (
               <BrowserTabIcon
                 tabId={tab.id}
@@ -68,7 +73,7 @@ export function usePanelTabPresenter({
           return {
             contentFillsRegion: false,
             isPinned: false,
-            label: session?.title ?? "Terminal",
+            label: session?.title ?? t("panels.tabs.terminalDefault", "Terminal"),
             leadingVisual: (
               <Icon
                 name="Terminal"
@@ -79,7 +84,13 @@ export function usePanelTabPresenter({
             statusLabel:
               session === undefined || session.status === "running"
                 ? null
-                : session.status,
+                : session.status === "starting"
+                  ? t("panels.terminal.status.starting", "starting")
+                  : session.status === "disconnected"
+                    ? t("panels.terminal.status.disconnected", "disconnected")
+                    : session.status === "exited"
+                      ? t("panels.terminal.status.exited", "exited")
+                      : session.status,
           };
         }
         case "workspace-file-preview":
@@ -108,7 +119,7 @@ export function usePanelTabPresenter({
           return {
             contentFillsRegion: false,
             isPinned: false,
-            label: "New tab",
+            label: t("panels.tabs.newTabDefault", "New tab"),
             leadingVisual: (
               <Icon
                 name="NewTab"
@@ -162,6 +173,6 @@ export function usePanelTabPresenter({
         }
       }
     },
-    [entries, pluginActions, plugins, terminalsById],
+    [entries, pluginActions, plugins, t, terminalsById],
   );
 }

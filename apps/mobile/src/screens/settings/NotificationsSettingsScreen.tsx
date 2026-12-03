@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { useProfiles } from "@/app-shell";
 import { usePushRegistration } from "@/notifications";
 import type { ServerProfile } from "@/lib/profiles";
@@ -10,12 +11,21 @@ import {
 } from "./SettingsRows";
 
 export function NotificationsSettingsScreen() {
+  const { t } = useTranslation();
   const { profiles } = useProfiles();
   return (
     <GroupedScreen testID="notifications-settings-screen">
       {profiles.length === 0 ? (
-        <SettingsSection title="Push notifications">
-          <SettingsHint title="No servers" message="Add a server first." />
+        <SettingsSection
+          title={t("mobile.notifications.title", "Push notifications")}
+        >
+          <SettingsHint
+            title={t("mobile.notifications.noServersTitle", "No servers")}
+            message={t(
+              "mobile.notifications.noServersMessage",
+              "Add a server first.",
+            )}
+          />
         </SettingsSection>
       ) : (
         profiles.map((profile) => (
@@ -27,6 +37,7 @@ export function NotificationsSettingsScreen() {
 }
 
 function PushProfileSection({ profile }: { profile: ServerProfile }) {
+  const { t } = useTranslation();
   const push = usePushRegistration(profile);
   const permissionSheet = useSheet();
   const setEnabled = (enabled: boolean) => {
@@ -34,8 +45,14 @@ function PushProfileSection({ profile }: { profile: ServerProfile }) {
       if (outcome.action !== "failed") return;
       toast.error(
         enabled
-          ? "Could not turn on notifications"
-          : "Could not turn off notifications",
+          ? t(
+              "mobile.notifications.enableError",
+              "Could not turn on notifications",
+            )
+          : t(
+              "mobile.notifications.disableError",
+              "Could not turn off notifications",
+            ),
         { description: outcome.error },
       );
     });
@@ -44,7 +61,7 @@ function PushProfileSection({ profile }: { profile: ServerProfile }) {
     <>
       <SettingsSection title={profile.label}>
         <SettingsSwitchRow
-          label="Push notifications"
+          label={t("mobile.notifications.title", "Push notifications")}
           checked={push.enabled}
           disabled={(!push.available && !push.enabled) || push.syncing}
           pending={push.syncing}
@@ -58,7 +75,7 @@ function PushProfileSection({ profile }: { profile: ServerProfile }) {
           testID={`settings-push-${profile.id}`}
         />
         <SettingsHint
-          title="Status"
+          title={t("mobile.notifications.statusTitle", "Status")}
           message={push.statusText}
           testID={`settings-push-status-${profile.id}`}
         />
@@ -66,12 +83,22 @@ function PushProfileSection({ profile }: { profile: ServerProfile }) {
       <ActionSheet
         presentation="prompt"
         controller={permissionSheet}
-        title="Allow push notifications?"
-        message={`bb will ask this phone for permission, then register it with ${profile.label}.`}
+        title={t(
+          "mobile.notifications.promptTitle",
+          "Allow push notifications?",
+        )}
+        message={t(
+          "mobile.notifications.promptMessage",
+          "bb will ask this phone for permission, then register it with {label}.",
+          { label: profile.label },
+        )}
         actions={[
           {
             key: "enable",
-            label: "Turn on notifications",
+            label: t(
+              "mobile.notifications.turnOn",
+              "Turn on notifications",
+            ),
             icon: "Bell",
             onPress: () => setEnabled(true),
           },

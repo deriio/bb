@@ -1,4 +1,6 @@
 import { useEffect, useId, useState } from "react";
+import { t } from "@bb/i18n";
+import { useTranslation } from "@bb/i18n/react";
 import { formatServerDataSize, type Host } from "@bb/domain";
 import type {
   ServerMoveCheckItem,
@@ -33,26 +35,35 @@ import { isNonImeKey } from "@bb/shared-ui/lib/ime-keyboard";
 
 type StartServerMoveMutation = ReturnType<typeof useStartServerMove>;
 
-const SEVERITY_PRESENTATION: Record<
-  ServerMoveCheckSeverity,
-  { heading: string; icon: IconName; iconClassName: string }
-> = {
-  blocker: {
-    heading: "Fix before moving",
-    icon: "AlertCircle",
-    iconClassName: "text-destructive-text",
-  },
-  warning: {
-    heading: "Before you move",
-    icon: "AlertTriangle",
-    iconClassName: "text-warning-text",
-  },
-  info: {
-    heading: "Good to know",
-    icon: "Info",
-    iconClassName: "text-muted-foreground",
-  },
-};
+function severityPresentation(severity: ServerMoveCheckSeverity): {
+  heading: string;
+  icon: IconName;
+  iconClassName: string;
+} {
+  switch (severity) {
+    case "blocker":
+      return {
+        heading: t(
+          "machines.moveServer.severity.blocker",
+          "Fix before moving",
+        ),
+        icon: "AlertCircle",
+        iconClassName: "text-destructive-text",
+      };
+    case "warning":
+      return {
+        heading: t("machines.moveServer.severity.warning", "Before you move"),
+        icon: "AlertTriangle",
+        iconClassName: "text-warning-text",
+      };
+    case "info":
+      return {
+        heading: t("machines.moveServer.severity.info", "Good to know"),
+        icon: "Info",
+        iconClassName: "text-muted-foreground",
+      };
+  }
+}
 
 export function MoveServerDialog({
   target,
@@ -192,7 +203,11 @@ function MoveServerDialogContent({
         checkMove.isError
           ? getMutationErrorMessage({
               error: checkMove.error,
-              fallbackMessage: `Couldn't check ${target.name}.`,
+              fallbackMessage: t(
+                "machines.moveServer.checkError",
+                "Couldn't check {name}.",
+                { name: target.name },
+              ),
             })
           : null
       }
@@ -205,7 +220,10 @@ function MoveServerDialogContent({
         startMove.isError
           ? getMutationErrorMessage({
               error: startMove.error,
-              fallbackMessage: "Couldn't start the move.",
+              fallbackMessage: t(
+                "machines.moveServer.startError",
+                "Couldn't start the move.",
+              ),
             })
           : null
       }
@@ -253,6 +271,7 @@ export function MoveServerDialogView({
   onStart,
   onCancel,
 }: MoveServerDialogViewProps) {
+  const { t } = useTranslation();
   const hasBlockers =
     result?.items.some((item) => item.severity === "blocker") ?? false;
   const showCheckAgain =
@@ -261,11 +280,17 @@ export function MoveServerDialogView({
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Move the server to {targetName}</DialogTitle>
+        <DialogTitle>
+          {t("machines.moveServer.title", "Move the server to {name}", {
+            name: targetName,
+          })}
+        </DialogTitle>
         <DialogDescription>
-          Your threads, settings and plugin data move to {targetName}. Every
-          machine and app switches over when it's done, and the current server
-          machine keeps running as a regular machine.
+          {t(
+            "machines.moveServer.description",
+            "Your threads, settings and plugin data move to {name}. Every machine and app switches over when it's done, and the current server machine keeps running as a regular machine.",
+            { name: targetName },
+          )}
         </DialogDescription>
       </DialogHeader>
       {result === null && checkError === null ? (
@@ -275,7 +300,9 @@ export function MoveServerDialogView({
             className="size-4 shrink-0 animate-spin text-muted-foreground"
           />
           <span role="status" className="text-sm text-muted-foreground">
-            Checking {targetName}…
+            {t("machines.moveServer.checkingHost", "Checking {name}…", {
+              name: targetName,
+            })}
           </span>
         </div>
       ) : null}
@@ -312,7 +339,10 @@ export function MoveServerDialogView({
         </p>
       )}
       <p className="text-xs text-subtle-foreground">
-        Moving stops every running turn and pauses scheduled automations.
+        {t(
+          "machines.moveServer.stopsWorkNotice",
+          "Moving stops every running turn and pauses scheduled automations.",
+        )}
       </p>
       <DialogFooter>
         <Button
@@ -321,7 +351,7 @@ export function MoveServerDialogView({
           disabled={starting}
           onClick={onCancel}
         >
-          Cancel
+          {t("machines.moveServer.cancel", "Cancel")}
         </Button>
         {showCheckAgain ? (
           <Button
@@ -330,11 +360,13 @@ export function MoveServerDialogView({
             disabled={starting}
             onClick={onCheck}
           >
-            Check again
+            {t("machines.moveServer.checkAgain", "Check again")}
           </Button>
         ) : null}
         <Button type="button" disabled={!startAllowed} onClick={onStart}>
-          {starting ? "Starting…" : "Stop all and move"}
+          {starting
+            ? t("machines.moveServer.starting", "Starting…")
+            : t("machines.moveServer.startButton", "Stop all and move")}
         </Button>
       </DialogFooter>
     </>
@@ -356,6 +388,7 @@ function ServerAddressField({
   onChange: (value: string) => void;
   onCheck: () => void;
 }) {
+  const { t } = useTranslation();
   const inputId = useId();
   const hintId = useId();
   const canCheck = !checking && !disabled && value.trim().length > 0;
@@ -365,11 +398,14 @@ function ServerAddressField({
         htmlFor={inputId}
         className="block text-sm font-medium text-foreground"
       >
-        New server address
+        {t("machines.moveServer.addressLabel", "New server address")}
       </label>
       <p id={hintId} className="text-xs text-subtle-foreground">
-        Machines and apps use this address to reach the server on {targetName}{" "}
-        after the move.
+        {t(
+          "machines.moveServer.addressHint",
+          "Machines and apps use this address to reach the server on {name} after the move.",
+          { name: targetName },
+        )}
       </p>
       <div className="flex min-w-0 items-center gap-2">
         <Input
@@ -396,7 +432,9 @@ function ServerAddressField({
           disabled={!canCheck}
           onClick={onCheck}
         >
-          {checking ? "Checking…" : "Check address"}
+          {checking
+            ? t("machines.moveServer.checkingAddress", "Checking…")
+            : t("machines.moveServer.checkAddress", "Check address")}
         </Button>
       </div>
     </div>
@@ -410,11 +448,15 @@ export function ServerMoveCheckItems({
   items: readonly ServerMoveCheckItem[];
   dimmed: boolean;
 }) {
+  const { t } = useTranslation();
   const groups = groupServerMoveCheckItems(items);
   if (items.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
-        Nothing needs attention before the move.
+        {t(
+          "machines.moveServer.nothingNeedsAttention",
+          "Nothing needs attention before the move.",
+        )}
       </p>
     );
   }
@@ -423,7 +465,7 @@ export function ServerMoveCheckItems({
       {SERVER_MOVE_SEVERITY_ORDER.map((severity) => {
         const groupItems = groups[severity];
         if (groupItems.length === 0) return null;
-        const presentation = SEVERITY_PRESENTATION[severity];
+        const presentation = severityPresentation(severity);
         return (
           <section
             key={severity}
@@ -481,6 +523,7 @@ function ArchiveExistingDataConfirmation({
   disabled: boolean;
   onCheckedChange: (checked: boolean) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <label className="flex items-start gap-2.5 rounded-md border border-border px-3 py-2.5">
       <Checkbox
@@ -491,11 +534,18 @@ function ArchiveExistingDataConfirmation({
       />
       <span className="min-w-0 flex-1">
         <span className="block text-sm break-words text-foreground">
-          Archive the existing bb data at {path}
+          {t(
+            "machines.moveServer.archiveExistingTitle",
+            "Archive the existing bb data at {path}",
+            { path },
+          )}
         </span>
         <span className="block text-xs text-subtle-foreground">
-          {formatServerDataSize(sizeBytes)}. bb renames it to a backup folder
-          next to it and never merges it.
+          {t(
+            "machines.moveServer.archiveExistingDescription",
+            "{size}. bb renames it to a backup folder next to it and never merges it.",
+            { size: formatServerDataSize(sizeBytes) },
+          )}
         </span>
       </span>
     </label>

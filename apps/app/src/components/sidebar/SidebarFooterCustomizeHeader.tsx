@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { Button } from "@bb/shared-ui/button";
 import { cn } from "@bb/shared-ui/lib/utils";
 import { CHROME_SECTION_LABEL_CLASS } from "@bb/shared-ui/chrome-style-tokens";
@@ -9,12 +10,13 @@ export function SidebarFooterCustomizeHeader({
   onDone: () => void;
   autoFocus?: boolean;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="flex items-center gap-1 px-1 pb-1">
       <div
         className={cn("min-w-0 flex-1 px-2 py-1", CHROME_SECTION_LABEL_CLASS)}
       >
-        Customize footer
+        {t("sidebar.footer.customizeTitle", "Customize footer")}
       </div>
       <Button
         type="button"
@@ -24,7 +26,7 @@ export function SidebarFooterCustomizeHeader({
         onClick={onDone}
         autoFocus={autoFocus}
       >
-        Done
+        {t("common.done", "Done")}
       </Button>
     </div>
   );

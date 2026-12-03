@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { AppPanelTabsPublisher } from "@/lib/app-panel-tabs";
 import { useOpenNewThread } from "@/hooks/useOpenNewThread";
 import { AppNavigationSurfaceProvider } from "@/lib/app-navigation-host";
@@ -177,6 +178,7 @@ function PluginsToolView({
 }
 
 function PluginDetailToolView({ detailKey }: { detailKey: string }) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const openNewThread = useOpenNewThread();
   const location = useLocation();
@@ -245,11 +247,14 @@ function PluginDetailToolView({ detailKey }: { detailKey: string }) {
   const pluginToggle = useMutation({
     meta: { showErrorToast: false },
     mutationFn: async (plugin: PluginListItem) => {
-      const action = plugin.enabled ? "disable" : "enable";
       try {
         await setEnabled(plugin.id, !plugin.enabled);
       } catch {
-        throw new Error(`Failed to ${action} plugin`);
+        throw new Error(
+          plugin.enabled
+            ? t("tools.plugin.disableErr", "Failed to disable plugin")
+            : t("tools.plugin.enableErr", "Failed to enable plugin"),
+        );
       }
     },
     onSuccess: () => listQuery.refetch(),
@@ -263,7 +268,9 @@ function PluginDetailToolView({ detailKey }: { detailKey: string }) {
     onSuccess: (_data, deletedPlugin) => {
       const isLocal = pluginIsLocalSource(deletedPlugin);
       pluginToast.success(
-        isLocal ? "Plugin removed from bb" : "Plugin uninstalled",
+        isLocal
+          ? t("tools.plugin.removed", "Plugin removed from bb")
+          : t("tools.plugin.uninstalled", "Plugin uninstalled"),
         deletedPlugin,
         "catalog",
       );
@@ -274,7 +281,9 @@ function PluginDetailToolView({ detailKey }: { detailKey: string }) {
     onError: (error, plugin) => {
       const isLocal = pluginIsLocalSource(plugin);
       pluginToast.error(
-        isLocal ? "Plugin removal failed" : "Plugin uninstall failed",
+        isLocal
+          ? t("tools.plugin.removeErr", "Plugin removal failed")
+          : t("tools.plugin.uninstallErr", "Plugin uninstall failed"),
         plugin,
         "installed",
         pluginAdminErrorMessage(error),
@@ -333,7 +342,7 @@ function PluginDetailToolView({ detailKey }: { detailKey: string }) {
     detailContent = (
       <ResourceListState
         state="error"
-        message="Couldn't load plugin."
+        message={t("tools.plugin.loadErr", "Couldn't load plugin.")}
         layout="detail"
         maxWidthClassName="max-w-5xl"
         onRetry={() => void listQuery.refetch()}
@@ -343,7 +352,7 @@ function PluginDetailToolView({ detailKey }: { detailKey: string }) {
     detailContent = (
       <ResourceListState
         state="loading"
-        message="Loading plugin"
+        message={t("tools.plugin.loading", "Loading plugin")}
         layout="detail"
         maxWidthClassName="max-w-5xl"
       />
@@ -386,7 +395,7 @@ function PluginDetailToolView({ detailKey }: { detailKey: string }) {
     detailContent = (
       <ResourceListState
         state="error"
-        message="Couldn't load plugin."
+        message={t("tools.plugin.loadErr", "Couldn't load plugin.")}
         layout="detail"
         maxWidthClassName="max-w-5xl"
         onRetry={() => void catalogQuery.refetch()}
@@ -396,7 +405,7 @@ function PluginDetailToolView({ detailKey }: { detailKey: string }) {
     detailContent = (
       <ResourceListState
         state="loading"
-        message="Loading plugin"
+        message={t("tools.plugin.loading", "Loading plugin")}
         layout="detail"
         maxWidthClassName="max-w-5xl"
       />
@@ -405,7 +414,10 @@ function PluginDetailToolView({ detailKey }: { detailKey: string }) {
     detailContent = (
       <ResourceListState
         state="error"
-        message="Couldn't load the installed plugin."
+        message={t(
+          "tools.plugin.installedErr",
+          "Couldn't load the installed plugin.",
+        )}
         layout="detail"
         maxWidthClassName="max-w-5xl"
         onRetry={() => void listQuery.refetch()}
@@ -415,7 +427,7 @@ function PluginDetailToolView({ detailKey }: { detailKey: string }) {
     detailContent = (
       <ResourceListState
         state="empty"
-        message="Plugin not found."
+        message={t("tools.plugin.notFound", "Plugin not found.")}
         layout="detail"
         maxWidthClassName="max-w-5xl"
       />
@@ -451,8 +463,8 @@ function PluginDetailToolView({ detailKey }: { detailKey: string }) {
               <ConfirmDeleteDialogContent
                 title={
                   pluginIsLocalSource(deleteTarget)
-                    ? "Remove plugin from bb?"
-                    : "Uninstall plugin?"
+                    ? t("tools.plugin.removeTitle", "Remove plugin from bb?")
+                    : t("tools.plugin.uninstallTitle", "Uninstall plugin?")
                 }
                 description={pluginRemovalDescription(deleteTarget)}
                 confirmLabel={pluginRemovalLabel(deleteTarget)}
@@ -493,6 +505,7 @@ const BROWSE_TAB_CONTEXT = { kind: "thread" } as const;
 const NO_FIXED_TABS: readonly SecondaryPanelFixedTab[] = [];
 
 export function PluginsView({ detailKey }: { detailKey?: string } = {}) {
+  const { t } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
   const focusReturnRef = useRef<HTMLButtonElement | null>(null);
@@ -723,7 +736,7 @@ export function PluginsView({ detailKey }: { detailKey?: string } = {}) {
           panelGroupKey="extensions-plugin-details"
           resetKey="extensions-plugin-details"
           contentKey={activePluginId ?? "extensions-plugins"}
-          drawerLabel="Plugin details"
+          drawerLabel={t("tools.plugin.details", "Plugin details")}
           drawerFallback={<ResourceBodyFallback />}
           mainPanelId="extensions-main-panel"
           main={mainContent}

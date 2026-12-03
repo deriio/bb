@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import { t as translate, tp as translatePlural } from "@bb/i18n";
+import { useTranslation } from "@bb/i18n/react";
 import { Link, useNavigate } from "react-router-dom";
 import { arrayMove } from "@dnd-kit/sortable";
 import type { Host } from "@bb/domain";
@@ -109,9 +111,33 @@ function summarizeMachines(
 }
 
 function machineLabel(summary: ProjectSummary): string {
-  if (summary.configuredMachineCount === 0) return "Not set up on any machine";
-  if (summary.totalMachineCount <= 1) return "1 machine";
-  return `${summary.configuredMachineCount} of ${summary.totalMachineCount} machines`;
+  if (summary.configuredMachineCount === 0) {
+    return translate(
+      "settings.projects.notSetUpOnAny",
+      "Not set up on any machine",
+    );
+  }
+  if (summary.totalMachineCount <= 1) {
+    return translatePlural(
+      "settings.projects.machinesCount",
+      1,
+      { one: "{count} machine", other: "{count} machines" },
+      { count: 1 },
+    );
+  }
+  return translate(
+    "settings.projects.machinesConfiguredOfTotal",
+    "{configured} of {total}",
+    {
+      configured: summary.configuredMachineCount,
+      total: translatePlural(
+        "settings.projects.machinesOfTotalCount",
+        summary.totalMachineCount,
+        { one: "{count} machine", other: "{count} machines" },
+        { count: summary.totalMachineCount },
+      ),
+    },
+  );
 }
 
 interface SortableProjectRowProps {
@@ -129,6 +155,7 @@ function SortableProjectRow({
   onRename,
   onDelete,
 }: SortableProjectRowProps) {
+  const { t, tp } = useTranslation();
   const { setNodeRef, style, isDragging, handle } = useSortableSettingsRow({
     id: project.id,
     disabled: dragDisabled,
@@ -164,7 +191,11 @@ function SortableProjectRow({
       >
         <Link
           to={detailPath}
-          aria-label={`Open ${project.name} settings`}
+          aria-label={t(
+            "settings.projects.openAria",
+            "Open {name} settings",
+            { name: project.name },
+          )}
           className="min-w-0 flex-1 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <div className="min-w-0 flex-1 space-y-0.5">
@@ -176,12 +207,22 @@ function SortableProjectRow({
               <span className="min-w-0 truncate text-sm font-medium text-foreground">
                 {project.name}
               </span>
-              {needsSetup ? <SettingsBadge>needs setup</SettingsBadge> : null}
-              {allOffline ? <SettingsBadge>offline</SettingsBadge> : null}
+              {needsSetup ? (
+                <SettingsBadge>
+                  {t("settings.projects.needsSetupBadge", "needs setup")}
+                </SettingsBadge>
+              ) : null}
+              {allOffline ? (
+                <SettingsBadge>
+                  {t("settings.projects.offlineBadge", "offline")}
+                </SettingsBadge>
+              ) : null}
             </div>
             <div className="min-w-0 space-y-0.5 text-xs text-subtle-foreground/75">
               {remoteLabel === null ? (
-                <div className="italic">No git remote</div>
+                <div className="italic">
+                  {t("settings.projects.noGitRemote", "No git remote")}
+                </div>
               ) : (
                 <div className="truncate">{remoteLabel}</div>
               )}
@@ -192,7 +233,12 @@ function SortableProjectRow({
                   {machineLabel(summary)}
                 </span>
                 <span className="shrink-0">
-                  {pluralize(project.threads.length, "thread")}
+                  {tp(
+                    "settings.projects.threadsCount",
+                    project.threads.length,
+                    { one: "{count} thread", other: "{count} threads" },
+                    { count: project.threads.length },
+                  )}
                 </span>
               </div>
             </div>
@@ -200,11 +246,17 @@ function SortableProjectRow({
         </Link>
         <div className="flex shrink-0 items-center gap-1">
           <ResourceOverflowMenu
-            label={`${project.name} actions`}
+            label={t("settings.projects.actionsAria", "{name} actions", {
+              name: project.name,
+            })}
             items={[
-              { label: "Rename", icon: "Edit", onSelect: onRename },
               {
-                label: "Delete project",
+                label: t("settings.projects.rename", "Rename"),
+                icon: "Edit",
+                onSelect: onRename,
+              },
+              {
+                label: t("settings.projects.delete", "Delete project"),
                 icon: "Trash2",
                 tone: "destructive",
                 onSelect: onDelete,
@@ -219,6 +271,7 @@ function SortableProjectRow({
 }
 
 export function ProjectsSettingsSection() {
+  const { t } = useTranslation();
   const sidebarNavigationQuery = useSidebarNavigation();
   const hostsQuery = useHosts();
   const updateProject = useUpdateProject();
@@ -280,8 +333,11 @@ export function ProjectsSettingsSection() {
   return (
     <>
       <SettingsSection
-        title="Projects"
-        description={PROJECTS_SECTION_DESCRIPTION}
+        title={t("settings.projects.title", "Projects")}
+        description={t(
+          "settings.projects.description",
+          PROJECTS_SECTION_DESCRIPTION,
+        )}
         action={
           <Button
             variant="outline"
@@ -292,20 +348,24 @@ export function ProjectsSettingsSection() {
             onClick={quickCreateProject.openCreateDialog}
           >
             <Icon name="Plus" className="size-3.5" />
-            Add a project
+            {t("settings.projects.addButton", "Add a project")}
           </Button>
         }
       >
         {sidebarNavigationQuery.isError ? (
           <p className="text-sm text-destructive" role="alert">
-            Couldn't load projects.
+            {t("settings.projects.loadError", "Couldn't load projects.")}
           </p>
         ) : projects === undefined ? (
-          <p className="text-sm text-muted-foreground">Loading…</p>
+          <p className="text-sm text-muted-foreground">
+            {t("settings.projects.loading", "Loading…")}
+          </p>
         ) : projects.length === 0 ? (
           <p className="text-sm text-subtle-foreground">
-            No projects yet. Add a project to start running threads in a
-            repository.
+            {t(
+              "settings.projects.empty",
+              "No projects yet. Add a project to start running threads in a repository.",
+            )}
           </p>
         ) : (
           <SortableSettingsRowList

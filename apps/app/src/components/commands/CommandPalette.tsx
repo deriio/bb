@@ -1,4 +1,5 @@
 import { useIsCompactViewport } from "@bb/shared-ui/hooks/use-compact-viewport";
+import { useTranslation } from "@bb/i18n/react";
 import { defineSplit } from "@/lib/define-split";
 import { useCallback, useMemo, useRef, useState } from "react";
 import {
@@ -63,6 +64,7 @@ export interface CommandPaletteProps {
 }
 
 export function CommandPalette({ threadId, projectId }: CommandPaletteProps) {
+  const { t } = useTranslation();
   const isCompact = useIsCompactViewport();
   const runner = useAppCommandRunner();
   const shortcuts = useAppCommandShortcuts(PALETTE_COMMAND_IDS);
@@ -294,7 +296,9 @@ export function CommandPalette({ threadId, projectId }: CommandPaletteProps) {
         }}
         data-testid="command-palette"
       >
-        <DialogTitle className="sr-only">Quick palette</DialogTitle>
+        <DialogTitle className="sr-only">
+          {t("commands.palette.title", "Quick palette")}
+        </DialogTitle>
         {!searchingThreads ? (
           <LazyCommandPaletteBody
             key={openCount}

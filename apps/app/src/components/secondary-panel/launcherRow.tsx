@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import {
   COARSE_POINTER_ICON_SIZE_CLASS,
   COARSE_POINTER_TEXT_SM_CLASS,
@@ -22,6 +23,7 @@ export function LauncherRowTrailing({
   idle,
   isActive,
 }: LauncherRowTrailingProps) {
+  const { t } = useTranslation();
   return (
     <span className="ml-auto flex shrink-0 items-center justify-end">
       <span
@@ -44,7 +46,7 @@ export function LauncherRowTrailing({
           className="size-3 max-md:pointer-coarse:size-4"
           aria-hidden
         />
-        open
+        {t("panels.launcher.openHint", "open")}
       </span>
     </span>
   );

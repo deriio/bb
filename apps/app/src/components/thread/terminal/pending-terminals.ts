@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import { useCallback } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { atom, useAtomValue, useStore } from "jotai";
@@ -101,7 +102,10 @@ export function usePendingTerminals(): PendingTerminals {
           setStart(terminalId, {
             error: getMutationErrorMessage({
               error,
-              fallbackMessage: "Failed to start terminal.",
+              fallbackMessage: t(
+                "thread.terminal.startError",
+                "Failed to start terminal.",
+              ),
               lifecycleOperation: "open_terminal",
             }),
             request: { ...request, target },

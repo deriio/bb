@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { PluginApplyUpdateRequest } from "@bb/server-contract";
 import { UPDATE_ACTION_ICON } from "@bb/domain/update-state";
@@ -58,6 +59,7 @@ function UpdatePluginDialogContent({
   plugin: PluginListItem;
   onOpenChange: (open: boolean) => void;
 }) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const notificationAction = usePluginNotificationAction();
   const name = plugin.name ?? plugin.id;
@@ -71,14 +73,21 @@ function UpdatePluginDialogContent({
       onOpenChange(false);
     },
     onError: (error) => {
-      appToast.error("Plugin update failed", {
-        description: `${plugin.name ?? plugin.id} — ${pluginAdminErrorMessage(error)}`,
-        action: notificationAction(plugin.id, "installed"),
-      });
+      appToast.error(
+        t("pluginsUi.updateJobs.failed", "Plugin update failed"),
+        {
+          description: `${plugin.name ?? plugin.id} — ${pluginAdminErrorMessage(error)}`,
+          action: notificationAction(plugin.id, "installed"),
+        },
+      );
     },
   });
 
-  const fromLine = `Currently ${plugin.version}`;
+  const fromLine = t(
+    "pluginsUi.updateDialog.currently",
+    "Currently {version}",
+    { version: plugin.version },
+  );
   const failure = state.lastFailure;
   const rangeUpgrade = reviewableRangeUpgrade(plugin);
 
@@ -87,11 +96,18 @@ function UpdatePluginDialogContent({
     return (
       <>
         <DialogHeader>
-          <DialogTitle>Update failed</DialogTitle>
+          <DialogTitle>
+            {t("pluginsUi.updatesCard.updateFailed", "Update failed")}
+          </DialogTitle>
           <DialogDescription>
             {failure.at === null
-              ? "The update couldn’t be completed."
-              : `Failed on ${formatAbsoluteDate(failure.at)}.`}
+              ? t(
+                  "pluginsUi.updateDialog.couldNotComplete",
+                  "The update couldn’t be completed.",
+                )
+              : t("pluginsUi.updateDialog.failedOnDate", "Failed on {date}.", {
+                  date: formatAbsoluteDate(failure.at),
+                })}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
@@ -102,14 +118,20 @@ function UpdatePluginDialogContent({
               aria-hidden
             />
             <span>
-              bb couldn&rsquo;t activate {failure.label}. It restored{" "}
-              {plugin.version} and its data.
+              {t(
+                "pluginsUi.updatesCard.activateFailedRestored",
+                "bb couldn’t activate {label}. It restored {version} and its data.",
+                { label: failure.label, version: plugin.version },
+              )}
             </span>
           </div>
           {failure.detail.length > 0 ? (
             <DetailsDisclosure
               key="failure-details"
-              summary="Technical details"
+              summary={t(
+                "pluginsUi.updateDialog.technicalDetails",
+                "Technical details",
+              )}
               defaultExpanded
             >
               <p className="break-words font-mono text-foreground">
@@ -119,8 +141,15 @@ function UpdatePluginDialogContent({
           ) : null}
           <p className="text-xs text-muted-foreground">
             {retryVersion === null
-              ? `The restored version can keep running. Try again when a compatible update becomes available.`
-              : `A compatible update to ${retryVersion} is still available. Retry when you’re ready.`}
+              ? t(
+                  "pluginsUi.updateDialog.restoredKeepRunning",
+                  "The restored version can keep running. Try again when a compatible update becomes available.",
+                )
+              : t(
+                  "pluginsUi.updateDialog.retryAvailable",
+                  "A compatible update to {version} is still available. Retry when you’re ready.",
+                  { version: retryVersion },
+                )}
           </p>
         </div>
         <DialogFooter>
@@ -129,20 +158,24 @@ function UpdatePluginDialogContent({
             variant="outline"
             onClick={() => onOpenChange(false)}
           >
-            Close
+            {t("pluginsUi.updateDialog.close", "Close")}
           </Button>
           {retryVersion === null ? null : (
             <Button
               type="button"
               disabled={update.isPending}
               aria-busy={update.isPending}
-              aria-label={`Retry update to ${retryVersion}`}
+              aria-label={t(
+                "pluginsUi.updatesCard.retryAriaLabel",
+                "Retry update to {version}",
+                { version: retryVersion },
+              )}
               onClick={() => update.mutate({})}
             >
               {update.isPending ? (
                 <Icon name="Spinner" className="animate-spin" />
               ) : null}
-              Retry update
+              {t("pluginsUi.updateDialog.retryUpdate", "Retry update")}
             </Button>
           )}
         </DialogFooter>
@@ -156,7 +189,10 @@ function UpdatePluginDialogContent({
       <>
         <DialogHeader>
           <DialogTitle>
-            Update {name} to {candidate}?
+            {t("pluginsUi.updateDialog.updateTitle", "Update {name} to {version}?", {
+              name,
+              version: candidate,
+            })}
           </DialogTitle>
           <DialogDescription>{fromLine}</DialogDescription>
         </DialogHeader>
@@ -165,14 +201,33 @@ function UpdatePluginDialogContent({
             <span className="font-medium" style={SUCCESS_TEXT_STYLE}>
               ✓
             </span>
-            <span>Compatible with your bb and plugin SDK</span>
+            <span>
+              {t(
+                "pluginsUi.updateDialog.compatible",
+                "Compatible with your bb and plugin SDK",
+              )}
+            </span>
           </div>
-          <DetailsDisclosure summary="Details — source, versions">
+          <DetailsDisclosure
+            summary={t(
+              "pluginsUi.updateDialog.detailsSourceVersions",
+              "Details — source, versions",
+            )}
+          >
             <KeyValueGrid
               entries={[
-                { key: "Source", value: plugin.sourceDisplay },
-                { key: "Current", value: plugin.version },
-                { key: "Candidate", value: candidate },
+                {
+                  key: t("pluginsUi.browseControls.source", "Source"),
+                  value: plugin.sourceDisplay,
+                },
+                {
+                  key: t("pluginsUi.updateDialog.current", "Current"),
+                  value: plugin.version,
+                },
+                {
+                  key: t("pluginsUi.updateDialog.candidate", "Candidate"),
+                  value: candidate,
+                },
               ]}
             />
           </DetailsDisclosure>
@@ -185,7 +240,7 @@ function UpdatePluginDialogContent({
             disabled={update.isPending}
             onClick={() => onOpenChange(false)}
           >
-            Not now
+            {t("pluginsUi.updateDialog.notNow", "Not now")}
           </Button>
           <Button
             type="button"
@@ -198,7 +253,7 @@ function UpdatePluginDialogContent({
             ) : (
               <Icon name={UPDATE_ACTION_ICON} aria-hidden />
             )}
-            Update
+            {t("pluginsUi.updatesCard.update", "Update")}
           </Button>
         </DialogFooter>
       </>
@@ -211,12 +266,23 @@ function UpdatePluginDialogContent({
       <>
         <DialogHeader>
           <DialogTitle>
-            Update {name} to {candidate}?
+            {t("pluginsUi.updateDialog.updateTitle", "Update {name} to {version}?", {
+              name,
+              version: candidate,
+            })}
           </DialogTitle>
           <DialogDescription>
-            {fromLine}. {candidate} is outside the version range{" "}
-            {rangeUpgrade.currentRange} that {name} follows, so updating changes
-            it to {rangeUpgrade.range}.
+            {t(
+              "pluginsUi.updateDialog.rangeUpgradeDescription",
+              "{fromLine}. {candidate} is outside the version range {currentRange} that {name} follows, so updating changes it to {newRange}.",
+              {
+                fromLine,
+                candidate,
+                currentRange: rangeUpgrade.currentRange,
+                name,
+                newRange: rangeUpgrade.range,
+              },
+            )}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
@@ -228,8 +294,11 @@ function UpdatePluginDialogContent({
                 aria-hidden
               />
               <span>
-                {candidate} may include breaking changes. Check its release
-                notes before updating.
+                {t(
+                  "pluginsUi.updateDialog.breakingWarning",
+                  "{candidate} may include breaking changes. Check its release notes before updating.",
+                  { candidate },
+                )}
               </span>
             </div>
           ) : null}
@@ -237,20 +306,49 @@ function UpdatePluginDialogContent({
             <span className="font-medium" style={SUCCESS_TEXT_STYLE}>
               ✓
             </span>
-            <span>Compatible with your bb and plugin SDK</span>
+            <span>
+              {t(
+                "pluginsUi.updateDialog.compatible",
+                "Compatible with your bb and plugin SDK",
+              )}
+            </span>
           </div>
-          <DetailsDisclosure summary="Details — source, versions, range">
+          <DetailsDisclosure
+            summary={t(
+              "pluginsUi.updateDialog.detailsSourceVersionsRange",
+              "Details — source, versions, range",
+            )}
+          >
             <KeyValueGrid
               entries={[
-                { key: "Source", value: plugin.sourceDisplay },
-                { key: "Current", value: plugin.version },
-                { key: "Candidate", value: candidate },
-                { key: "Current range", value: rangeUpgrade.currentRange },
                 {
-                  key: "New range",
+                  key: t("pluginsUi.browseControls.source", "Source"),
+                  value: plugin.sourceDisplay,
+                },
+                {
+                  key: t("pluginsUi.updateDialog.current", "Current"),
+                  value: plugin.version,
+                },
+                {
+                  key: t("pluginsUi.updateDialog.candidate", "Candidate"),
+                  value: candidate,
+                },
+                {
+                  key: t(
+                    "pluginsUi.updateDialog.currentRange",
+                    "Current range",
+                  ),
+                  value: rangeUpgrade.currentRange,
+                },
+                {
+                  key: t("pluginsUi.updateDialog.newRange", "New range"),
                   value:
                     rangeUpgrade.basis === "catalog"
-                      ? `${rangeUpgrade.range} (listed by the marketplace)`
+                      ? t(
+                          "pluginsUi.updateDialog.rangeListedByMarketplace",
+                          "{range} (listed by the marketplace)",
+                          { range: rangeUpgrade.range },
+                        )
                       : rangeUpgrade.range,
                 },
               ]}
@@ -265,7 +363,7 @@ function UpdatePluginDialogContent({
             disabled={update.isPending}
             onClick={() => onOpenChange(false)}
           >
-            Not now
+            {t("pluginsUi.updateDialog.notNow", "Not now")}
           </Button>
           <Button
             type="button"
@@ -283,7 +381,9 @@ function UpdatePluginDialogContent({
             ) : (
               <Icon name={UPDATE_ACTION_ICON} aria-hidden />
             )}
-            Update to {candidate}
+            {t("pluginsUi.rowSignal.updateTo", "Update to {version}", {
+              version: candidate,
+            })}
           </Button>
         </DialogFooter>
       </>
@@ -296,7 +396,10 @@ function UpdatePluginDialogContent({
       <>
         <DialogHeader>
           <DialogTitle>
-            Update {name} to {blocked}?
+            {t("pluginsUi.updateDialog.updateTitle", "Update {name} to {version}?", {
+              name,
+              version: blocked,
+            })}
           </DialogTitle>
           <DialogDescription>{fromLine}</DialogDescription>
         </DialogHeader>
@@ -307,9 +410,18 @@ function UpdatePluginDialogContent({
               className="size-4 shrink-0 text-warning"
               aria-hidden
             />
-            <span>{blocked} isn&rsquo;t compatible with this bb</span>
+            <span>
+              {t(
+                "pluginsUi.updateDialog.versionNotCompatible",
+                "{version} isn’t compatible with this bb",
+                { version: blocked },
+              )}
+            </span>
           </div>
-          <DetailsDisclosure summary="Details" defaultExpanded>
+          <DetailsDisclosure
+            summary={t("pluginsUi.notification.details", "Details")}
+            defaultExpanded
+          >
             <div className="space-y-1.5">
               {state.blockedReasons.length > 0 ? (
                 <ul className="space-y-1">
@@ -323,16 +435,26 @@ function UpdatePluginDialogContent({
               <KeyValueGrid
                 entries={[
                   {
-                    key: "Newest compatible",
-                    value: `${plugin.version} — already installed`,
+                    key: t(
+                      "pluginsUi.updateDialog.newestCompatible",
+                      "Newest compatible",
+                    ),
+                    value: t(
+                      "pluginsUi.updateDialog.alreadyInstalled",
+                      "{version} — already installed",
+                      { version: plugin.version },
+                    ),
                   },
                 ]}
               />
             </div>
           </DetailsDisclosure>
           <p className="text-xs text-subtle-foreground">
-            Keep using {plugin.version} and check again when a compatible plugin
-            version is available.
+            {t(
+              "pluginsUi.updateDialog.keepUsingCheckAgain",
+              "Keep using {version} and check again when a compatible plugin version is available.",
+              { version: plugin.version },
+            )}
           </p>
         </div>
         <DialogFooter>
@@ -341,11 +463,11 @@ function UpdatePluginDialogContent({
             variant="outline"
             onClick={() => onOpenChange(false)}
           >
-            Close
+            {t("pluginsUi.updateDialog.close", "Close")}
           </Button>
           <Button type="button" disabled>
             <Icon name={UPDATE_ACTION_ICON} aria-hidden />
-            Update
+            {t("pluginsUi.updatesCard.update", "Update")}
           </Button>
         </DialogFooter>
       </>
@@ -355,7 +477,11 @@ function UpdatePluginDialogContent({
   return (
     <>
       <DialogHeader>
-        <DialogTitle>{name} is up to date</DialogTitle>
+        <DialogTitle>
+          {t("pluginsUi.updateDialog.upToDateTitle", "{name} is up to date", {
+            name,
+          })}
+        </DialogTitle>
         <DialogDescription>{fromLine}</DialogDescription>
       </DialogHeader>
       <DialogFooter>
@@ -364,7 +490,7 @@ function UpdatePluginDialogContent({
           variant="outline"
           onClick={() => onOpenChange(false)}
         >
-          Close
+          {t("pluginsUi.updateDialog.close", "Close")}
         </Button>
       </DialogFooter>
     </>

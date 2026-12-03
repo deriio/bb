@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import {
   useEffect,
   useMemo,
@@ -250,7 +251,7 @@ export function TimelineSelectionMenu({
       ? [
           {
             icon: "MessageSquarePlus" as const,
-            label: "Add to chat",
+            label: t("thread.timeline.addToChat", "Add to chat"),
             onSelect: (currentSelection: MessageProseSelection) =>
               onAddToChat(
                 readSelectedMessageMarkdown() ?? currentSelection.text,

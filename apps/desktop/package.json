@@ -35,6 +35,7 @@
   "dependencies": {
     "@bb/connect-client": "workspace:*",
     "@bb/host-daemon-contract": "workspace:*",
+    "@bb/i18n": "workspace:*",
     "@bb/process-utils": "workspace:*",
     "bb-app": "workspace:*",
     "electron-updater": "^6.8.11",

@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { Button } from "@bb/shared-ui/button";
 import {
   COARSE_POINTER_PROMPT_ACTION_BUTTON_CLASS,
@@ -43,6 +44,7 @@ function CompactBeforeSendToggle({
   onCompactFirstChange,
   tokens,
 }: CompactBeforeSendOffer) {
+  const { t } = useTranslation();
   const tokensLabel = formatCompactTokenCount(tokens);
   return (
     <TooltipProvider delayDuration={300}>
@@ -55,8 +57,16 @@ function CompactBeforeSendToggle({
             aria-pressed={compactFirst}
             aria-label={
               compactFirst
-                ? `Compact ${tokensLabel} tokens before sending`
-                : `Keep all ${tokensLabel} tokens of history`
+                ? t(
+                    "promptbox.compactBeforeSend.ariaCompact",
+                    "Compact {tokens} tokens before sending",
+                    { tokens: tokensLabel },
+                  )
+                : t(
+                    "promptbox.compactBeforeSend.ariaKeep",
+                    "Keep all {tokens} tokens of history",
+                    { tokens: tokensLabel },
+                  )
             }
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => onCompactFirstChange(!compactFirst)}
@@ -68,13 +78,27 @@ function CompactBeforeSendToggle({
             )}
           >
             <Icon name="CircleArrowShrink" aria-hidden />
-            {compactFirst ? `Compact ${tokensLabel}` : "Keep history"}
+            {compactFirst
+              ? t(
+                  "promptbox.compactBeforeSend.compactLabel",
+                  "Compact {tokens}",
+                  { tokens: tokensLabel },
+                )
+              : t("promptbox.compactBeforeSend.keepHistory", "Keep history")}
           </Button>
         </TooltipTrigger>
         <TooltipContent side="top">
           {compactFirst
-            ? `The prompt cache expired. The next send compacts ${tokensLabel} tokens first. Click to keep full history`
-            : `The next send keeps all ${tokensLabel} tokens. Click to compact first`}
+            ? t(
+                "promptbox.compactBeforeSend.tooltipCompact",
+                "The prompt cache expired. The next send compacts {tokens} tokens first. Click to keep full history",
+                { tokens: tokensLabel },
+              )
+            : t(
+                "promptbox.compactBeforeSend.tooltipKeep",
+                "The next send keeps all {tokens} tokens. Click to compact first",
+                { tokens: tokensLabel },
+              )}
         </TooltipContent>
       </Tooltip>
     </TooltipProvider>
@@ -86,10 +110,14 @@ function CompactBeforeSendPicker({
   onCompactFirstChange,
   tokens,
 }: CompactBeforeSendOffer) {
+  const { t } = useTranslation();
   const tokensLabel = formatCompactTokenCount(tokens);
   return (
     <OptionPicker<CompactBeforeSendChoice>
-      label="Prompt cache expired"
+      label={t(
+        "promptbox.compactBeforeSend.pickerLabel",
+        "Prompt cache expired",
+      )}
       notice={
         <div className="mx-1 mb-1.5 flex items-start gap-2 rounded-md border border-warning/20 bg-warning/5 px-2.5 py-2 text-xs leading-snug text-warning-text">
           <Icon
@@ -97,7 +125,13 @@ function CompactBeforeSendPicker({
             className="mt-px size-3.5 shrink-0"
             aria-hidden
           />
-          <span>{`This thread sat idle past its prompt cache, so your next message re-processes all ${tokensLabel} tokens, which is slower and costs more.`}</span>
+          <span>
+            {t(
+              "promptbox.compactBeforeSend.notice",
+              "This thread sat idle past its prompt cache, so your next message re-processes all {tokens} tokens, which is slower and costs more.",
+              { tokens: tokensLabel },
+            )}
+          </span>
         </div>
       }
       value={compactFirst ? "compact" : "keep"}
@@ -106,13 +140,26 @@ function CompactBeforeSendPicker({
       options={[
         {
           value: "compact",
-          label: "Compact first",
-          description: "Summarize the history, then send.",
+          label: t(
+            "promptbox.compactBeforeSend.compactFirst",
+            "Compact first",
+          ),
+          description: t(
+            "promptbox.compactBeforeSend.compactFirstDesc",
+            "Summarize the history, then send.",
+          ),
         },
         {
           value: "keep",
-          label: "Keep full history",
-          description: `Send with all ${tokensLabel} tokens.`,
+          label: t(
+            "promptbox.compactBeforeSend.keepFullHistory",
+            "Keep full history",
+          ),
+          description: t(
+            "promptbox.compactBeforeSend.keepFullHistoryDesc",
+            "Send with all {tokens} tokens.",
+            { tokens: tokensLabel },
+          ),
         },
       ]}
       trigger={
@@ -125,8 +172,16 @@ function CompactBeforeSendPicker({
           }
           aria-label={
             compactFirst
-              ? `Prompt cache expired: compacting ${tokensLabel} tokens before sending`
-              : `Prompt cache expired: keeping all ${tokensLabel} tokens`
+              ? t(
+                  "promptbox.compactBeforeSend.ariaCompactExpired",
+                  "Prompt cache expired: compacting {tokens} tokens before sending",
+                  { tokens: tokensLabel },
+                )
+              : t(
+                  "promptbox.compactBeforeSend.ariaKeepExpired",
+                  "Prompt cache expired: keeping all {tokens} tokens",
+                  { tokens: tokensLabel },
+                )
           }
           className={cn(
             COARSE_POINTER_PROMPT_ICON_ACTION_BUTTON_CLASS,

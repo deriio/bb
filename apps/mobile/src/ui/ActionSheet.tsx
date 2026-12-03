@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { Fragment } from "react";
 import { Pressable, View } from "react-native";
 import { haptic } from "@/lib/haptics";
@@ -42,11 +43,14 @@ export function ActionSheet({
   title,
   message,
   status,
-  cancelLabel = "Cancel",
+  cancelLabel,
   actions,
   onDismiss,
 }: ActionSheetProps) {
+  const { t } = useTranslation();
   const { tokens } = useTheme();
+  const resolvedCancelLabel =
+    cancelLabel === undefined ? t("mobile.common.cancel", "Cancel") : cancelLabel;
   const hasHeader = Boolean(title || message || status);
   const hasIcons = actions.some((action) => action.icon);
   if (!IS_IOS && presentation === "menu") {
@@ -114,13 +118,13 @@ export function ActionSheet({
                 </Text>
               </Pressable>
             ))}
-            {cancelLabel ? (
+            {resolvedCancelLabel ? (
               <Button
                 variant="ghost"
                 onPress={controller.dismiss}
                 testID="action-sheet-cancel"
               >
-                {cancelLabel}
+                {resolvedCancelLabel}
               </Button>
             ) : null}
           </View>
@@ -189,13 +193,13 @@ export function ActionSheet({
                 </Button>
               );
             })}
-            {cancelLabel ? (
+            {resolvedCancelLabel ? (
               <Button
                 variant="ghost"
                 onPress={controller.dismiss}
                 testID="action-sheet-cancel"
               >
-                {cancelLabel}
+                {resolvedCancelLabel}
               </Button>
             ) : null}
           </View>
@@ -281,7 +285,7 @@ export function ActionSheet({
           testID="action-sheet-cancel"
         >
           <Text variant="bodyLarge" weight="semibold" tone="primary">
-            Cancel
+            {resolvedCancelLabel ?? t("mobile.common.cancel", "Cancel")}
           </Text>
         </Pressable>
       </View>

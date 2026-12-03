@@ -137,6 +137,7 @@ import {
 import { useAppNavigationHost } from "@/lib/app-navigation-host";
 import { useHostPathExists } from "@/hooks/queries/host-path-queries";
 import { observeSharedResize } from "@bb/shared-ui/lib/shared-resize-observer";
+import { useTranslation } from "@bb/i18n/react";
 import { cn } from "@bb/shared-ui/lib/utils";
 import remarkDirective from "remark-directive";
 import { PromptMentionPill } from "@/components/thread/timeline/ConversationMessageMentions.js";
@@ -690,6 +691,7 @@ function MarkdownAnchor({
   const localFileLink =
     linkTarget?.kind === "local-file" ? linkTarget.link : null;
   const anchorHref = buildLocalFileAnchorHref(localFileLink, rewrittenHref);
+  const { t } = useTranslation();
   const getContextMenuItems = useContext(MarkdownLocalFileContextMenuContext);
   const openTargets = useContext(MarkdownLocalFileOpenTargetsContext);
   if (
@@ -722,7 +724,11 @@ function MarkdownAnchor({
       {...anchorProps}
       title={
         anchorProps.title ??
-        (openTarget === undefined ? undefined : `Open in ${openTarget.label}`)
+        (openTarget === undefined
+          ? undefined
+          : t("pluginsUi.ui.markdown.openInTarget", "Open in {label}", {
+              label: openTarget.label,
+            }))
       }
       href={anchorHref}
       className={cn(
@@ -800,6 +806,7 @@ function MarkdownCodeBlock({
   language: string | null;
   preferredTheme: Theme;
 }) {
+  const { t } = useTranslation();
   const [softWrap, setSoftWrap] = useState(false);
   const highlightedHtml = useMemo(
     () =>
@@ -849,7 +856,10 @@ function MarkdownCodeBlock({
               <TooltipContent side="bottom">{LINE_WRAP_LABEL}</TooltipContent>
             </Tooltip>
           </TooltipProvider>
-          <CopyButton text={codeText} label="Copy code" />
+          <CopyButton
+            text={codeText}
+            label={t("pluginsUi.ui.markdown.copyCode", "Copy code")}
+          />
         </div>
       </div>
       <pre
@@ -1170,6 +1180,7 @@ function MarkdownRenderedImage({
   setExpandedImage,
   src,
 }: MarkdownImageRendererArgs) {
+  const { t } = useTranslation();
   const openGallery = useContext(InlineImageGalleryContext);
   const imageUrl = typeof src === "string" ? src : "";
   if (!imageUrl) return null;
@@ -1177,7 +1188,11 @@ function MarkdownRenderedImage({
     <img
       {...imageAttributes}
       src={imageUrl}
-      alt={typeof alt === "string" ? alt : "Image"}
+      alt={
+        typeof alt === "string"
+          ? alt
+          : t("pluginsUi.ui.markdown.imageAltFallback", "Image")
+      }
       className="my-2 max-h-[max(384px,50vh)] max-w-full cursor-zoom-in object-contain"
       loading="lazy"
       data-markdown-image=""
@@ -1451,12 +1466,18 @@ function MarkdownImage({
   "data-markdown-image-offset": pieceOffset,
   ...imageAttributes
 }: MarkdownImageProps) {
+  const { t } = useTranslation();
   const { imagePolicy, imageSourceOffset, setExpandedImage } =
     useMarkdownRenderOptions();
   if (imagePolicy === "alt-text") {
     return (
       <span data-markdown-image-fallback="">
-        [Image: {typeof alt === "string" && alt.length > 0 ? alt : "image"}]
+        {t("pluginsUi.ui.markdown.imageFallback", "[Image: {alt}]", {
+          alt:
+            typeof alt === "string" && alt.length > 0
+              ? alt
+              : t("pluginsUi.ui.markdown.imageWord", "image"),
+        })}
       </span>
     );
   }
@@ -1489,15 +1510,25 @@ function MarkdownVideo({
   title,
   "aria-label": label,
 }: ComponentPropsWithoutRef<"video"> & ExtraProps) {
+  const { t } = useTranslation();
   const { imagePolicy } = useMarkdownRenderOptions();
   if (imagePolicy === "alt-text") {
-    return <span>[Video: {label || title || "video"}]</span>;
+    return (
+      <span>
+        {t("pluginsUi.ui.markdown.videoFallback", "[Video: {label}]", {
+          label:
+            label || title || t("pluginsUi.ui.markdown.videoWord", "video"),
+        })}
+      </span>
+    );
   }
   return (
     <video
       src={src}
       poster={poster}
-      aria-label={label || title || "Video"}
+      aria-label={
+        label || title || t("pluginsUi.ui.markdown.videoAriaFallback", "Video")
+      }
       controls={controls}
       playsInline={playsInline}
       preload={preload}
@@ -1827,6 +1858,7 @@ function MarkdownPreviewComponent({
 }: MarkdownPreviewProps) {
   const preferredTheme = usePreferredTheme();
   const [rewriteLocalhostLinks] = useRewriteLocalhostLinksPreference();
+  const { t } = useTranslation();
   const [expandedImage, setExpandedImage] =
     useState<ExpandedMarkdownImage | null>(null);
   const [markdownPieceCache] = useState(createMarkdownPieceCache);
@@ -2086,8 +2118,11 @@ function MarkdownPreviewComponent({
 
       <ImageLightbox
         imageSrc={expandedImage?.url ?? null}
-        imageAlt="Expanded image"
-        title="Expanded image preview"
+        imageAlt={t("pluginsUi.ui.markdown.expandedImageAlt", "Expanded image")}
+        title={t(
+          "pluginsUi.ui.markdown.expandedImageTitle",
+          "Expanded image preview",
+        )}
         hasMultipleImages={hasImageNavigation}
         onPrevious={() => stepExpandedImage("previous")}
         onNext={() => stepExpandedImage("next")}

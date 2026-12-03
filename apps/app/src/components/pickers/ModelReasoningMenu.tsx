@@ -5,6 +5,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import type { SystemExecutionOptionsModelLoadError } from "@bb/server-contract";
 import {
   DEFAULT_SERVICE_TIER,
@@ -126,12 +127,15 @@ export function ModelReasoningMenu({
   onAgentOptionChange,
   onStartHandoff,
 }: ModelReasoningMenuProps) {
+  const { t } = useTranslation();
   const isCompactViewport = useIsCompactViewport();
   const brandPrefix = provider?.brandPrefix;
   const singleServiceTier =
     serviceTierOptions.length === 1 ? serviceTierOptions[0] : undefined;
   const singleServiceTierText = singleServiceTier
-    ? `${singleServiceTier.label} mode`
+    ? t("pickers.model.serviceTierMode", "{label} mode", {
+        label: singleServiceTier.label,
+      })
     : "";
   const selectedServiceTier = serviceTierOptions.some(
     (option) => option.id === serviceTierValue,
@@ -147,18 +151,24 @@ export function ModelReasoningMenu({
           key={providerId || "no-provider"}
           role={listboxId ? "listbox" : undefined}
           id={listboxId}
-          aria-label={listboxId ? "Models" : undefined}
+          aria-label={
+            listboxId
+              ? t("pickers.model.modelsAriaLabel", "Models")
+              : undefined
+          }
           className={cn(
             "min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-1 pt-0",
             !isCompactViewport && "max-h-64",
           )}
         >
           {isShowingModelError ? null : (
-            <MenuSectionLabel>Model</MenuSectionLabel>
+            <MenuSectionLabel>
+              {t("pickers.model.modelSection", "Model")}
+            </MenuSectionLabel>
           )}
           {modelIsLoading ? (
             <PickerLoadingRows
-              label="Loading models"
+              label={t("pickers.model.loadingModels", "Loading models")}
               rowDataAttribute="data-model-loading-row"
             />
           ) : hasModelOptions ? (
@@ -216,7 +226,10 @@ export function ModelReasoningMenu({
                     "py-[0.3125rem] max-md:pointer-coarse:py-2",
                   )}
                 >
-                  No models match your search
+                  {t(
+                    "pickers.model.noModelsMatchSearch",
+                    "No models match your search",
+                  )}
                 </div>
               ) : null}
             </>
@@ -244,9 +257,12 @@ export function ModelReasoningMenu({
                     : { installUrl: provider.installUrl })}
                 />
               ) : modelLoadFailed ? (
-                "Could not load models."
+                t(
+                  "pickers.model.couldNotLoadModels",
+                  "Could not load models.",
+                )
               ) : (
-                "No models available"
+                t("pickers.model.noModelsAvailable", "No models available")
               )}
             </div>
           )}
@@ -257,11 +273,11 @@ export function ModelReasoningMenu({
             <div className="shrink-0 border-t border-border" />
             <div className="shrink-0 px-2 py-2.5">
               <MenuSectionLabel className="mb-2 px-1 py-0">
-                Reasoning
+                {t("pickers.model.reasoningSection", "Reasoning")}
               </MenuSectionLabel>
               <ToggleGroup
                 type="single"
-                aria-label="Reasoning"
+                aria-label={t("pickers.model.reasoningSection", "Reasoning")}
                 value={reasoningValue}
                 onValueChange={(value) => {
                   const option = reasoningOptions.find(
@@ -290,7 +306,12 @@ export function ModelReasoningMenu({
                           {option.label}
                         </span>
                         <span className="hidden max-[360px]:inline">
-                          {option.label === "Medium" ? "Med" : "XHigh"}
+                          {option.label === "Medium"
+                            ? t("pickers.model.reasoningMediumShort", "Med")
+                            : t(
+                                "pickers.model.reasoningExtraHighShort",
+                                "XHigh",
+                              )}
                         </span>
                       </>
                     ) : (
@@ -306,11 +327,14 @@ export function ModelReasoningMenu({
             <div className="shrink-0 border-t border-border" />
             <div
               role="status"
-              aria-label="Loading reasoning levels"
+              aria-label={t(
+                "pickers.model.loadingReasoning",
+                "Loading reasoning levels",
+              )}
               className="shrink-0 px-2 py-2.5"
             >
               <MenuSectionLabel className="mb-2 px-1 py-0">
-                Reasoning
+                {t("pickers.model.reasoningSection", "Reasoning")}
               </MenuSectionLabel>
               <div aria-hidden className="flex gap-1">
                 {REASONING_PLACEHOLDER_KEYS.map((key) => (
@@ -358,11 +382,11 @@ export function ModelReasoningMenu({
             <div className="shrink-0 border-t border-border" />
             <div className="shrink-0 px-2 py-2.5">
               <MenuSectionLabel className="mb-2 px-1 py-0">
-                Speed
+                {t("pickers.model.speedSection", "Speed")}
               </MenuSectionLabel>
               <ToggleGroup
                 type="single"
-                aria-label="Speed"
+                aria-label={t("pickers.model.speedSection", "Speed")}
                 value={selectedServiceTier}
                 onValueChange={(value) => {
                   if (
@@ -375,7 +399,10 @@ export function ModelReasoningMenu({
                 className="flex flex-wrap gap-1"
               >
                 {[
-                  { id: DEFAULT_SERVICE_TIER, label: "Default" },
+                  {
+                    id: DEFAULT_SERVICE_TIER,
+                    label: t("pickers.model.defaultSpeed", "Default"),
+                  },
                   ...serviceTierOptions,
                 ].map((option: ProviderOptionDescriptor) => (
                   <ToggleGroupItem
@@ -399,7 +426,7 @@ export function ModelReasoningMenu({
         {agentSections.map((section) => {
           const note = section.appliesOnNextTurn ? (
             <span className="ml-1.5 font-normal text-subtle-foreground">
-              from the next turn
+              {t("pickers.model.fromNextTurn", "from the next turn")}
             </span>
           ) : null;
           const on = section.items.find((item) => item.value === true);
@@ -476,7 +503,10 @@ export function ModelReasoningMenu({
             <div className="shrink-0 border-t border-border" />
             <div className="shrink-0 p-1">
               <MenuActionButton
-                label="Hand off to new thread"
+                label={t(
+                  "pickers.model.handOffToNewThread",
+                  "Hand off to new thread",
+                )}
                 iconName="MessageSquarePlus"
                 onClick={onStartHandoff}
               />
@@ -519,6 +549,7 @@ function MoreModelsToggleRow({
   isActive?: boolean;
   id?: string;
 }) {
+  const { t } = useTranslation();
   const { hoverProps } = useMenuItemHover();
   return (
     <button
@@ -536,7 +567,11 @@ function MoreModelsToggleRow({
       )}
       {...hoverProps}
     >
-      <span>{expanded ? "Fewer models" : "More models"}</span>
+      <span>
+        {expanded
+          ? t("pickers.model.fewerModels", "Fewer models")
+          : t("pickers.model.moreModels", "More models")}
+      </span>
       <Icon
         name={expanded ? "ChevronUp" : "ChevronDown"}
         className="size-3.5 shrink-0"
@@ -566,6 +601,7 @@ function MoreModelsSubmenu({
   options: readonly ModelPickerOption[];
   onSelect: (value: string) => void;
 }) {
+  const { t } = useTranslation();
   const { isLastHovered, hoverProps } = useMenuItemHover();
   const contentRef = useRef<HTMLDivElement | null>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
@@ -637,7 +673,7 @@ function MoreModelsSubmenu({
           )}
           data-last-hovered={hoverProps["data-last-hovered"]}
         >
-          <span>More models</span>
+          <span>{t("pickers.model.moreModels", "More models")}</span>
           <Icon name="ChevronRight" className="size-3.5 shrink-0" />
         </button>
       </PopoverAnchor>

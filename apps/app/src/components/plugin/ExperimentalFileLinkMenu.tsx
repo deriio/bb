@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import type { ExperimentalFileOpenOptions } from "@get-bb/plugin-sdk";
 import {
   ContextMenuItem,
@@ -29,6 +30,7 @@ export function ExperimentalFileLinkMenu({
 }: {
   intent: ExperimentalFileOpenOptions;
 }) {
+  const { t } = useTranslation();
   const navigation = useAppNavigationHost();
   const localTargets = useLiveFileOpenTargets(intent.target);
   const absolutePath =
@@ -48,18 +50,20 @@ export function ExperimentalFileLinkMenu({
   return (
     <>
       <ContextMenuItem onSelect={() => navigation.openFilePreview(intent)}>
-        Open preview
+        {t("pluginsUi.fileLinkMenu.openPreview", "Open preview")}
       </ContextMenuItem>
       {matchingOpeners.length > 0 ? (
         <ContextMenuSub>
-          <ContextMenuSubTrigger>Open with</ContextMenuSubTrigger>
+          <ContextMenuSubTrigger>
+            {t("pluginsUi.fileLinkMenu.openWith", "Open with")}
+          </ContextMenuSubTrigger>
           <ContextMenuSubContent className="min-w-52">
             <ContextMenuItem
               onSelect={() =>
                 navigation.openFilePreview({ ...intent, viewer: "builtin" })
               }
             >
-              BB preview
+              {t("pluginsUi.fileLinkMenu.bbPreview", "BB preview")}
             </ContextMenuItem>
             {matchingOpeners.map((opener) => (
               <ContextMenuItem
@@ -84,11 +88,13 @@ export function ExperimentalFileLinkMenu({
         disabled={!localTargets.canOpenExternally}
         onSelect={() => navigation.openFileExternally(intent)}
       >
-        Open externally
+        {t("pluginsUi.fileLinkMenu.openExternally", "Open externally")}
       </ContextMenuItem>
       {absolutePath !== null && localTargets.fileOpenTargets.length > 0 ? (
         <ContextMenuSub>
-          <ContextMenuSubTrigger>Open in</ContextMenuSubTrigger>
+          <ContextMenuSubTrigger>
+            {t("pluginsUi.fileLinkMenu.openIn", "Open in")}
+          </ContextMenuSubTrigger>
           <ContextMenuSubContent className="min-w-52">
             {localTargets.fileOpenTargets.map((target) => (
               <ContextMenuItem
@@ -113,22 +119,34 @@ export function ExperimentalFileLinkMenu({
       <ContextMenuItem
         onSelect={() => {
           void copyToClipboardWithToast(absolutePath ?? intent.target.path, {
-            successMessage: "File path copied",
-            errorMessage: "Failed to copy file path",
+            successMessage: t(
+              "pluginsUi.fileLinkMenu.filePathCopied",
+              "File path copied",
+            ),
+            errorMessage: t(
+              "pluginsUi.fileLinkMenu.filePathCopyError",
+              "Failed to copy file path",
+            ),
           });
         }}
       >
-        Copy file path
+        {t("pluginsUi.fileLinkMenu.copyFilePath", "Copy file path")}
       </ContextMenuItem>
       <ContextMenuItem
         onSelect={() => {
           void copyToClipboardWithToast(getFileBasename(intent.target.path), {
-            successMessage: "File name copied",
-            errorMessage: "Failed to copy file name",
+            successMessage: t(
+              "pluginsUi.fileLinkMenu.fileNameCopied",
+              "File name copied",
+            ),
+            errorMessage: t(
+              "pluginsUi.fileLinkMenu.fileNameCopyError",
+              "Failed to copy file name",
+            ),
           });
         }}
       >
-        Copy file name
+        {t("pluginsUi.fileLinkMenu.copyFileName", "Copy file name")}
       </ContextMenuItem>
     </>
   );

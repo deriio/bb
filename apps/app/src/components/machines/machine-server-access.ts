@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import type { ServerAccessStatus } from "@bb/server-contract";
 import { isLocalOnlyUrl } from "@/lib/loopback-hostname";
 
@@ -23,7 +24,11 @@ export const MACHINE_SERVER_ACCESS_UNSET_REASON =
 export function machineServerAccessBlockedReason(
   access: ServerAccessStatus | undefined,
 ): string | null {
-  if (access === undefined) return MACHINE_SERVER_ACCESS_UNSET_REASON;
+  const unsetReason = t(
+    "machines.serverAccess.unsetReason",
+    "Configure how machines should connect to this bb server.",
+  );
+  if (access === undefined) return unsetReason;
   if (machineServerAccessReady(access)) return null;
   for (const provider of access.providers) {
     if (
@@ -34,5 +39,5 @@ export function machineServerAccessBlockedReason(
     if (provider.availability.status !== "available")
       return provider.availability.message;
   }
-  return MACHINE_SERVER_ACCESS_UNSET_REASON;
+  return unsetReason;
 }

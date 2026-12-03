@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { useId, useState, type ReactNode } from "react";
 import { cn } from "@bb/shared-ui/lib/utils";
 
@@ -183,6 +184,7 @@ export function ThreadContextWindowDetails({
   details: ContextWindowDetails;
   capacity: number;
 }) {
+  const { t } = useTranslation();
   const used = details.categories.filter(
     (category) => category.kind === "used",
   );
@@ -199,7 +201,7 @@ export function ThreadContextWindowDetails({
       <div className="max-h-[min(32rem,55dvh)] overflow-y-auto overscroll-contain">
         <div className="px-2 pt-2 max-md:px-4">
           <h3 className="pb-1 text-xs font-medium text-muted-foreground">
-            In context
+            {t("thread.timeline.inContext", "In context")}
           </h3>
           {used.map((category, index) => (
             <CategoryRow
@@ -224,10 +226,13 @@ export function ThreadContextWindowDetails({
           {deferred.length > 0 ? (
             <section className="mt-2 border-t border-border-hairline pt-2">
               <h3 className="text-xs font-medium text-muted-foreground">
-                Available on demand
+                {t("thread.timeline.availableOnDemand", "Available on demand")}
               </h3>
               <p className="mt-1 mb-1 text-xs text-muted-foreground">
-                Loaded when needed. Excluded from current usage.
+                {t(
+                  "thread.timeline.availableOnDemandDesc",
+                  "Loaded when needed. Excluded from current usage.",
+                )}
               </p>
               {deferred.map((category) => (
                 <CategoryRow

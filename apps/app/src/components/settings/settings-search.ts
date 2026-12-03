@@ -1,3 +1,5 @@
+import { t as defaultT, type TranslationKey } from "@bb/i18n";
+import type { TranslatorFn } from "@bb/i18n/react";
 import type { IconName } from "@bb/shared-ui/icon";
 import type { PluginSettingsEntry } from "./plugin-settings-entries";
 import {
@@ -27,6 +29,7 @@ export type SettingsSearchCondition =
 interface SettingsSearchSetting {
   keywords: readonly string[];
   title: string;
+  titleKey: TranslationKey;
   when?: SettingsSearchCondition;
 }
 
@@ -43,32 +46,44 @@ export const SETTINGS_SEARCH_INDEX: Record<
     keywords: ["preferences"],
     settings: [
       {
+        title: "Interface language",
+        titleKey: "settings.language.title",
+        keywords: ["language", "locale", "english", "russian", "язык"],
+      },
+      {
         title: "Navigate to threads on creation",
+        titleKey: "settings.general.navigateToThread.label",
         keywords: ["new thread", "open", "background"],
       },
       {
         title: "Default thread followup behavior",
+        titleKey: "settings.general.followup.label",
         keywords: ["enter", "steer", "queue", "follow-up"],
       },
       {
         title: "Ask before quitting",
+        titleKey: "settings.general.confirmDesktopQuit.label",
         keywords: ["quit", "agents", "confirmation", "desktop"],
         when: "desktopQuitConfirmation",
       },
       {
         title: "Thread archive confirmation",
+        titleKey: "settings.general.confirmThreadArchive.label",
         keywords: ["confirm", "child threads"],
       },
       {
         title: "Show messages from before a context clear",
+        titleKey: "settings.general.keepHistoryAfterContextClear.label",
         keywords: ["history", "clear context"],
       },
       {
         title: "Setup guide",
+        titleKey: "settings.general.setupGuide.label",
         keywords: ["onboarding", "getting started", "welcome"],
       },
       {
         title: "App links",
+        titleKey: "settings.appLinks.label",
         keywords: [
           "always allow",
           "native apps",
@@ -84,38 +99,50 @@ export const SETTINGS_SEARCH_INDEX: Record<
       },
       {
         title: "Open links in the in-app browser",
+        titleKey: "settings.general.inAppBrowser.label",
         keywords: ["url", "web"],
         when: "desktopBrowser",
       },
       {
         title: "Rewrite localhost links",
+        titleKey: "settings.general.rewriteLocalhost.label",
         keywords: ["url", "port", "remote"],
         when: "localhostLinkRewrite",
       },
       {
         title: "New branch prefix",
+        titleKey: "settings.general.branchPrefix.label",
         keywords: ["git", "worktree", "branch name"],
       },
       {
         title: "bb CLI",
+        titleKey: "settings.cliCommand.label",
         keywords: ["command line", "terminal", "path", "install"],
         when: "cliCommand",
       },
-      { title: "bb CLI skills", keywords: ["agents", "install"] },
+      {
+        title: "bb CLI skills",
+        titleKey: "settings.cliSkills.label",
+        keywords: ["agents", "install"],
+      },
       {
         title: "Microphone",
+        titleKey: "settings.voice.microphoneLabel",
         keywords: ["voice input", "audio", "dictation", "speech"],
       },
       {
         title: "Streamer mode",
+        titleKey: "settings.privacy.streamerMode.label",
         keywords: ["privacy", "screen share", "hide models"],
       },
       {
         title: "Share anonymous usage data",
+        titleKey: "settings.privacy.telemetry.label",
         keywords: ["privacy", "telemetry", "analytics"],
       },
       {
         title: "Show diagnostic events",
+        titleKey: "settings.privacy.diagnosticEvents.label",
         keywords: ["debug", "troubleshooting", "logs"],
       },
     ],
@@ -125,10 +152,12 @@ export const SETTINGS_SEARCH_INDEX: Record<
     settings: [
       {
         title: "Allow faster service tiers",
+        titleKey: "settings.providers.fastTier.label",
         keywords: ["fast mode", "priority", "speed"],
       },
       {
         title: "Release idle agent sessions",
+        titleKey: "settings.providers.idleTimeout.label",
         keywords: ["memory", "RAM", "timeout", "retention", "cleanup"],
       },
     ],
@@ -138,11 +167,17 @@ export const SETTINGS_SEARCH_INDEX: Record<
     settings: [
       {
         title: "Thread titles",
+        titleKey: "settings.aiServices.threadTitle.label",
         keywords: ["naming", "branch names", "generate"],
       },
-      { title: "Commit messages", keywords: ["git", "generate"] },
+      {
+        title: "Commit messages",
+        titleKey: "settings.aiServices.commitMessage.label",
+        keywords: ["git", "generate"],
+      },
       {
         title: "Voice input",
+        titleKey: "settings.aiServices.voice.label",
         keywords: ["transcription", "dictation", "microphone", "speech"],
       },
     ],
@@ -152,55 +187,74 @@ export const SETTINGS_SEARCH_INDEX: Record<
     settings: [
       {
         title: "Theme",
+        titleKey: "settings.appearance.theme.label",
         keywords: ["dark mode", "light mode", "system", "color scheme"],
       },
       {
         title: "Palette",
+        titleKey: "settings.appearance.palette.label",
         keywords: ["colors", "theme", "syntax highlighting", "custom"],
       },
-      { title: "Favicon color", keywords: ["icon", "tab"] },
-      { title: "Fade inactive splits", keywords: ["dim", "panes", "focus"] },
+      {
+        title: "Favicon color",
+        titleKey: "settings.appearance.favicon.label",
+        keywords: ["icon", "tab"],
+      },
+      {
+        title: "Fade inactive splits",
+        titleKey: "settings.appearance.splitDimming.label",
+        keywords: ["dim", "panes", "focus"],
+      },
       {
         title: "Navigation",
+        titleKey: "settings.pluginChoices.navigation.label",
         keywords: ["sidebar", "rail", "top list", "layout", "labels", "plugin"],
         when: "sidebarNavigations",
       },
       {
         title: "Sidebar thread list",
+        titleKey: "settings.pluginChoices.threadList.label",
         keywords: ["threads", "plugin"],
         when: "threadLists",
       },
       {
         title: "Source code",
+        titleKey: "settings.pluginChoices.sourceCode.label",
         keywords: ["viewer", "renderer", "syntax highlighting", "files"],
         when: "sourceCodeRenderers",
       },
       {
         title: "Diffs",
+        titleKey: "settings.pluginChoices.diffs.label",
         keywords: ["renderer", "split", "unified"],
         when: "diffRenderers",
       },
       {
         title: "Composer",
+        titleKey: "settings.pluginChoices.composer.label",
         keywords: ["prompt box", "input", "editor", "renderer", "plugin"],
         when: "composers",
       },
       {
         title: "Thread header title",
+        titleKey: "settings.pluginChoices.threadHeaderTitle.label",
         keywords: ["thread title", "header", "plugin"],
         when: "threadHeaderTitles",
       },
       {
         title: "Thread outline",
+        titleKey: "settings.pluginChoices.threadOutline.label",
         keywords: ["table of contents", "outline", "rail", "plugin"],
         when: "threadRailOutlines",
       },
       {
         title: "Sidebar footer",
+        titleKey: "settings.appearance.sidebarFooter.label",
         keywords: ["reorder", "buttons", "navigation"],
       },
       {
         title: "Markdown",
+        titleKey: "settings.pluginChoices.markdown.title",
         keywords: [
           "code blocks",
           "code fences",
@@ -217,6 +271,7 @@ export const SETTINGS_SEARCH_INDEX: Record<
     settings: [
       {
         title: "Show keyboard hints when holding CMD / Control",
+        titleKey: "settings.keyboard.showHints.label",
         keywords: ["badges", "shortcut hints"],
       },
     ],
@@ -230,11 +285,13 @@ export const SETTINGS_SEARCH_INDEX: Record<
     settings: [
       {
         title: "File preferences",
+        titleKey: "settings.files.title",
         keywords: ["editor", "directory default", "file default", "open with"],
         when: "filePreferences",
       },
       {
         title: "File openers",
+        titleKey: "settings.files.openers.title",
         keywords: ["extensions", "file types", "viewer", "plugins"],
         when: "fileOpeners",
       },
@@ -265,9 +322,14 @@ export const SETTINGS_SEARCH_INDEX: Record<
   updates: {
     keywords: ["upgrade", "version", "release notes", "changelog"],
     settings: [
-      { title: "Provider CLIs", keywords: ["agents", "upgrade"] },
+      {
+        title: "Provider CLIs",
+        titleKey: "settings.updates.providerClisTitle",
+        keywords: ["agents", "upgrade"],
+      },
       {
         title: "Plugins",
+        titleKey: "settings.updates.pluginsTitle",
         keywords: ["plugin updates", "outdated", "upgrade"],
         when: "pluginUpdates",
       },
@@ -284,14 +346,20 @@ export const SETTINGS_SEARCH_INDEX: Record<
   experiments: {
     keywords: ["beta", "preview", "labs", "feature flags"],
     settings: [
-      { title: "Early adopter", keywords: ["beta", "opt in", "preview"] },
+      {
+        title: "Early adopter",
+        titleKey: "settings.experiments.earlyAdopter.badge",
+        keywords: ["beta", "opt in", "preview"],
+      },
       {
         title: "Server performance diagnostics",
+        titleKey: "settings.experiments.performanceDiagnostics.label",
         keywords: ["cpu profile", "logs"],
         when: "performanceDiagnostics",
       },
       {
         title: "Server move",
+        titleKey: "settings.experiments.serverMove.label",
         keywords: ["migrate", "export", "import", "machine"],
       },
     ],
@@ -299,9 +367,14 @@ export const SETTINGS_SEARCH_INDEX: Record<
   community: {
     keywords: ["help", "support", "feedback"],
     settings: [
-      { title: "Discord", keywords: ["chat", "support"] },
+      {
+        title: "Discord",
+        titleKey: "settings.community.discord.label",
+        keywords: ["chat", "support"],
+      },
       {
         title: "GitHub",
+        titleKey: "settings.community.github.label",
         keywords: ["issues", "source code", "bug report", "releases"],
       },
     ],
@@ -338,16 +411,19 @@ interface BuildSettingsSearchItemsArgs {
   pluginEntries: readonly PluginSettingsEntry[];
   pluginSettings: readonly PluginSettingSearchEntry[];
   sections: readonly SettingsNavSection[];
+  t?: TranslatorFn;
 }
 
 export function buildSettingsSearchItems(
   args: BuildSettingsSearchItemsArgs,
 ): SettingsSearchItem[] {
+  const translate = args.t ?? defaultT;
   return [
     ...args.sections.flatMap((section) => {
       const indexed = SETTINGS_SEARCH_INDEX[section.id];
       const icon = { kind: "section" as const, name: section.icon };
       const to = getSettingsTargetPath({ section: section.id });
+      const sectionLabel = translate(section.labelKey, section.label);
       return [
         {
           anchor: null,
@@ -355,7 +431,7 @@ export function buildSettingsSearchItems(
           icon,
           id: `section:${section.id}`,
           keywords: indexed.keywords,
-          title: section.label,
+          title: sectionLabel,
           to,
         },
         ...indexed.settings
@@ -363,15 +439,18 @@ export function buildSettingsSearchItems(
             (setting) =>
               setting.when === undefined || args.conditions.has(setting.when),
           )
-          .map((setting) => ({
-            anchor: setting.title,
-            context: section.label,
-            icon,
-            id: `setting:${section.id}:${setting.title}`,
-            keywords: setting.keywords,
-            title: setting.title,
-            to,
-          })),
+          .map((setting) => {
+            const settingTitle = translate(setting.titleKey, setting.title);
+            return {
+              anchor: settingTitle,
+              context: sectionLabel,
+              icon,
+              id: `setting:${section.id}:${setting.title}`,
+              keywords: setting.keywords,
+              title: settingTitle,
+              to,
+            };
+          }),
       ];
     }),
     ...args.pluginEntries.flatMap((plugin) => {
@@ -384,7 +463,7 @@ export function buildSettingsSearchItems(
       return [
         {
           anchor: null,
-          context: "Plugin settings",
+          context: translate("settings.search.pluginContext", "Plugin settings"),
           icon,
           id: `plugin:${plugin.id}`,
           keywords: [plugin.id],

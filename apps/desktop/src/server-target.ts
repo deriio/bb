@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { z } from "zod";
+import { t } from "@bb/i18n";
 import { sliceUtf16Head } from "@bb/text-utils";
 
 export const SERVER_TARGET_FILE_NAME = "server-target.json";
@@ -18,7 +19,9 @@ interface SetCustomServerUrlOptions {
 }
 
 export function builtinServerName(platform: NodeJS.Platform): string {
-  return platform === "darwin" ? "This Mac" : "This Computer";
+  return platform === "darwin"
+    ? t("desktop.server.thisMac", "This Mac")
+    : t("desktop.server.thisComputer", "This Computer");
 }
 
 export const BUILTIN_SERVER_NAME = builtinServerName(process.platform);

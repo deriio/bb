@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import type { Thread } from "@bb/domain";
 
 export function getThreadDisplayTitle(
@@ -7,5 +8,7 @@ export function getThreadDisplayTitle(
   if (thread.titleFallback && thread.titleFallback.trim().length > 0) {
     return thread.titleFallback;
   }
-  return `Thread ${thread.id.slice(0, 8)}`;
+  return t("appLib.thread.fallbackTitle", "Thread {id}", {
+    id: thread.id.slice(0, 8),
+  });
 }

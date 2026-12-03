@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   ConfirmDeleteDialog,
@@ -21,6 +22,7 @@ import {
 } from "@/hooks/queries/plugin-settings-queries";
 
 export function usePluginRemoval() {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [target, setTarget] = useState<PluginListItem | null>(null);
   const mutation = useMutation({
@@ -30,15 +32,20 @@ export function usePluginRemoval() {
         plugin.provenance === "builtin" ||
         plugin.source.startsWith("builtin:")
       ) {
-        throw new Error("Included plugins cannot be uninstalled.");
+        throw new Error(
+          t(
+            "pluginsUi.removal.builtinError",
+            "Included plugins cannot be uninstalled.",
+          ),
+        );
       }
       return removePlugin(fetch, plugin.id);
     },
     onSuccess: (_data, plugin) => {
       pluginToast.success(
         pluginIsLocalSource(plugin)
-          ? "Plugin removed from bb"
-          : "Plugin uninstalled",
+          ? t("pluginsUi.removal.removedFromBb", "Plugin removed from bb")
+          : t("pluginsUi.removal.uninstalled", "Plugin uninstalled"),
         plugin,
         "catalog",
       );
@@ -49,8 +56,8 @@ export function usePluginRemoval() {
     onError: (error, plugin) => {
       pluginToast.error(
         pluginIsLocalSource(plugin)
-          ? "Plugin removal failed"
-          : "Plugin uninstall failed",
+          ? t("pluginsUi.removal.removeFailed", "Plugin removal failed")
+          : t("pluginsUi.removal.uninstallFailed", "Plugin uninstall failed"),
         plugin,
         "installed",
         pluginAdminErrorMessage(error),
@@ -82,6 +89,7 @@ interface PluginRemovalDialogProps {
 }
 
 export function PluginRemovalDialog({ removal }: PluginRemovalDialogProps) {
+  const { t } = useTranslation();
   return (
     <ConfirmDeleteDialog
       open={removal.target !== null}
@@ -93,8 +101,8 @@ export function PluginRemovalDialog({ removal }: PluginRemovalDialogProps) {
         <ConfirmDeleteDialogContent
           title={
             pluginIsLocalSource(removal.target)
-              ? "Remove plugin from bb?"
-              : "Uninstall plugin?"
+              ? t("pluginsUi.removal.removeTitle", "Remove plugin from bb?")
+              : t("pluginsUi.removal.uninstallTitle", "Uninstall plugin?")
           }
           description={pluginRemovalDescription(removal.target)}
           confirmLabel={pluginRemovalLabel(removal.target)}

@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { preloadThreadSecondaryPanel } from "@/components/secondary-panel/lazySecondaryPanelComponents";
 import {
   useCallback,
@@ -201,7 +202,10 @@ export function SplitWorkspaceSecondaryPanelHost({
     setIsPanelVisible(false);
   };
 
-  const toggleLabel = isOpen ? "Hide right panel" : "Show right panel";
+  const { t } = useTranslation();
+  const toggleLabel = isOpen
+    ? t("shell.hidePanel", "Hide right panel")
+    : t("shell.showPanel", "Show right panel");
   const toggleIconName = RIGHT_PANEL_TOGGLE_ICON_NAME;
   const showsCornerToggle = !isPaneMaximized && !(isOpen && model !== null);
   const pinsCornerToggle = showsCornerToggle && !isOpen;
@@ -241,7 +245,12 @@ export function SplitWorkspaceSecondaryPanelHost({
             size="icon"
             className={RIGHT_PANEL_TOGGLE_BUTTON_CLASS}
             aria-label={
-              shortcut ? `${toggleLabel} (${shortcut.label})` : toggleLabel
+              shortcut
+                ? t("threadDetail.panelToggleWithShortcut", "{label} ({shortcut})", {
+                    label: toggleLabel,
+                    shortcut: shortcut.label,
+                  })
+                : toggleLabel
             }
             aria-keyshortcuts={shortcut?.ariaKeyshortcuts}
             aria-expanded={isOpen}
@@ -303,7 +312,10 @@ export function SplitWorkspaceSecondaryPanelHost({
                       ? "w-px cursor-col-resize opacity-100"
                       : "pointer-events-none w-0 opacity-0",
                   )}
-                  aria-label="Resize right panel"
+                  aria-label={t(
+                    "threadDetail.secondaryPanel.resize",
+                    "Resize right panel",
+                  )}
                 >
                   <span
                     aria-hidden

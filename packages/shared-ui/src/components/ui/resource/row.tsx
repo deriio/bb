@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import { Button } from "../button";
 import { EmptyStatePanel } from "../empty-state";
 import {
@@ -369,6 +370,7 @@ export function ResourceListState({
   layout?: "list" | "detail";
   maxWidthClassName?: string;
 }) {
+  const { t } = useTranslation();
   const frame = (children: ReactNode) =>
     layout === "detail" ? (
       <div
@@ -414,7 +416,7 @@ export function ResourceListState({
         <span>{message}</span>
         {state === "error" && onRetry ? (
           <Button variant="outline" size="sm" onClick={onRetry}>
-            Retry
+            {t("sharedUi.resource.retry", "Retry")}
           </Button>
         ) : null}
       </div>

@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import { appToast } from "@/components/ui/app-toast";
 import { getNativeShell } from "@/lib/native-shell/native-shell";
 
@@ -34,12 +35,20 @@ export async function saveFile(
     }
     return "started";
   } catch (error) {
-    appToast.error(`Couldn't save ${request.fileName}`, {
-      description:
-        error instanceof Error
-          ? error.message
-          : "Could not start the download.",
-    });
+    appToast.error(
+      t("appLib.saveFile.failedTitle", "Couldn't save {fileName}", {
+        fileName: request.fileName,
+      }),
+      {
+        description:
+          error instanceof Error
+            ? error.message
+            : t(
+                "appLib.saveFile.failedDescription",
+                "Could not start the download.",
+              ),
+      },
+    );
     return "failed";
   } finally {
     if (objectUrl !== null) {

@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import type { ReactNode } from "react";
 import { Skeleton } from "@bb/shared-ui/skeleton";
 import { cn } from "@bb/shared-ui/lib/utils";
@@ -20,10 +21,14 @@ export function ThreadChatLoadingBody({
   leadingContent: ReactNode;
   variant: "full" | "compact" | "timeline";
 }) {
+  const { t } = useTranslation();
   return (
     <div
       role="status"
-      aria-label="Loading conversation"
+      aria-label={t(
+        "thread.timeline.loadingConversation",
+        "Loading conversation",
+      )}
       className={cn(
         variant === "timeline"
           ? "px-2 pb-3 pt-3"

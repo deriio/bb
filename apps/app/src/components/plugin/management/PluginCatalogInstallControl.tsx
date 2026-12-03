@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import { Button } from "@bb/shared-ui/button";
 import { Icon } from "@bb/shared-ui/icon";
 import {
@@ -13,12 +14,6 @@ import {
   type PluginInstallCountPresentation,
 } from "./plugin-ui";
 
-const INSTALL_JOB_LABELS = {
-  queued: "Queued",
-  running: "Installing…",
-  cancelling: "Cancelling…",
-} as const;
-
 function PluginInstallJobControl({
   displayName,
   job,
@@ -28,12 +23,29 @@ function PluginInstallJobControl({
   job: ActivePluginInstallJob;
   onCancel: () => void;
 }) {
+  const { t } = useTranslation();
+  const labels = {
+    queued: t("pluginsUi.installControl.queued", "Queued"),
+    running: t("pluginsUi.installControl.running", "Installing…"),
+    cancelling: t("pluginsUi.installControl.cancelling", "Cancelling…"),
+  } as const;
   const cancelling = job.state === "cancelling";
   const tooltip = cancelling
-    ? `Cancelling the ${displayName} install`
+    ? t(
+        "pluginsUi.installControl.cancellingTooltip",
+        "Cancelling the {name} install",
+        { name: displayName },
+      )
     : job.state === "queued"
-      ? "Waiting for another install to finish. Click to cancel."
-      : `Installing ${displayName}. Click to cancel.`;
+      ? t(
+          "pluginsUi.installControl.queuedTooltip",
+          "Waiting for another install to finish. Click to cancel.",
+        )
+      : t(
+          "pluginsUi.installControl.installingTooltip",
+          "Installing {name}. Click to cancel.",
+          { name: displayName },
+        );
   return (
     <TooltipProvider delayDuration={250}>
       <Tooltip>
@@ -45,8 +57,16 @@ function PluginInstallJobControl({
             aria-disabled={cancelling}
             aria-label={
               cancelling
-                ? `Cancelling ${displayName} install`
-                : `Cancel installing ${displayName}`
+                ? t(
+                    "pluginsUi.installControl.cancellingAriaLabel",
+                    "Cancelling {name} install",
+                    { name: displayName },
+                  )
+                : t(
+                    "pluginsUi.installControl.cancelAriaLabel",
+                    "Cancel installing {name}",
+                    { name: displayName },
+                  )
             }
             className={cn(
               "group/install h-7 min-w-7 shrink-0 gap-1.5 px-2 text-xs font-normal text-subtle-foreground shadow-none",
@@ -74,7 +94,7 @@ function PluginInstallJobControl({
                 />
               )}
             </span>
-            {INSTALL_JOB_LABELS[job.state]}
+            {labels[job.state]}
           </Button>
         </TooltipTrigger>
         <TooltipContent>{tooltip}</TooltipContent>
@@ -103,6 +123,7 @@ type PluginCatalogInstallControlProps = {
 export function PluginCatalogInstallControl(
   props: PluginCatalogInstallControlProps,
 ) {
+  const { t } = useTranslation();
   const { displayName, installed, count } = props;
   if (!props.installed && props.installJob !== null) {
     const { installJob, onCancelInstall } = props;
@@ -119,12 +140,18 @@ export function PluginCatalogInstallControl(
     ? included || props.onUninstall === undefined
     : props.disabled;
   const tooltip = included
-    ? "Included with BB"
+    ? t("pluginsUi.installControl.includedWithBb", "Included with BB")
     : installed
-      ? "Installed"
+      ? t("pluginsUi.installControl.installed", "Installed")
       : disabled
-        ? (props.unavailableReason ?? "Unavailable for this version of BB.")
-        : `Install ${displayName}`;
+        ? (props.unavailableReason ??
+          t(
+            "pluginsUi.installControl.unavailable",
+            "Unavailable for this version of BB.",
+          ))
+        : t("pluginsUi.addDialog.installNamedButton", "Install {name}", {
+            name: displayName,
+          });
   const stateIcon = installed
     ? "Check"
     : disabled
@@ -140,9 +167,19 @@ export function PluginCatalogInstallControl(
             variant={installed || props.subtle ? "ghost" : "outline"}
             size="sm"
             aria-disabled={disabled}
-            aria-label={`${installed ? `${displayName} installed` : `Install ${displayName}`}${
-              count === undefined ? "" : ` — ${count.accessibleLabel}`
-            }`}
+            aria-label={`${
+              installed
+                ? t(
+                    "pluginsUi.installControl.installedAriaLabel",
+                    "{name} installed",
+                    { name: displayName },
+                  )
+                : t(
+                    "pluginsUi.addDialog.installNamedButton",
+                    "Install {name}",
+                    { name: displayName },
+                  )
+            }${count === undefined ? "" : ` — ${count.accessibleLabel}`}`}
             className={cn(
               "group/install h-7 min-w-7 shrink-0 gap-1.5 px-2 text-xs shadow-none",
               installed || props.subtle
@@ -184,7 +221,11 @@ export function PluginCatalogInstallControl(
                 />
               ) : null}
             </span>
-            {props.showLabel ? (installed ? "Installed" : "Install") : null}
+            {props.showLabel
+              ? installed
+                ? t("pluginsUi.installControl.installed", "Installed")
+                : t("pluginsUi.installControl.install", "Install")
+              : null}
             {count === undefined ? null : (
               <span
                 aria-hidden

@@ -5,6 +5,7 @@ import {
   type BaseWindow,
   type MenuItemConstructorOptions,
 } from "electron";
+import { getLocale, t } from "@bb/i18n";
 import {
   bbDesktopConnectSignInLabel,
   type BbDesktopZoomCommand,
@@ -13,21 +14,9 @@ import type { ApplicationMenuAccelerators } from "./desktop-menu-shortcuts.js";
 import { builtinServerName } from "./server-target.js";
 import type { ConnectServerSyncSkipReason } from "./connect-server-sync.js";
 
-const LOCAL_LOGS_MENU_LABEL = "Local Logs";
-const OPEN_NEW_TAB_MENU_LABEL = "New Tab";
-const REOPEN_CLOSED_TAB_MENU_LABEL = "Reopen Closed Tab";
-const NEW_THREAD_MENU_LABEL = "New Thread";
-const NEW_WINDOW_MENU_LABEL = "New Window";
-const CLOSE_WINDOW_MENU_LABEL = "Close Window";
-const OPEN_SETTINGS_MENU_LABEL = "Settings…";
-const VIEW_LICENSE_MENU_LABEL = "View License";
 const LICENSE_URL = "https://github.com/get-bb/bb/blob/main/LICENSE";
-const UNINSTALL_MENU_LABEL = "How to Uninstall bb";
 const UNINSTALL_URL = "https://getbb.app/uninstall";
-const TOGGLE_DEVELOPER_TOOLS_MENU_LABEL = "Toggle Developer Tools";
 const TOGGLE_DEVELOPER_TOOLS_ACCELERATOR = "Command+Option+I";
-const DESKTOP_SETTINGS_MENU_LABEL = "Desktop Settings";
-const SERVER_MENU_LABEL = "Server";
 const DESKTOP_SETTINGS_SERVER_MENU_ITEM_ID = "bb-desktop-settings-server-menu";
 const WINDOW_SERVER_MENU_ITEM_ID = "bb-server-menu";
 const SERVER_MENU_ITEM_IDS = [
@@ -69,13 +58,32 @@ export interface InstallApplicationMenuArgs {
   connectServersSkipReason: ConnectServerSyncSkipReason | null;
 }
 
+function roleMenuItem(
+  role: NonNullable<MenuItemConstructorOptions["role"]>,
+  label: string,
+): MenuItemConstructorOptions {
+  return getLocale() === "en" ? { role } : { label, role };
+}
+
+function resolveConnectSignInLabel(
+  reason: ConnectServerSyncSkipReason | null,
+): string | null {
+  if (reason === "no-credential") {
+    return t("desktop.menu.signInToConnect", "Sign in to bb Connect…");
+  }
+  if (reason === "unauthorized") {
+    return t("desktop.menu.reconnectConnect", "Sign in to bb Connect again…");
+  }
+  return bbDesktopConnectSignInLabel(reason);
+}
+
 function createLocalLogsMenuItems(
   args: InstallApplicationMenuArgs,
 ): MenuItemConstructorOptions[] {
   return [
     { type: "separator" },
     {
-      label: LOCAL_LOGS_MENU_LABEL,
+      label: t("desktop.menu.localLogs", "Local Logs"),
       click() {
         args.openLocalLogs();
       },
@@ -109,7 +117,7 @@ export function createServerMenuItems(
       type: "radio" as const,
     }),
   );
-  const signInLabel = bbDesktopConnectSignInLabel(
+  const signInLabel = resolveConnectSignInLabel(
     args.connectServersSkipReason,
   );
   return [
@@ -126,7 +134,7 @@ export function createServerMenuItems(
           },
         ]),
     {
-      label: "Add Server…",
+      label: t("desktop.menu.addServer", "Add Server…"),
       click() {
         args.addServer();
       },
@@ -137,7 +145,7 @@ export function createServerMenuItems(
           server.checked &&
           (server.id.startsWith("custom:") || server.id.startsWith("connect:")),
       ),
-      label: SET_SERVER_URL_MENU_LABEL,
+      label: t("desktop.menu.editServer", SET_SERVER_URL_MENU_LABEL),
       click() {
         args.setServerUrl();
       },
@@ -148,7 +156,9 @@ export function createServerMenuItems(
       enabled: !args.servers.some(
         (server) => server.id === "builtin" && server.checked,
       ),
-      label: `Show ${builtinServerName(args.isMac ? "darwin" : "linux")}`,
+      label: t("desktop.menu.showServer", "Show {serverName}", {
+        serverName: builtinServerName(args.isMac ? "darwin" : "linux"),
+      }),
       type: "checkbox",
       click() {
         args.toggleBuiltinServer();
@@ -160,12 +170,15 @@ export function createServerMenuItems(
 export function buildApplicationMenuTemplate(
   args: InstallApplicationMenuArgs,
 ): MenuItemConstructorOptions[] {
+  const serverMenuLabel = t("desktop.menu.server", "Server");
   return [
     {
       label: app.name,
       submenu: [
         {
-          label: `About ${app.name}`,
+          label: t("desktop.menu.aboutApp", "About {appName}", {
+            appName: app.name,
+          }),
           click() {
             args.openAbout();
           },
@@ -176,14 +189,14 @@ export function buildApplicationMenuTemplate(
           click() {
             args.openSettings();
           },
-          label: OPEN_SETTINGS_MENU_LABEL,
+          label: t("desktop.menu.settings", "Settings…"),
         },
         {
-          label: DESKTOP_SETTINGS_MENU_LABEL,
+          label: t("desktop.menu.desktopSettings", "Desktop Settings"),
           submenu: [
             {
               id: DESKTOP_SETTINGS_SERVER_MENU_ITEM_ID,
-              label: SERVER_MENU_LABEL,
+              label: serverMenuLabel,
               submenu: createServerMenuItems(args),
             },
           ],
@@ -191,47 +204,58 @@ export function buildApplicationMenuTemplate(
         { type: "separator" },
         ...(args.isMac
           ? [
-              { role: "services" as const },
+              roleMenuItem("services", t("desktop.menu.services", "Services")),
               { type: "separator" as const },
-              { role: "hide" as const },
-              { role: "hideOthers" as const },
-              { role: "unhide" as const },
+              roleMenuItem(
+                "hide",
+                t("desktop.menu.hideApp", "Hide {appName}", {
+                  appName: app.name,
+                }),
+              ),
+              roleMenuItem(
+                "hideOthers",
+                t("desktop.menu.hideOthers", "Hide Others"),
+              ),
+              roleMenuItem("unhide", t("desktop.menu.showAll", "Show All")),
               { type: "separator" as const },
             ]
           : []),
-        { role: "quit" },
+        roleMenuItem(
+          "quit",
+          t("desktop.menu.quitApp", "Quit {appName}", { appName: app.name }),
+        ),
       ],
     },
     {
-      label: "File",
+      label: t("desktop.menu.file", "File"),
       submenu: [
         {
           accelerator: args.accelerators.openNewTab,
           click() {
             args.openNewTab();
           },
-          label: OPEN_NEW_TAB_MENU_LABEL,
+          label: t("desktop.menu.newTab", "New Tab"),
         },
         {
           accelerator: args.accelerators.reopenClosedTab,
           click() {
             args.reopenClosedTab();
           },
-          label: REOPEN_CLOSED_TAB_MENU_LABEL,
+          label: t("desktop.menu.reopenClosedTab", "Reopen Closed Tab"),
         },
         {
           accelerator: args.accelerators.openNewThread,
           click() {
             args.openNewThread();
           },
-          label: NEW_THREAD_MENU_LABEL,
+          label: t("desktop.menu.newThread", "New Thread"),
         },
         {
           accelerator: args.accelerators.createNewWindow,
           click() {
             args.createNewWindow();
           },
-          label: NEW_WINDOW_MENU_LABEL,
+          label: t("desktop.menu.newWindow", "New Window"),
         },
         { type: "separator" },
         {
@@ -245,28 +269,28 @@ export function buildApplicationMenuTemplate(
             }
             args.closeWindowOrSideTab(browserWindow);
           },
-          label: CLOSE_WINDOW_MENU_LABEL,
+          label: t("desktop.menu.closeWindow", "Close Window"),
         },
       ],
     },
     {
-      label: "Edit",
+      label: t("desktop.menu.edit", "Edit"),
       submenu: [
-        { role: "undo" },
-        { role: "redo" },
+        roleMenuItem("undo", t("desktop.menu.undo", "Undo")),
+        roleMenuItem("redo", t("desktop.menu.redo", "Redo")),
         { type: "separator" },
-        { role: "cut" },
-        { role: "copy" },
-        { role: "paste" },
-        { role: "selectAll" },
+        roleMenuItem("cut", t("desktop.menu.cut", "Cut")),
+        roleMenuItem("copy", t("desktop.menu.copy", "Copy")),
+        roleMenuItem("paste", t("desktop.menu.paste", "Paste")),
+        roleMenuItem("selectAll", t("desktop.menu.selectAll", "Select All")),
       ],
     },
     {
-      label: "View",
+      label: t("desktop.menu.view", "View"),
       submenu: [
         {
           accelerator: args.accelerators.reloadWindow,
-          label: "Reload",
+          label: t("desktop.menu.reload", "Reload"),
           registerAccelerator: false,
           click(_menuItem, browserWindow) {
             args.reloadWindow(browserWindow, false);
@@ -274,7 +298,7 @@ export function buildApplicationMenuTemplate(
         },
         {
           accelerator: args.accelerators.forceReloadWindow,
-          label: "Force Reload",
+          label: t("desktop.menu.forceReload", "Force Reload"),
           registerAccelerator: false,
           click(_menuItem, browserWindow) {
             args.reloadWindow(browserWindow, true);
@@ -284,63 +308,74 @@ export function buildApplicationMenuTemplate(
           accelerator: args.isMac
             ? TOGGLE_DEVELOPER_TOOLS_ACCELERATOR
             : "Control+Shift+I",
-          label: TOGGLE_DEVELOPER_TOOLS_MENU_LABEL,
+          label: t("desktop.menu.toggleDevTools", "Toggle Developer Tools"),
           role: "toggleDevTools",
         },
         { type: "separator" },
         {
           accelerator: "CommandOrControl+0",
-          label: "Actual Size",
+          label: t("desktop.menu.actualSize", "Actual Size"),
           click() {
             args.zoomFocusedPage("reset");
           },
         },
         {
           accelerator: "CommandOrControl+Plus",
-          label: "Zoom In",
+          label: t("desktop.menu.zoomIn", "Zoom In"),
           click() {
             args.zoomFocusedPage("in");
           },
         },
         {
           accelerator: "CommandOrControl+-",
-          label: "Zoom Out",
+          label: t("desktop.menu.zoomOut", "Zoom Out"),
           click() {
             args.zoomFocusedPage("out");
           },
         },
         { type: "separator" },
-        { role: "togglefullscreen" },
+        roleMenuItem(
+          "togglefullscreen",
+          t("desktop.menu.toggleFullScreen", "Toggle Full Screen"),
+        ),
         ...createLocalLogsMenuItems(args),
       ],
     },
     {
-      label: "Window",
+      label: t("desktop.menu.window", "Window"),
       submenu: [
-        { role: "minimize" },
-        ...(args.isMac ? [{ role: "zoom" as const }] : []),
+        roleMenuItem("minimize", t("desktop.menu.minimize", "Minimize")),
+        ...(args.isMac
+          ? [roleMenuItem("zoom", t("desktop.menu.zoom", "Zoom"))]
+          : []),
         { type: "separator" },
         {
           id: WINDOW_SERVER_MENU_ITEM_ID,
-          label: SERVER_MENU_LABEL,
+          label: serverMenuLabel,
           submenu: createServerMenuItems(args),
         },
         ...(args.isMac
-          ? [{ type: "separator" as const }, { role: "front" as const }]
+          ? [
+              { type: "separator" as const },
+              roleMenuItem(
+                "front",
+                t("desktop.menu.bringAllToFront", "Bring All to Front"),
+              ),
+            ]
           : []),
       ],
     },
     {
-      role: "help",
+      ...roleMenuItem("help", t("desktop.menu.help", "Help")),
       submenu: [
         {
-          label: VIEW_LICENSE_MENU_LABEL,
+          label: t("desktop.menu.viewLicense", "View License"),
           click: () => {
             void shell.openExternal(LICENSE_URL);
           },
         },
         {
-          label: UNINSTALL_MENU_LABEL,
+          label: t("desktop.menu.uninstall", "How to Uninstall bb"),
           click: () => {
             void shell.openExternal(UNINSTALL_URL);
           },

@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import {
   useCallback,
   useEffect,
@@ -93,7 +94,7 @@ import {
   CONNECT_PLUGIN_ID,
   ONBOARDING_PLUGIN_MARKETPLACE,
   ONBOARDING_STEPS,
-  STEP_COPY,
+  getStepCopy,
   connectAccessUrl,
   devicesShowMachines,
   agentRowSetup,
@@ -156,8 +157,6 @@ const SIGN_IN_TERMINAL_FALLBACK_DELAY_MS = 3_000;
 const CONNECT_INPUT_SETTLE_MS = 500;
 const INSTALL_SETTLE_TIMEOUT_MS = 20_000;
 const INSTALL_SETTLE_POLL_MS = 2_000;
-const INSTALL_FAILED_MESSAGE =
-  "Couldn't install. Check your connection and retry.";
 const AGENT_STATES_LOAD_TIMEOUT_MS = 10_000;
 const ONBOARDING_PHONE_QUERY = "(max-width: 640px) and (pointer: coarse)";
 const ONBOARDING_COMPACT_QUERY = "(max-width: 640px)";
@@ -211,6 +210,7 @@ function AgentSignInContainer({
   onExit: (exitCode: number | null) => void;
   onFail: () => void;
 }) {
+  const { t } = useTranslation();
   const outputQuery = useQuery({
     queryKey: terminalOutputTailQueryKey(session.id),
     queryFn: ({ signal }) =>
@@ -294,7 +294,12 @@ function AgentSignInContainer({
       })
       .catch(() => {
         setCodeSubmitted(false);
-        appToast.error("Couldn't send the code. Try again.");
+        appToast.error(
+          t(
+            "onboarding.signIn.sendCodeFailed",
+            "Couldn't send the code. Try again.",
+          ),
+        );
       });
   };
 
@@ -369,6 +374,7 @@ function AgentStepContainer({
   loadRecords: StepLoadRecords;
   onContinue: () => void;
 }) {
+  const { t } = useTranslation();
   const statesQuery = useSystemProviderStates({
     enabled: hostId !== null,
     ...(hostId === null ? {} : { hostId }),
@@ -641,7 +647,12 @@ function AgentStepContainer({
                   (health.status === "not_installed" ||
                     health.status === "unsupported_version")),
               installFailure:
-                installFailure === undefined ? null : INSTALL_FAILED_MESSAGE,
+                installFailure === undefined
+                  ? null
+                  : t(
+                      "onboarding.agent.installFailed",
+                      "Couldn't install. Check your connection and retry.",
+                    ),
               signingIn,
               signInFailed: signIns.failedProviderIds.has(health.providerId),
               installInfoPending: cliStatusQuery.isPending,
@@ -670,7 +681,7 @@ function AgentStepContainer({
     <OnboardingLayout
       {...chrome}
       step="agent"
-      {...STEP_COPY.agent}
+      {...getStepCopy("agent")}
       primaryDisabled={statesLoading && !statesLoad.timedOut}
       onPrimary={onContinue}
     >
@@ -712,6 +723,7 @@ function ProjectsStepContainer({
   onContinue: () => void;
   onSkip: () => void;
 }) {
+  const { t, tp } = useTranslation();
   const reposQuery = useHostDiscoveredRepos(hostId);
   const quickCreateProject = useQuickCreateProjectController();
   const navigationQuery = useSidebarNavigation();
@@ -833,7 +845,7 @@ function ProjectsStepContainer({
   };
 
   const scanning = hostId === null || reposQuery.isPending || rescanning;
-  const copy = STEP_COPY.projects;
+  const copy = getStepCopy("projects");
   return (
     <OnboardingLayout
       {...chrome}
@@ -843,7 +855,10 @@ function ProjectsStepContainer({
       primaryLabel={
         scanning || selectedPaths.size === 0
           ? copy.primaryLabel
-          : `Import ${selectedPaths.size} ${selectedPaths.size === 1 ? "project" : "projects"}`
+          : tp("onboarding.projects.importCount", selectedPaths.size, {
+              one: "Import {count} project",
+              other: "Import {count} projects",
+            })
       }
       primaryDisabled={scanning}
       primaryBusy={importing}
@@ -866,7 +881,10 @@ function ProjectsStepContainer({
             : reposQuery.isError
               ? {
                   kind: "error",
-                  message: "bb couldn't scan this computer for git repos.",
+                  message: t(
+                    "onboarding.projects.scanFailed",
+                    "bb couldn't scan this computer for git repos.",
+                  ),
                 }
               : { kind: "results", truncated: reposQuery.data.truncated }
         }
@@ -947,6 +965,7 @@ function PluginCardContainer({
   onSelected: () => void;
   onDeselected: () => void;
 }) {
+  const { t } = useTranslation();
   const changePlugin = useOnboardingPluginChange({
     onboardingEntry,
     plugin: entry,
@@ -965,7 +984,9 @@ function PluginCardContainer({
         appToast.error(
           error instanceof Error
             ? error.message
-            : `Failed to update ${entry.displayName}.`,
+            : t("onboarding.plugins.updateFailed", "Failed to update {name}.", {
+                name: entry.displayName,
+              }),
         ),
     });
   };
@@ -983,7 +1004,8 @@ function PluginCardContainer({
       unavailableReason={
         entry.installed || entry.compatible
           ? null
-          : (entry.incompatibleReason ?? "Not available on this server.")
+          : (entry.incompatibleReason ??
+            t("onboarding.plugins.unavailable", "Not available on this server."))
       }
       onToggle={toggle}
     />
@@ -1083,7 +1105,7 @@ function PluginsStepContainer({
       {...chrome}
       step="plugins"
       width="wide"
-      {...STEP_COPY.plugins}
+      {...getStepCopy("plugins")}
       onPrimary={() => {
         if (!(entries ?? []).some(isShownEnabled)) onSkip();
         else onContinue();
@@ -1178,7 +1200,7 @@ function DevicesStepContainer({
       {...chrome}
       step="devices"
       width="wide"
-      {...STEP_COPY.devices}
+      {...getStepCopy("devices")}
       onPrimary={onFinish}
       onBack={onBack}
     >

@@ -3,6 +3,7 @@ import type {
   TimelineRow,
   TimelineRowStatus,
 } from "@bb/server-contract";
+import { t } from "@bb/i18n";
 import { displayWidth, terminalOutputToPlainText } from "@bb/text-utils";
 import { assertNever } from "./assert-never.js";
 import {
@@ -122,13 +123,16 @@ function indentBlock(text: string, prefix: string): string {
 function statusLabel(status: TimelineRowStatus, color: boolean): string {
   switch (status) {
     case "pending":
-      return yellow("running", color);
+      return yellow(t("threadView.cli.status.running", "running"), color);
     case "completed":
-      return green("completed", color);
+      return green(t("threadView.cli.status.completed", "completed"), color);
     case "error":
-      return red("error", color);
+      return red(t("threadView.cli.status.error", "error"), color);
     case "interrupted":
-      return yellow("interrupted", color);
+      return yellow(
+        t("threadView.cli.status.interrupted", "interrupted"),
+        color,
+      );
     default:
       return assertNever(status);
   }
@@ -141,7 +145,7 @@ function workStatusLabel(row: TimelineViewWorkRow, color: boolean): string {
       row.workKind === "file-change") &&
     row.approvalStatus === "denied"
   ) {
-    return red("denied", color);
+    return red(t("threadView.cli.status.denied", "denied"), color);
   }
   if (
     (row.workKind === "command" ||
@@ -149,7 +153,7 @@ function workStatusLabel(row: TimelineViewWorkRow, color: boolean): string {
       row.workKind === "file-change") &&
     row.approvalStatus === "waiting_for_approval"
   ) {
-    return yellow("waiting", color);
+    return yellow(t("threadView.cli.status.waiting", "waiting"), color);
   }
   return statusLabel(row.status, color);
 }
@@ -179,9 +183,12 @@ function formatCommandExitCodeLine(
     return null;
   }
   if (row.exitCode === 0) {
-    return dim("  exit code 0", color);
+    return dim(`  ${t("threadView.cli.exitCodeZero", "exit code 0")}`, color);
   }
-  return dim(`  exit ${row.exitCode}`, color);
+  return dim(
+    `  ${t("threadView.cli.exitCode", "exit {code}", { code: row.exitCode })}`,
+    color,
+  );
 }
 
 function formatWorkBody(
@@ -386,9 +393,13 @@ function formatConversationRequestLabel(
   if (row.role !== "user" || row.turnRequest.kind !== "steer") {
     return null;
   }
-  if (row.turnRequest.status === "pending") return "steer pending";
-  if (row.turnRequest.status === "rejected") return "steer failed";
-  return "steer";
+  if (row.turnRequest.status === "pending") {
+    return t("threadView.cli.steerPending", "steer pending");
+  }
+  if (row.turnRequest.status === "rejected") {
+    return t("threadView.cli.steerFailed", "steer failed");
+  }
+  return t("threadView.cli.steer", "steer");
 }
 
 function formatRow(
@@ -398,7 +409,12 @@ function formatRow(
   switch (row.kind) {
     case "conversation":
       return [
-        rowHeader(row.role === "user" ? "User" : "Assistant", context),
+        rowHeader(
+          row.role === "user"
+            ? t("threadView.role.user", "User")
+            : t("threadView.role.assistant", "Assistant"),
+          context,
+        ),
         row.text,
         formatConversationRequestLabel(row),
       ]
@@ -412,7 +428,7 @@ function formatRow(
       }
       if (row.systemKind === "error") {
         return [
-          rowHeader("Error", context),
+          rowHeader(t("threadView.cli.errorHeader", "Error"), context),
           dim(indentBlock(row.title, "  "), context.color),
           row.detail ? dim(indentBlock(row.detail, "  "), context.color) : "",
         ]

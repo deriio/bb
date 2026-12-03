@@ -1,3 +1,5 @@
+import { t } from "@bb/i18n";
+import { useTranslation } from "@bb/i18n/react";
 import { useEffect, useRef, useState } from "react";
 import type { ISearchOptions, SearchAddon } from "@xterm/addon-search";
 import { Button } from "@bb/shared-ui/button";
@@ -24,9 +26,18 @@ function resultLabel(
   results: { resultIndex: number; resultCount: number },
 ): string {
   if (query === "") return "";
-  if (results.resultCount === 0) return "No results";
-  if (results.resultIndex < 0) return `${results.resultCount}+ results`;
-  return `${results.resultIndex + 1} of ${results.resultCount}`;
+  if (results.resultCount === 0) {
+    return t("thread.terminal.find.noResults", "No results");
+  }
+  if (results.resultIndex < 0) {
+    return t("thread.terminal.find.moreResults", "{count}+ results", {
+      count: results.resultCount,
+    });
+  }
+  return t("thread.terminal.find.positionOf", "{index} of {total}", {
+    index: results.resultIndex + 1,
+    total: results.resultCount,
+  });
 }
 
 export function TerminalFindBar({
@@ -38,6 +49,7 @@ export function TerminalFindBar({
   focusRequest: number;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [caseSensitive, setCaseSensitive] = useState(false);
   const [results, setResults] = useState({ resultIndex: -1, resultCount: 0 });
@@ -65,7 +77,7 @@ export function TerminalFindBar({
   return (
     <div
       role="search"
-      aria-label="Find in terminal"
+      aria-label={t("thread.terminal.find.ariaLabel", "Find in terminal")}
       className="flex items-center gap-2 border-b border-border bg-sidebar p-2 text-xs"
       onKeyDown={(event) => {
         if (
@@ -81,7 +93,7 @@ export function TerminalFindBar({
     >
       <input
         ref={inputRef}
-        aria-label="Find in terminal"
+        aria-label={t("thread.terminal.find.ariaLabel", "Find in terminal")}
         className="min-w-0 flex-1 rounded border border-input bg-background px-2 py-1"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
@@ -91,7 +103,7 @@ export function TerminalFindBar({
         variant="ghost"
         size="sm"
         className="h-6 px-1.5 font-mono"
-        aria-label="Match case"
+        aria-label={t("thread.terminal.find.matchCase", "Match case")}
         aria-pressed={caseSensitive}
         onClick={() => setCaseSensitive(!caseSensitive)}
       >
@@ -105,7 +117,7 @@ export function TerminalFindBar({
         variant="ghost"
         size="icon"
         className="size-6"
-        aria-label="Previous match"
+        aria-label={t("thread.terminal.find.previousMatch", "Previous match")}
         disabled={!query}
         onClick={() => find(true)}
       >
@@ -116,7 +128,7 @@ export function TerminalFindBar({
         variant="ghost"
         size="icon"
         className="size-6"
-        aria-label="Next match"
+        aria-label={t("thread.terminal.find.nextMatch", "Next match")}
         disabled={!query}
         onClick={() => find(false)}
       >
@@ -127,7 +139,7 @@ export function TerminalFindBar({
         variant="ghost"
         size="icon"
         className="size-6"
-        aria-label="Close terminal find"
+        aria-label={t("thread.terminal.find.close", "Close terminal find")}
         onClick={onClose}
       >
         <Icon name="X" />

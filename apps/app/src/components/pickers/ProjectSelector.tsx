@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import { useComposedRefs } from "@radix-ui/react-compose-refs";
 import { Button } from "@bb/shared-ui/button";
 import {
@@ -69,6 +70,7 @@ export function ProjectSelector({
   defaultOpen,
   modal = false,
 }: ProjectSelectorProps) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(defaultOpen ?? false);
   const [searchQuery, setSearchQuery] = useState("");
   const [highlightedValue, setHighlightedValue] = useState(NO_HIGHLIGHT_VALUE);
@@ -111,16 +113,22 @@ export function ProjectSelector({
     !allowNoProject && !allProjectsSelected && !selected ? projects[0] : null;
   const noProjectSelected = allowNoProject && value === null;
   const triggerLabel = isLoading
-    ? "Loading projects…"
+    ? t("pickers.project.loadingProjects", "Loading projects…")
     : (selected?.name ??
       fallback?.name ??
-      (allProjectsSelected ? "All projects" : undefined) ??
-      (noProjectSelected ? "No project" : "Work in a project"));
+      (allProjectsSelected
+        ? t("pickers.project.allProjects", "All projects")
+        : undefined) ??
+      (noProjectSelected
+        ? t("pickers.project.noProject", "No project")
+        : t("pickers.project.workInProject", "Work in a project")));
   const compactTriggerLabel = isLoading
-    ? "Loading…"
+    ? t("pickers.project.loadingShort", "Loading…")
     : (selected?.name ??
       fallback?.name ??
-      (allProjectsSelected ? "All projects" : "No project"));
+      (allProjectsSelected
+        ? t("pickers.project.allProjects", "All projects")
+        : t("pickers.project.noProject", "No project")));
   const triggerIcon =
     isLoading || selected || fallback || allProjectsSelected
       ? "Folder"
@@ -129,8 +137,8 @@ export function ProjectSelector({
         : "FolderPlus";
   const createProjectAction = createProject;
   const createProjectLabel = createProjectAction?.isCreating
-    ? "Creating..."
-    : "New project";
+    ? t("pickers.project.creating", "Creating...")
+    : t("pickers.project.newProject", "New project");
   const showActionSeparator =
     projects.length > 0 &&
     (Boolean(createProjectAction) ||
@@ -155,7 +163,11 @@ export function ProjectSelector({
           type="button"
           variant={variant}
           size="sm"
-          aria-label={`Project: ${triggerLabel}`}
+          aria-label={t(
+            "pickers.project.triggerAriaLabel",
+            "Project: {label}",
+            { label: triggerLabel },
+          )}
           aria-busy={isLoading || undefined}
           disabled={disabled}
           data-promptbox-project-control=""
@@ -191,8 +203,8 @@ export function ProjectSelector({
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        aria-label="Project"
-        mobileTitle="Project"
+        aria-label={t("pickers.project.projectLabel", "Project")}
+        mobileTitle={t("pickers.project.projectLabel", "Project")}
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           if (showSearch) {
@@ -205,7 +217,7 @@ export function ProjectSelector({
       >
         <Command
           ref={commandRef}
-          label="Search projects"
+          label={t("pickers.project.searchProjects", "Search projects")}
           shouldFilter={false}
           value={highlightedValue}
           onValueChange={setHighlightedValue}
@@ -220,8 +232,11 @@ export function ProjectSelector({
           {showSearch ? (
             <CommandInput
               ref={searchInputRef}
-              aria-label="Search projects"
-              placeholder="Search projects"
+              aria-label={t("pickers.project.searchProjects", "Search projects")}
+              placeholder={t(
+                "pickers.project.searchProjects",
+                "Search projects",
+              )}
               value={searchQuery}
               onValueChange={setSearchQuery}
               className="h-8 text-xs"
@@ -230,7 +245,7 @@ export function ProjectSelector({
           <CommandList className="flex min-h-0 flex-1 flex-col overflow-hidden [&>[cmdk-list-sizer]]:flex [&>[cmdk-list-sizer]]:min-h-0 [&>[cmdk-list-sizer]]:flex-col">
             {projects.length > 0 ? (
               <CommandGroup
-                heading="Project"
+                heading={t("pickers.project.projectLabel", "Project")}
                 className="flex min-h-0 flex-col pb-0 [&>[cmdk-group-heading]]:shrink-0 [&>[cmdk-group-items]]:flex [&>[cmdk-group-items]]:min-h-0 [&>[cmdk-group-items]]:flex-col"
               >
                 <div
@@ -270,7 +285,7 @@ export function ProjectSelector({
                   ))}
                   {showSearch && filteredProjects.length === 0 ? (
                     <div className="px-2 py-1.5 text-xs text-muted-foreground max-md:pointer-coarse:py-2">
-                      No projects found
+                      {t("pickers.project.noProjectsFound", "No projects found")}
                     </div>
                   ) : null}
                 </div>
@@ -282,7 +297,11 @@ export function ProjectSelector({
               <div className="shrink-0">
                 {showActionSeparator ? <CommandSeparator /> : null}
                 <CommandGroup
-                  heading={projects.length === 0 ? "Project" : undefined}
+                  heading={
+                    projects.length === 0
+                      ? t("pickers.project.projectLabel", "Project")
+                      : undefined
+                  }
                 >
                   {allProjectsValue !== undefined ? (
                     <CommandItem
@@ -296,7 +315,9 @@ export function ProjectSelector({
                         className="text-muted-foreground"
                         aria-hidden
                       />
-                      <span className="min-w-0 flex-1">All projects</span>
+                      <span className="min-w-0 flex-1">
+                        {t("pickers.project.allProjects", "All projects")}
+                      </span>
                       {allProjectsSelected ? (
                         <Icon name="Check" aria-hidden />
                       ) : null}
@@ -332,7 +353,10 @@ export function ProjectSelector({
                         className="size-4 text-muted-foreground"
                         aria-hidden
                       />
-                      Don&apos;t work in a project
+                      {t(
+                        "pickers.project.dontWorkInProject",
+                        "Don't work in a project",
+                      )}
                       <Icon
                         name="Check"
                         className={cn(

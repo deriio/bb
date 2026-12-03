@@ -1,6 +1,7 @@
 import { watch as watchDirectory } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
+import { t } from "@bb/i18n";
 import { readBbAppRuntimeFile } from "@bb/config/app-runtime-file";
 import {
   formatBbAppConfigPath,
@@ -296,8 +297,15 @@ export function formatServerMovedNotice(
   move: DesktopServerMove,
 ): ServerMovedNotice {
   return {
-    detail: "bb now opens there. This computer stays connected.",
-    message: `Your bb server moved to ${move.toHostName}`,
+    detail: t(
+      "desktop.serverMoved.noticeDetail",
+      "bb now opens there. This computer stays connected.",
+    ),
+    message: t(
+      "desktop.serverMoved.noticeMessage",
+      "Your bb server moved to {hostName}",
+      { hostName: move.toHostName },
+    ),
   };
 }
 

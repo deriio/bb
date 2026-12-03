@@ -1,3 +1,4 @@
+import { useTranslation } from "@bb/i18n/react";
 import {
   useLayoutEffect,
   useRef,
@@ -100,6 +101,7 @@ export function ConversationMessageOverflowToggle({
   expanded,
   onToggle,
 }: ConversationMessageOverflowToggleProps) {
+  const { t } = useTranslation();
   const handleClick = useContentHoldingToggle(!expanded, onToggle);
   return (
     <div className="mt-1 flex justify-end">
@@ -109,7 +111,9 @@ export function ConversationMessageOverflowToggle({
         className="cursor-pointer text-xs font-medium text-muted-foreground hover:text-foreground"
         aria-expanded={expanded}
       >
-        {expanded ? "Show less" : "Show more"}
+        {expanded
+          ? t("thread.pending.showLess", "Show less")
+          : t("thread.timeline.showMore", "Show more")}
       </button>
     </div>
   );

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { BbDesktopServerChoice } from "@bb/desktop-contract";
 import {
-  BUILTIN_SERVER_NAME,
+  builtinServerName,
   type ConnectServerRef,
   type ServerTargetStore,
 } from "./server-target.js";
@@ -26,7 +26,7 @@ export function buildDesktopServerChoices(
       ? [
           {
             id: "builtin",
-            name: BUILTIN_SERVER_NAME,
+            name: builtinServerName(process.platform),
             origin: new URL(builtinServerUrl).origin,
             kind: "local" as const,
             active: target.kind === "builtin",

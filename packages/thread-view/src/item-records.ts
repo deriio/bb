@@ -6,6 +6,7 @@ import {
   type ThreadEventItem,
   type ThreadEventItemPresentation,
 } from "@bb/domain";
+import { t } from "@bb/i18n";
 import type { EventProjectionMessage } from "./event-projection-message.js";
 import type { ThreadEventWithMeta } from "./group-event-projection-turns.js";
 
@@ -267,7 +268,9 @@ export function classifyItemEvent(event: ThreadEvent): ItemEventRole | null {
       return {
         kind: "progress",
         itemId: event.itemId,
-        message: event.message ?? "Progress update",
+        message:
+          event.message ??
+          t("threadView.item.progressUpdate", "Progress update"),
       };
     case "system/interaction/lifecycle":
       return approvalRole(event);

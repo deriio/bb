@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import { createCoreComposerActions } from "@/lib/plugin-composer-handle";
 import { visibleQueuedMessages } from "@/lib/queued-system-notice";
 import { useQueuedMessagesExpanded } from "@/components/promptbox/banner/queued-messages-expanded";
@@ -589,9 +590,18 @@ export function ThreadDetailPromptArea({
         projectId,
         threadId: thread.id,
       }).restoreUnsent(draft);
-      appToast.warning("Your queued message edit is in the composer", {
-        description: "The message left the queue before the edit was saved.",
-      });
+      appToast.warning(
+        t(
+          "threadDetail.promptArea.queuedEditInComposer",
+          "Your queued message edit is in the composer",
+        ),
+        {
+          description: t(
+            "threadDetail.promptArea.queuedLeftBeforeSave",
+            "The message left the queue before the edit was saved.",
+          ),
+        },
+      );
     },
   });
   const inlineDraftSession = queuedMessageDraftSession;
@@ -1405,13 +1415,21 @@ export function ThreadDetailPromptArea({
           throw new Error(
             getMutationErrorMessage({
               error: submitError,
-              fallbackMessage: "Failed to create thread",
+              fallbackMessage: t(
+                "threadDetail.promptArea.createThreadFailed",
+                "Failed to create thread",
+              ),
               lifecycleOperation: "create_thread",
             }),
           );
         }
         if (!created) {
-          throw new Error("Type a message before submitting it.");
+          throw new Error(
+            t(
+              "threadDetail.promptArea.typeBeforeSubmit",
+              "Type a message before submitting it.",
+            ),
+          );
         }
         return;
       }
@@ -1420,10 +1438,20 @@ export function ThreadDetailPromptArea({
         sendAt === undefined &&
         pluginSubmission === undefined;
       if (submittedInput.length === 0) {
-        throw new Error("Type a message before submitting it.");
+        throw new Error(
+          t(
+            "threadDetail.promptArea.typeBeforeSubmit",
+            "Type a message before submitting it.",
+          ),
+        );
       }
       if (!isQueuingMessage && isDefaultExecutionOptionsLoading) {
-        throw new Error("This thread's model options are still loading.");
+        throw new Error(
+          t(
+            "threadDetail.promptArea.modelOptionsLoading",
+            "This thread's model options are still loading.",
+          ),
+        );
       }
 
       setBottomAttachmentError(null);
@@ -1433,8 +1461,14 @@ export function ThreadDetailPromptArea({
       const pluginSubmissionFields =
         pluginSubmission === undefined ? {} : { pluginSubmission };
       const failureMessage = isQueuingMessage
-        ? "Failed to queue message"
-        : "Failed to send message";
+        ? t(
+            "threadDetail.promptArea.queueMessageFailed",
+            "Failed to queue message",
+          )
+        : t(
+            "threadDetail.promptArea.sendMessageFailed",
+            "Failed to send message",
+          );
       const failureLifecycleOperation = isQueuingMessage
         ? "queue_message"
         : "send_message";
@@ -1526,7 +1560,10 @@ export function ThreadDetailPromptArea({
               } catch (nextError) {
                 throw reportMutationError({
                   error: nextError,
-                  fallbackMessage: "Failed to send message",
+                  fallbackMessage: t(
+                    "threadDetail.promptArea.sendMessageFailed",
+                    "Failed to send message",
+                  ),
                   lifecycleOperation: "send_message",
                 });
               }
@@ -1633,9 +1670,12 @@ export function ThreadDetailPromptArea({
       onSubmit: handleSend,
       ...(isHandoffSelection
         ? {
-            submitLabel: "New thread",
+            submitLabel: t("sidebar.nav.newThread", "New thread"),
             submitIcon: "MessageSquarePlus",
-            submitTitle: "Create new thread (Enter)",
+            submitTitle: t(
+              "threadDetail.promptArea.createNewThreadEnter",
+              "Create new thread (Enter)",
+            ),
           }
         : {}),
       compactPromptPlaceholder,
@@ -2173,8 +2213,11 @@ export function ThreadDetailPromptArea({
     const { hostElement, operationId } = sentMessageEdit;
     return createPortal(
       <InlineMessageEditorFrame
-        cancelLabel="Stop editing sent message"
-        label="Editing message"
+        cancelLabel={t(
+          "threadDetail.promptArea.cancelSentEdit",
+          "Stop editing sent message",
+        )}
+        label={t("threadDetail.promptArea.editingMessage", "Editing message")}
         onCancel={sentMessageEdit.onCancel}
         variant="cap"
       >
@@ -2193,7 +2236,10 @@ export function ThreadDetailPromptArea({
             },
           },
           canModifierSubmit: canSubmitSentMessageEdit,
-          compactPromptPlaceholder: "Edit message",
+          compactPromptPlaceholder: t(
+            "threadDetail.promptArea.editMessagePlaceholder",
+            "Edit message",
+          ),
           composerId: `${composerId}-sent-${operationId}`,
           draft: sentMessagePluginComposerHost,
           editFocusNonce,
@@ -2211,10 +2257,16 @@ export function ThreadDetailPromptArea({
           permissionReadOnly: true,
           pluginComposerHost: sentMessagePluginComposerHost,
           promptActions: inlinePromptActions,
-          promptPlaceholder: "Edit message",
+          promptPlaceholder: t(
+            "threadDetail.promptArea.editMessagePlaceholder",
+            "Edit message",
+          ),
           submit: handleSentMessageEditSubmit,
           submitMode: sentMessageEditSubmitMode,
-          submitTitle: "Submit edit (Enter)",
+          submitTitle: t(
+            "threadDetail.promptArea.submitEditEnter",
+            "Submit edit (Enter)",
+          ),
           suppressPluginComposerCustomizations: true,
           textEffects: sentMessageComposerTextEffects,
           threadRuntimeDisplayStatus: runtimeDisplayStatus,

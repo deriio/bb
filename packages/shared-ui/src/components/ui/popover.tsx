@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useTranslation } from "@bb/i18n/react";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 
 import { cn } from "../../lib/utils";
@@ -137,6 +138,7 @@ const PopoverContent = React.forwardRef<
     },
     ref,
   ) => {
+    const { t } = useTranslation();
     const { isCompactViewport, open, onOpenChange } = useResponsivePopover();
     const isPointerCoarse = usePointerCoarse();
     const scopeProps = usePortalScopeProps();
@@ -159,7 +161,7 @@ const PopoverContent = React.forwardRef<
         <ResponsiveDrawerShell
           open={open}
           onOpenChange={onOpenChange}
-          srLabel={mobileTitle ?? "Options"}
+          srLabel={mobileTitle ?? t("sharedUi.popover.mobileTitle", "Options")}
           closeOnBackdropClick={dismissOnOutsideInteraction}
           contentClassName={mobileClassName}
           onContentAnimationEnd={onMobileContentAnimationEnd}

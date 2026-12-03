@@ -7,6 +7,7 @@ import {
   type MouseEvent as ReactMouseEvent,
   type RefObject,
 } from "react";
+import { useTranslation } from "@bb/i18n/react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@bb/shared-ui/button";
 import {
@@ -117,6 +118,7 @@ function SettingsSearchField({
   onQueryChange,
   query,
 }: SettingsSearchFieldProps) {
+  const { t } = useTranslation();
   const axisClass = useSidebarHeaderControlAxisClass();
   const searchShortcut = useAppCommandShortcut("settings.search");
 
@@ -145,8 +147,8 @@ function SettingsSearchField({
         onChange={(event) => onQueryChange(event.target.value)}
         onFocus={onFocus}
         onKeyDown={onKeyDown}
-        placeholder="Search"
-        aria-label="Search settings"
+        placeholder={t("settings.sidebar.searchPlaceholder", "Search")}
+        aria-label={t("settings.sidebar.searchAriaLabel", "Search settings")}
         role="combobox"
         aria-autocomplete="list"
         aria-expanded={listboxId !== undefined}
@@ -166,7 +168,10 @@ function SettingsSearchField({
             COARSE_POINTER_COMPACT_ICON_BUTTON_CLASS,
             "h-6 w-6 shrink-0 text-muted-foreground hover:text-sidebar-foreground",
           )}
-          aria-label="Clear settings search"
+          aria-label={t(
+            "settings.sidebar.clearSearchAriaLabel",
+            "Clear settings search",
+          )}
           onClick={onClear}
         >
           <Icon name="X" aria-hidden />
@@ -214,6 +219,7 @@ function SettingsSearchResults({
   onOpen,
   results,
 }: SettingsSearchResultsProps) {
+  const { t } = useTranslation();
   if (results.length === 0) {
     if (isLoading) return null;
     return (
@@ -221,7 +227,7 @@ function SettingsSearchResults({
         role="status"
         className="px-2 py-6 text-center text-xs text-subtle-foreground"
       >
-        No settings found
+        {t("settings.sidebar.noResults", "No settings found")}
       </p>
     );
   }
@@ -230,7 +236,7 @@ function SettingsSearchResults({
     <div
       id={listboxId}
       role="listbox"
-      aria-label="Settings search results"
+      aria-label={t("settings.sidebar.resultsAriaLabel", "Settings search results")}
       className="mt-1 space-y-0.5"
     >
       {results.map((item, index) => (
@@ -280,6 +286,7 @@ export function SettingsSidebarContent({
   searchConditions,
   testIdPrefix = "settings",
 }: SettingsSidebarContentProps) {
+  const { t } = useTranslation();
   const { activePluginId, activeSection, pluginEntries, sections } = navigation;
   const hasPlugins = pluginEntries.length > 0;
   const navigate = useNavigate();
@@ -296,8 +303,15 @@ export function SettingsSidebarContent({
         pluginEntries,
         pluginSettings: pluginSettingSearch.entries,
         sections,
+        t,
       }),
-    [pluginEntries, pluginSettingSearch.entries, searchConditions, sections],
+    [
+      pluginEntries,
+      pluginSettingSearch.entries,
+      searchConditions,
+      sections,
+      t,
+    ],
   );
   const results = useMemo(
     () => searchSettings(query, searchItems),
@@ -358,7 +372,7 @@ export function SettingsSidebarContent({
   return (
     <SectionSidebar
       backTo={backTo}
-      title="Settings"
+      title={t("settings.sidebar.title", "Settings")}
       isResizing={isResizing}
       onResizeMouseDown={onResizeMouseDown}
       testIdPrefix={testIdPrefix}
@@ -402,7 +416,7 @@ export function SettingsSidebarContent({
                 <SectionSidebarRow
                   key={section.id}
                   active={activeSection === section.id}
-                  label={section.label}
+                  label={t(section.labelKey, section.label)}
                   to={getSettingsTargetPath({ section: section.id })}
                 >
                   <SectionSidebarIcon name={section.icon} />
@@ -412,7 +426,9 @@ export function SettingsSidebarContent({
           {hasPlugins ? (
             <>
               <div className="mt-4">
-                <SectionSidebarLabel>Plugins</SectionSidebarLabel>
+                <SectionSidebarLabel>
+                  {t("settings.sidebar.pluginsGroup", "Plugins")}
+                </SectionSidebarLabel>
               </div>
               <div className="mt-1 space-y-0.5">
                 {pluginEntries.map((entry) => (
@@ -435,11 +451,13 @@ export function SettingsSidebarContent({
           {canOpenNativeScreen() ? (
             <>
               <div className="mt-4">
-                <SectionSidebarLabel>This phone</SectionSidebarLabel>
+                <SectionSidebarLabel>
+                  {t("settings.sidebar.thisPhoneGroup", "This phone")}
+                </SectionSidebarLabel>
               </div>
               <div className="mt-1 space-y-0.5">
                 <SectionSidebarActionRow
-                  label="This device"
+                  label={t("settings.sidebar.thisDevice", "This device")}
                   testId="settings-nav-native-device"
                   onClick={() => shellOpenNative("device-settings")}
                 >
@@ -451,7 +469,9 @@ export function SettingsSidebarContent({
           {sections.some((section) => section.id === "archived") ? (
             <>
               <div className="mt-4">
-                <SectionSidebarLabel>Archived</SectionSidebarLabel>
+                <SectionSidebarLabel>
+                  {t("settings.sidebar.archivedGroup", "Archived")}
+                </SectionSidebarLabel>
               </div>
               <div className="mt-1 space-y-0.5">
                 {sections
@@ -460,7 +480,7 @@ export function SettingsSidebarContent({
                     <SectionSidebarRow
                       key={section.id}
                       active={activeSection === section.id}
-                      label={section.label}
+                      label={t(section.labelKey, section.label)}
                       to={getSettingsTargetPath({ section: section.id })}
                     >
                       <SectionSidebarIcon name={section.icon} />

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { t } from "@bb/i18n";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import type {
   PluginInstallJob,
@@ -25,11 +26,17 @@ function toastId(job: PluginInstallJob): string {
 function progressTitle(job: ActivePluginInstallJob): string {
   switch (job.state) {
     case "queued":
-      return "Plugin installation queued";
+      return t(
+        "pluginsUi.installJobs.queued",
+        "Plugin installation queued",
+      );
     case "running":
-      return "Installing plugin…";
+      return t("pluginsUi.installJobs.running", "Installing plugin…");
     case "cancelling":
-      return "Cancelling installation…";
+      return t(
+        "pluginsUi.installJobs.cancelling",
+        "Cancelling installation…",
+      );
   }
 }
 
@@ -59,7 +66,7 @@ export function reportPluginInstallJobs({
           ? {}
           : {
               action: {
-                label: "Cancel",
+                label: t("pluginsUi.installJobs.cancel", "Cancel"),
                 onClick: (event) => {
                   event.preventDefault();
                   cancelJob(job.id);
@@ -76,31 +83,45 @@ export function reportPluginInstallJobs({
       invalidatePluginCatalogSearch({ queryClient });
       const name = job.plugin.name ?? job.plugin.id;
       if (job.plugin.sourceNotice === null) {
-        appToast.success("Plugin installed", {
-          id,
-          description: name,
-          action: action(job.plugin.id, "app"),
-        });
+        appToast.success(
+          t("pluginsUi.installJobs.installed", "Plugin installed"),
+          {
+            id,
+            description: name,
+            action: action(job.plugin.id, "app"),
+          },
+        );
       } else {
-        appToast.warning(`${name} installed`, {
-          id,
-          description: job.plugin.sourceNotice,
-          action: action(job.plugin.id, "app"),
-        });
+        appToast.warning(
+          t("pluginsUi.installJobs.installedNamed", "{name} installed", {
+            name,
+          }),
+          {
+            id,
+            description: job.plugin.sourceNotice,
+            action: action(job.plugin.id, "app"),
+          },
+        );
       }
     } else if (job.state === "failed") {
-      appToast.error("Plugin installation failed", {
-        id,
-        description: `${job.displayName} — ${job.error}`,
-        ...(job.target.kind === "catalog"
-          ? { action: action(job.target.entryId, "catalog") }
-          : {}),
-      });
+      appToast.error(
+        t("pluginsUi.installJobs.failed", "Plugin installation failed"),
+        {
+          id,
+          description: `${job.displayName} — ${job.error}`,
+          ...(job.target.kind === "catalog"
+            ? { action: action(job.target.entryId, "catalog") }
+            : {}),
+        },
+      );
     } else {
-      appToast.message("Plugin install cancelled", {
-        id,
-        description: job.displayName,
-      });
+      appToast.message(
+        t("pluginsUi.installJobs.cancelled", "Plugin install cancelled"),
+        {
+          id,
+          description: job.displayName,
+        },
+      );
     }
   }
 }

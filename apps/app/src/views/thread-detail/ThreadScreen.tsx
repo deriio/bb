@@ -1,3 +1,4 @@
+import { t } from "@bb/i18n";
 import {
   useCallback,
   useEffect,
@@ -164,7 +165,11 @@ function buildHostConnectionNotice(
   if (thread.runtime.displayStatus !== "waiting-for-host") {
     return null;
   }
-  return { label: `${hostName ?? "Host"} disconnected` };
+  return {
+    label: t("threadDetail.screen.hostDisconnected", "{host} disconnected", {
+      host: hostName ?? t("threadDetail.screen.defaultHost", "Host"),
+    }),
+  };
 }
 
 function resolveEnvironmentGoneStatus(
@@ -362,7 +367,12 @@ function useSentMessageEditing({
     }
     handledDiscardOperationIdRef.current = discardedSentMessageEdit.operationId;
     if (discardedSentMessageEdit.unsavedDraft === null) {
-      appToast.warning("The message being edited is no longer available.");
+      appToast.warning(
+        t(
+          "threadDetail.screen.editUnavailable",
+          "The message being edited is no longer available.",
+        ),
+      );
       return;
     }
     getPromptDraftAccessor({
@@ -370,9 +380,18 @@ function useSentMessageEditing({
       projectId,
       threadId,
     }).restoreUnsent(discardedSentMessageEdit.unsavedDraft);
-    appToast.warning("Your message edit is in the composer", {
-      description: "The message being edited is no longer available.",
-    });
+    appToast.warning(
+      t(
+        "threadDetail.screen.editInComposer",
+        "Your message edit is in the composer",
+      ),
+      {
+        description: t(
+          "threadDetail.screen.editUnavailable",
+          "The message being edited is no longer available.",
+        ),
+      },
+    );
   }, [discardedSentMessageEdit, projectId, threadId]);
   const activeSentMessageEditOperationId =
     activeSentMessageEditSession?.operationId ?? null;
@@ -442,7 +461,10 @@ function useSentMessageEditing({
           setSentMessageEditSubmitting(session.operationId, false);
           showMutationErrorToast({
             error,
-            fallbackMessage: "Failed to edit the message",
+            fallbackMessage: t(
+              "threadDetail.screen.editFailed",
+              "Failed to edit the message",
+            ),
             lifecycleOperation: "edit_message",
           });
         });
