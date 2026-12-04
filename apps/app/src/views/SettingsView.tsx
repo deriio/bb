@@ -72,6 +72,7 @@ import { PluginSettingsPage } from "@/components/plugin/PluginSettings";
 import { VoiceInputSettingsSection } from "@/components/settings/VoiceInputSettingsSection";
 import { AiServicesSettingsSection } from "@/components/settings/AiServicesSettingsSection";
 import { CommunitySettingsSection } from "@/components/settings/CommunitySettingsSection";
+import { ThemeBuilderSection } from "@/components/settings/ThemeBuilderSection";
 import { UpdatesSettingsSection } from "@/components/settings/UpdatesSettingsSection";
 import { KeyboardSettingsSection } from "@/components/settings/KeyboardSettingsSection";
 import { BrowserSettingsSection } from "@/components/settings/BrowserSettingsSection";
@@ -935,6 +936,11 @@ export function AppearanceSettingsSection({
           <SplitDimmingSetting />
         </div>
       </SettingsSection>
+      <ThemeBuilderSection
+        appearance={appearance}
+        faviconColor={faviconColor}
+        disabled={appearanceDisabled}
+      />
       <SettingsSection
         title={t("settings.appearance.interface.title", "Interface")}
       >

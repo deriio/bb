@@ -401,7 +401,15 @@ type ExpectedSystemKey =
 
 type ExpectedSystemUiPreferencesKey = "list" | "reset" | "set";
 
-type ExpectedThemeKey = "catalog" | "get" | "resolve" | "set";
+type ExpectedThemeKey =
+  | "catalog"
+  | "deleteBackground"
+  | "deleteCustom"
+  | "get"
+  | "resolve"
+  | "saveCustom"
+  | "set"
+  | "uploadBackground";
 
 type ExpectedThreadSectionsKey = "create" | "delete" | "list" | "update";
 

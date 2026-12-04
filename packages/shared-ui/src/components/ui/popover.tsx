@@ -188,6 +188,7 @@ const PopoverContent = React.forwardRef<
       <PopoverPrimitive.Portal>
         <PopoverPrimitive.Content
           ref={ref}
+          data-slot="popover-content"
           {...scopeProps}
           align={align}
           sideOffset={sideOffset}
@@ -196,7 +197,7 @@ const PopoverContent = React.forwardRef<
             if (!isPointerCoarse) onOpenAutoFocus?.(event);
           }}
           className={cn(
-            "z-50 w-96 rounded-md border bg-popover p-4 text-popover-foreground shadow-md outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
+            "z-50 w-96 origin-(--radix-popover-content-transform-origin) rounded-[calc(var(--radius)+4px)] border bg-popover p-4 text-popover-foreground shadow-md outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
             className,
           )}
           {...props}

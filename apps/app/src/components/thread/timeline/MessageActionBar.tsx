@@ -202,7 +202,7 @@ function useMessageActionRowFit({
 }
 
 const ACTION_BUTTON_CLASS =
-  "inline-flex size-5 cursor-pointer items-center justify-center text-muted-foreground hover:text-foreground disabled:pointer-events-none disabled:opacity-40";
+  "inline-flex size-5 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-[color,background-color,opacity,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-state-hover hover:text-foreground active:scale-95 disabled:pointer-events-none disabled:opacity-40";
 const HOVER_REVEAL_CLASS = cn(
   "opacity-0 transition-opacity group-hover/message:opacity-100 group-focus-within/message:opacity-100",
   HOVER_REVEAL_NO_HOVER_VISIBLE_CLASS,

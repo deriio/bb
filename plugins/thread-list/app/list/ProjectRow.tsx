@@ -172,6 +172,8 @@ import {
   SidebarThreadDragChip,
 } from "../dnd/sidebarThreadDragChip.js";
 import { useSortableItemIds } from "../dnd/useStableItemIds.js";
+import { selectFocusedItems } from "../model/focus-filter.js";
+import { useSidebarFocusMode } from "../preferences/focusMode.js";
 
 const SIDEBAR_STICKY_PARENT_DEPTH_CAP = 4;
 
@@ -206,6 +208,7 @@ export interface ProjectRowProps {
   projectDragBindings?: SidebarSortableDragBindings;
   projectRowRef?: (element: HTMLDivElement | null) => void;
   projectRowStyle?: CSSProperties;
+  isSearchActive?: boolean;
 }
 
 interface ProjectThreadTreeProps {
@@ -220,6 +223,7 @@ interface ProjectThreadTreeProps {
   onProjectSelect?: () => void;
   onToggleThreadCollapsed: (threadId: string) => void;
   onToggleEnvironmentCollapsed: (environmentId: string) => void;
+  focusLimit?: boolean;
 }
 
 interface SectionThreadTreeProps {
@@ -234,6 +238,7 @@ interface SectionThreadTreeProps {
   onRemoveSection?: (section: SidebarSectionDefinition) => void;
   onToggleThreadCollapsed: (threadId: string) => void;
   onToggleEnvironmentCollapsed: (environmentId: string) => void;
+  isSearchActive?: boolean;
 }
 
 interface ChronologicalBuiltInSidebarSections {
@@ -1811,6 +1816,52 @@ function SectionThreadTreeItems({
   );
 }
 
+function applyFocusItemCap(
+  items: readonly ProjectThreadItem[],
+  selectedThreadId: string | undefined,
+): { visibleItems: readonly ProjectThreadItem[]; hiddenCount: number } {
+  if (items.length === 0) {
+    return { visibleItems: items, hiddenCount: 0 };
+  }
+  const wrapped = items.map((item) => ({
+    id: getSidebarItemKey(item),
+    item,
+  }));
+  const activeItemId =
+    selectedThreadId !== undefined
+      ? (wrapped.find(({ item }) =>
+          projectThreadItemContainsThread(item, selectedThreadId),
+        )?.id ?? null)
+      : null;
+  const focused = selectFocusedItems(wrapped, { activeId: activeItemId });
+  return {
+    visibleItems: focused.visible.map((entry) => entry.item),
+    hiddenCount: focused.hiddenCount,
+  };
+}
+
+function FocusMoreThreadsButton({
+  hiddenCount,
+  onExpand,
+}: {
+  hiddenCount: number;
+  onExpand: () => void;
+}) {
+  if (hiddenCount <= 0) {
+    return null;
+  }
+  return (
+    <button
+      type="button"
+      data-testid="focus-more-threads-button"
+      onClick={onExpand}
+      className="text-muted-foreground hover:text-foreground hover:bg-sidebar-accent/60 mx-2 mt-0.5 flex h-6 w-[calc(100%-1rem)] items-center rounded-md px-2 text-xs transition-colors"
+    >
+      Ещё {hiddenCount}
+    </button>
+  );
+}
+
 export const ProjectThreadTree = memo(function ProjectThreadTree({
   projectId,
   dndParentKey,
@@ -1823,6 +1874,7 @@ export const ProjectThreadTree = memo(function ProjectThreadTree({
   onProjectSelect,
   onToggleThreadCollapsed,
   onToggleEnvironmentCollapsed,
+  focusLimit = false,
 }: ProjectThreadTreeProps) {
   const projectThreads =
     threadListState.status === "ready"
@@ -1832,6 +1884,7 @@ export const ProjectThreadTree = memo(function ProjectThreadTree({
   const groupThreadsByEnvironment = useAtomValue(
     sidebarGroupThreadsByEnvironmentAtom,
   );
+  const [isFocusExpanded, setIsFocusExpanded] = useState(false);
   const rootItems = useMemo(
     () =>
       providedRootItems ??
@@ -1846,6 +1899,13 @@ export const ProjectThreadTree = memo(function ProjectThreadTree({
       projectThreads,
       providedRootItems,
     ],
+  );
+  const { visibleItems, hiddenCount } = useMemo(
+    () =>
+      focusLimit && !isFocusExpanded
+        ? applyFocusItemCap(rootItems, selectedThreadId)
+        : { visibleItems: rootItems, hiddenCount: 0 },
+    [focusLimit, isFocusExpanded, rootItems, selectedThreadId],
   );
 
   if (threadListState.status === "loading") {
@@ -1866,18 +1926,24 @@ export const ProjectThreadTree = memo(function ProjectThreadTree({
   }
 
   return (
-    <SectionThreadTreeItems
-      items={rootItems}
-      sectionDnd={dndParentKey !== undefined ? sectionDnd : null}
-      projectId={projectId}
-      sortableParentKey={projectId}
-      selectedThreadId={selectedThreadId}
-      collapsedThreadIds={collapsedThreadIds}
-      collapsedEnvironmentIds={collapsedEnvironmentIds}
-      onProjectSelect={onProjectSelect}
-      onToggleThreadCollapsed={onToggleThreadCollapsed}
-      onToggleEnvironmentCollapsed={onToggleEnvironmentCollapsed}
-    />
+    <>
+      <SectionThreadTreeItems
+        items={visibleItems}
+        sectionDnd={dndParentKey !== undefined ? sectionDnd : null}
+        projectId={projectId}
+        sortableParentKey={projectId}
+        selectedThreadId={selectedThreadId}
+        collapsedThreadIds={collapsedThreadIds}
+        collapsedEnvironmentIds={collapsedEnvironmentIds}
+        onProjectSelect={onProjectSelect}
+        onToggleThreadCollapsed={onToggleThreadCollapsed}
+        onToggleEnvironmentCollapsed={onToggleEnvironmentCollapsed}
+      />
+      <FocusMoreThreadsButton
+        hiddenCount={hiddenCount}
+        onExpand={() => setIsFocusExpanded(true)}
+      />
+    </>
   );
 });
 
@@ -1904,7 +1970,10 @@ export const ChronologicalSectionThreadSections = memo(
     pinnedRootNodes = EMPTY_PINNED_ROOT_NODES,
     pinnedThreads,
     onReorderPinnedThread,
+    isSearchActive = false,
   }: ChronologicalSectionThreadSectionsProps) {
+    const isFocusMode = useSidebarFocusMode();
+    const [isLooseFocusExpanded, setIsLooseFocusExpanded] = useState(false);
     const threads =
       threadListState.status === "ready"
         ? threadListState.threads
@@ -1955,8 +2024,27 @@ export const ChronologicalSectionThreadSections = memo(
       () => rootItems.filter((item) => item.kind !== "section"),
       [rootItems],
     );
+    const {
+      visibleItems: visibleLooseItems,
+      hiddenCount: looseHiddenCount,
+    } = useMemo(
+      () =>
+        isFocusMode && !isSearchActive && !isLooseFocusExpanded
+          ? applyFocusItemCap(looseItems, selectedThreadId)
+          : { visibleItems: looseItems, hiddenCount: 0 },
+      [
+        isFocusMode,
+        isLooseFocusExpanded,
+        isSearchActive,
+        looseItems,
+        selectedThreadId,
+      ],
+    );
     const looseItemIds = useSortableItemIds(
-      useMemo(() => looseItems.map(getSidebarDndItemId), [looseItems]),
+      useMemo(
+        () => visibleLooseItems.map(getSidebarDndItemId),
+        [visibleLooseItems],
+      ),
       renderedSectionDnd?.isDragging === true,
     );
     const looseThreads = getProjectThreadItemDescendants(looseItems);
@@ -1989,13 +2077,19 @@ export const ChronologicalSectionThreadSections = memo(
     const threadsListContent =
       threadListState.status === "loading" ? (
         <ThreadTreeLoadingSkeleton />
-      ) : looseItems.length > 0 ? (
-        <SortableContext
-          items={looseItemIds}
-          strategy={verticalListSortingStrategy}
-        >
-          {renderItems(looseItems)}
-        </SortableContext>
+      ) : visibleLooseItems.length > 0 ? (
+        <>
+          <SortableContext
+            items={looseItemIds}
+            strategy={verticalListSortingStrategy}
+          >
+            {renderItems(visibleLooseItems)}
+          </SortableContext>
+          <FocusMoreThreadsButton
+            hiddenCount={looseHiddenCount}
+            onExpand={() => setIsLooseFocusExpanded(true)}
+          />
+        </>
       ) : (
         looseEmptyState
       );
@@ -2156,8 +2250,10 @@ function ProjectRowComponent({
   projectDragBindings,
   projectRowRef,
   projectRowStyle,
+  isSearchActive = false,
 }: ProjectRowProps) {
   const sdk = useSdk();
+  const isFocusMode = useSidebarFocusMode();
   const rename = useSidebarRename({
     kind: "project",
     id: project.id,
@@ -2270,6 +2366,7 @@ function ProjectRowComponent({
               onProjectSelect={onProjectSelect}
               onToggleThreadCollapsed={onToggleThreadCollapsed}
               onToggleEnvironmentCollapsed={onToggleEnvironmentCollapsed}
+              focusLimit={isFocusMode && !isSearchActive}
             />
           </TopLevelSidebarSection>
         </div>
@@ -2383,7 +2480,8 @@ function areProjectRowPropsEqual(
       next.consumeProjectClickSuppression ||
     prev.projectDragBindings !== next.projectDragBindings ||
     prev.projectRowRef !== next.projectRowRef ||
-    prev.projectRowStyle !== next.projectRowStyle
+    prev.projectRowStyle !== next.projectRowStyle ||
+    prev.isSearchActive !== next.isSearchActive
   ) {
     return false;
   }

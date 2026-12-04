@@ -21,12 +21,30 @@ export interface ThemeResolveArgs {
   signal?: AbortSignal;
 }
 
+export interface ThemeSaveCustomArgs {
+  themeId: string;
+  css: string;
+}
+
+export interface ThemeDeleteCustomArgs {
+  themeId: string;
+}
+
+export interface ThemeUploadBackgroundArgs {
+  themeId: string;
+  dataUrl: string;
+}
+
 export interface ThemeArea {
   get(args?: ThemeGetArgs): Promise<ThemeGetResult>;
   catalog(args?: ThemeCatalogArgs): Promise<ThemeCatalogResult>;
   resolve(args: ThemeResolveArgs): Promise<ThemeResolveResult>;
   set(selection: ThemeSetInput): Promise<ThemeSetResult>;
   set(themeId: string): Promise<ThemeSetResult>;
+  saveCustom(args: ThemeSaveCustomArgs): Promise<ThemeSetResult>;
+  deleteCustom(args: ThemeDeleteCustomArgs): Promise<void>;
+  uploadBackground(args: ThemeUploadBackgroundArgs): Promise<{ url: string }>;
+  deleteBackground(args: ThemeDeleteCustomArgs): Promise<void>;
 }
 
 export function createThemeArea(args: CreateSdkAreaArgs): ThemeArea {
@@ -73,6 +91,36 @@ export function createThemeArea(args: CreateSdkAreaArgs): ThemeArea {
       }
       return transport.readJson(
         transport.api.v1.settings.appearance.$put({ json: input }),
+      );
+    },
+    async saveCustom(input) {
+      return transport.readJson(
+        transport.api.v1.settings.themes[":id"].$put({
+          param: { id: input.themeId },
+          json: { css: input.css },
+        }),
+      );
+    },
+    async deleteCustom(input) {
+      await transport.readJson(
+        transport.api.v1.settings.themes[":id"].$delete({
+          param: { id: input.themeId },
+        }),
+      );
+    },
+    async uploadBackground(input) {
+      return transport.readJson(
+        transport.api.v1.settings.themes[":id"].background.$put({
+          param: { id: input.themeId },
+          json: { dataUrl: input.dataUrl },
+        }),
+      );
+    },
+    async deleteBackground(input) {
+      await transport.readJson(
+        transport.api.v1.settings.themes[":id"].background.$delete({
+          param: { id: input.themeId },
+        }),
       );
     },
   };

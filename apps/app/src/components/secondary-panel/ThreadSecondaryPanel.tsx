@@ -708,6 +708,9 @@ export function ThreadSecondaryPanel({
               CHROME_ROW_CLASS,
               "min-w-0 justify-between gap-2",
               renderAsDrawer ? "pl-2 pr-4" : "px-(--bb-panel-chrome-padding)",
+              !renderAsDrawer &&
+                !isPanelInFrame &&
+                "border-b border-border-hairline/40",
               usesDesktopChrome && usesWindowChrome && MACOS_WINDOW_DRAG_CLASS,
               usesDesktopChrome &&
                 usesWindowChrome && [
@@ -965,6 +968,9 @@ export function ThreadSecondaryPanel({
       inert={!isOpen}
       onFocusCapture={handlePanelFocusCapture}
       data-surface-tone="sidebar"
+      data-secondary-panel-island={
+        !renderAsDrawer && !isPanelInFrame ? "" : undefined
+      }
       style={
         !renderAsDrawer && !isSecondaryPanelResizing
           ? {

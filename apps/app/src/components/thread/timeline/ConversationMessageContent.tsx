@@ -433,7 +433,10 @@ function UserConversationMessage({
           </div>
         ) : null}
         <div className="flex w-fit max-w-full flex-col items-end">
-          <div className="max-w-full rounded-xl border border-border-seam bg-surface-recessed px-4 py-2.5 text-sm leading-relaxed text-foreground">
+          <div
+            data-user-message-bubble=""
+            className="max-w-full rounded-[calc(var(--radius)+6px)] border border-border-seam bg-surface-recessed px-4 py-2.5 text-sm leading-relaxed text-foreground"
+          >
             {messageText ? (
               <CollapsibleMessageText
                 mentions={mentions}

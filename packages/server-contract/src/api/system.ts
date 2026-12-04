@@ -13,6 +13,7 @@ import {
   appKeybindingsSchema,
   appThemeSchema,
   availableModelSchema,
+  CUSTOM_THEME_CSS_MAX_LENGTH,
   experimentsSchema,
   featureFlagsSchema,
   jsonValueSchema,
@@ -585,6 +586,27 @@ export const themeCatalogResponseSchema = z.object({
   active: appThemeSchema,
 });
 export type ThemeCatalogResponse = z.infer<typeof themeCatalogResponseSchema>;
+
+export const saveCustomThemeRequestSchema = z.object({
+  css: z.string().max(CUSTOM_THEME_CSS_MAX_LENGTH),
+});
+export type SaveCustomThemeRequest = z.infer<
+  typeof saveCustomThemeRequestSchema
+>;
+
+export const saveCustomThemeBackgroundRequestSchema = z.object({
+  dataUrl: z.string().min(1).max(26 * 1024 * 1024),
+});
+export type SaveCustomThemeBackgroundRequest = z.infer<
+  typeof saveCustomThemeBackgroundRequestSchema
+>;
+
+export const saveCustomThemeBackgroundResponseSchema = z.object({
+  url: z.string().min(1),
+});
+export type SaveCustomThemeBackgroundResponse = z.infer<
+  typeof saveCustomThemeBackgroundResponseSchema
+>;
 
 export const systemVersionResponseSchema = z.object({
   currentCommit: z

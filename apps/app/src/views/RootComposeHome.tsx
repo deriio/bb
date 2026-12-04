@@ -143,7 +143,7 @@ export function RootComposeHome({
         className={
           isCompact
             ? "@container/page flex min-h-0 flex-1 flex-col"
-            : "@container/page"
+            : "@container/page flex min-h-full flex-col justify-center pb-[8vh]"
         }
       >
         <div

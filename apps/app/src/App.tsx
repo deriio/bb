@@ -18,6 +18,7 @@ import {
 } from "react-router-dom";
 import { AppLayout } from "./components/layout/AppLayout";
 import { AuthCallbackView } from "./views/AuthCallbackView";
+import { ThemeBackdrop } from "./components/ThemeBackdrop";
 import { QuickCreateProjectProvider } from "./hooks/useQuickCreateProject";
 import { RouteNavigationProvider } from "./components/ui/app-route-anchor";
 import { RouteNavigationIndicator } from "./components/ui/route-navigation-indicator";
@@ -488,6 +489,7 @@ export function App() {
               <HashNavigationScroll />
               <NativeShellReporter />
               <UiPreferencesSync />
+              <ThemeBackdrop />
               <Routes>
                 <Route
                   path={AUTH_CALLBACK_ROUTE_PATH}

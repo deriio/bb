@@ -79,7 +79,10 @@ export function TerminalOutputBlock({
   const showExitCode = exitCode !== null;
 
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-card">
+    <div
+      data-timeline-card=""
+      className="overflow-hidden rounded-[calc(var(--radius)+2px)] border border-border bg-card"
+    >
       <div className="px-4 py-3 font-mono text-xs leading-tight text-foreground opacity-70">
         {commandLine ? (
           <div
@@ -107,7 +110,7 @@ export function TerminalOutputBlock({
           </TimelineDetailScroll>
         ) : null}
         {showExitCode ? (
-          <div className="mt-1.5 font-mono text-xs leading-tight text-muted-foreground">
+          <div className="mt-2 inline-flex items-center rounded-full border border-border-hairline/70 bg-surface-recessed px-2 py-0.5 font-mono text-[11px] leading-tight text-muted-foreground">
             exit code {exitCode}
           </div>
         ) : null}

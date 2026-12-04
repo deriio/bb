@@ -232,6 +232,11 @@ import {
   type SystemVoiceTranscriptionForm,
   type SystemVoiceTranscriptionResponse,
   type TerminalListResponse,
+  saveCustomThemeRequestSchema,
+  saveCustomThemeBackgroundRequestSchema,
+  type SaveCustomThemeBackgroundRequest,
+  type SaveCustomThemeBackgroundResponse,
+  type SaveCustomThemeRequest,
   type ThemeCatalogResponse,
   type TerminalSession,
   type TerminalInputRequest,
@@ -2186,6 +2191,46 @@ export const publicApiRoutes = {
       method: "get",
       request: noRequest<PathId>(),
       response: jsonResponse<AppTheme>(),
+    }),
+    saveTheme: defineRoute({
+      path: "/settings/themes/:id",
+      method: "put",
+      request: jsonRequest<PathId, SaveCustomThemeRequest>(
+        saveCustomThemeRequestSchema,
+      ),
+      response: jsonResponse<AppTheme>(),
+    }),
+    deleteTheme: defineRoute({
+      path: "/settings/themes/:id",
+      method: "delete",
+      request: noRequest<PathId>(),
+      response: [
+        jsonResponse<OperationResponse>(),
+        jsonResponse<ApiError>({ status: 404 }),
+      ],
+    }),
+    uploadThemeBackground: defineRoute({
+      path: "/settings/themes/:id/background",
+      method: "put",
+      request: jsonRequest<PathId, SaveCustomThemeBackgroundRequest>(
+        saveCustomThemeBackgroundRequestSchema,
+      ),
+      response: jsonResponse<SaveCustomThemeBackgroundResponse>(),
+    }),
+    getThemeBackground: defineRoute({
+      path: "/settings/themes/:id/background",
+      method: "get",
+      request: noRequest<PathId>(),
+      response: [
+        binaryResponse<Uint8Array>(),
+        jsonResponse<ApiError>({ status: 404 }),
+      ],
+    }),
+    deleteThemeBackground: defineRoute({
+      path: "/settings/themes/:id/background",
+      method: "delete",
+      request: noRequest<PathId>(),
+      response: jsonResponse<OperationResponse>(),
     }),
     reloadConfig: defineRoute({
       path: "/system/config/reload",

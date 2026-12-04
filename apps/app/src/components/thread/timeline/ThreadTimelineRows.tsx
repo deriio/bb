@@ -1103,15 +1103,16 @@ function TimelineSystemDetailBlock({
   streaming,
 }: TimelineSystemDetailBlockProps) {
   return (
-    <TimelineDetailScroll
-      size="base"
-      streaming={streaming}
-      className="overflow-hidden rounded-lg border border-border bg-card"
+    <div
+      data-timeline-card=""
+      className="overflow-hidden rounded-[calc(var(--radius)+2px)] border border-border bg-card"
     >
-      <pre className="whitespace-pre-wrap break-words px-4 py-3 font-mono text-xs leading-tight text-subtle-foreground opacity-70">
-        {detail}
-      </pre>
-    </TimelineDetailScroll>
+      <TimelineDetailScroll size="base" streaming={streaming}>
+        <pre className="whitespace-pre-wrap break-words px-4 py-3 font-mono text-xs leading-tight text-subtle-foreground opacity-70">
+          {detail}
+        </pre>
+      </TimelineDetailScroll>
+    </div>
   );
 }
 

@@ -54,6 +54,13 @@ export function getAppThemeEpoch(): number {
   return appThemeEpoch;
 }
 
+export function getCurrentAppThemeCss(): string {
+  if (previewedAppThemeCss !== null) return previewedAppThemeCss;
+  if (committedAppThemeCss !== null) return committedAppThemeCss;
+  if (typeof document === "undefined") return "";
+  return document.getElementById(APP_THEME_STYLE_ELEMENT_ID)?.textContent ?? "";
+}
+
 function renderAppThemeCss(): void {
   const style = getOrCreateStyleElement();
   if (!style) return;

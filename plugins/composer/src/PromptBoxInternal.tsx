@@ -3326,7 +3326,7 @@ export function PromptBoxInternal({
         attachFilesWithHistory(Array.from(event.dataTransfer.files));
       }}
       className={cn(
-        "group/promptbox relative w-full rounded-xl border border-border bg-background shadow-lift",
+        "group/promptbox relative w-full rounded-[calc(var(--radius)+6px)] border border-border bg-background shadow-lift",
         showCompactLayout && "overflow-hidden",
       )}
     >
@@ -3506,8 +3506,10 @@ export function PromptBoxInternal({
             <div
               data-promptbox-action-row=""
               className={cn(
-                "relative flex shrink-0 select-none flex-row flex-wrap items-center gap-3 pb-2 pl-3.5 pr-[13px] pt-1.5",
-                showCompactLayout && "flex-nowrap gap-0 p-0 pr-2",
+                "relative flex shrink-0 select-none flex-row flex-wrap items-center gap-3",
+                showCompactLayout
+                  ? "flex-nowrap gap-0 p-0 pr-2"
+                  : "border-t border-border-hairline/35 pt-2 pb-2 pl-3.5 pr-[13px]",
                 showCompactLayout && showVoiceActionGroup && "absolute inset-0",
               )}
             >

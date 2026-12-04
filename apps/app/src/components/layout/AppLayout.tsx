@@ -22,6 +22,7 @@ import {
   SidebarTrigger,
   useIsSidebarFramed,
   useSidebar,
+  useSidebarKeepsCollapsedRail,
 } from "@/components/ui/sidebar.js";
 import {
   resolveThreadTitleDisplayText,
@@ -115,6 +116,7 @@ import { AppLayoutSidebar } from "./AppLayoutSidebar";
 import { resolveRouteSidebar } from "./routeSidebar";
 import { NAV_RAIL_COLLAPSED_SIDEBAR_WIDTH } from "@/components/sidebar/navRailWidth";
 import { useSidebarNavigationPlacement } from "@/components/sidebar/sidebarNavigationProvider";
+import { useSidebarFocusMode } from "@/components/sidebar/sidebarFocusMode";
 import { SidebarHistoryNavigationControls } from "@/components/sidebar/SidebarHistoryNavigationControls";
 import {
   useAppCommandHandler,
@@ -241,16 +243,27 @@ const MACOS_SIDEBAR_TRIGGER_TRANSITION_CLASS =
 interface SidebarTriggerOverlayProps {
   reserveMacosTrafficLights: boolean;
   usesDesktopChrome: boolean;
+  isCompactIslandHidden?: boolean;
 }
 
 function SidebarTriggerOverlay({
   reserveMacosTrafficLights,
   usesDesktopChrome,
+  isCompactIslandHidden = false,
 }: SidebarTriggerOverlayProps) {
   const { t } = useTranslation();
   const isCompactViewport = useIsCompactViewport();
-  const { openMobile } = useSidebar();
+  const { open, openMobile } = useSidebar();
   const isFramed = useIsSidebarFramed();
+  const keepsCollapsedRail = useSidebarKeepsCollapsedRail();
+  const isFocusMode = useSidebarFocusMode();
+  const isSidebarIslandVisible = !isCompactViewport && (open || keepsCollapsedRail);
+  const isInlineCompactIsland =
+    !isFramed &&
+    !isCompactViewport &&
+    !isCompactIslandHidden &&
+    isFocusMode &&
+    (open || keepsCollapsedRail);
   const panelShelfState = useFixedChromePanelShelfState({
     isCompactViewport,
     isSidebarDrawerOpen: openMobile,
@@ -320,19 +333,28 @@ function SidebarTriggerOverlay({
     <div
       data-testid="app-sidebar-trigger-overlay"
       data-panel-shelf={panelShelfState}
+      aria-hidden={isInlineCompactIsland ? true : undefined}
       style={{
         zIndex: isCompactViewport
           ? APP_OVERLAY_LAYER.compactSidebarTrigger
           : APP_OVERLAY_LAYER.sidebarTrigger,
       }}
       className={cn(
-        "fixed top-[env(safe-area-inset-top)] left-[env(safe-area-inset-left)]",
+        "fixed transition-[top,left] duration-[220ms] ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none!",
+        isSidebarIslandVisible
+          ? "top-[calc(env(safe-area-inset-top)+var(--bb-sidebar-island-inset))] left-[calc(env(safe-area-inset-left)+var(--bb-sidebar-island-inset))]"
+          : "top-[env(safe-area-inset-top)] left-[env(safe-area-inset-left)]",
         COMPACT_SHELF_HIDDEN_FIXED_CHROME_CLASS,
         CHROME_ROW_CLASS,
         BROWSER_SIDEBAR_TRIGGER_INSET_CLASS,
+        isInlineCompactIsland && "hidden",
       )}
     >
-      <SidebarTrigger {...triggerProps} />
+      <SidebarTrigger
+        data-header-pill={!isCompactViewport && !isSidebarIslandVisible ? "trigger" : undefined}
+        className={!isCompactViewport && !isSidebarIslandVisible ? "rounded-full" : undefined}
+        {...triggerProps}
+      />
     </div>
   );
 }
@@ -891,6 +913,7 @@ function AppLayoutContent({ children }: AppLayoutProps) {
               <SidebarTriggerOverlay
                 reserveMacosTrafficLights={reserveMacosTrafficLights}
                 usesDesktopChrome={usesDesktopChrome}
+                isCompactIslandHidden={routeSidebar !== null}
               />
             </SidebarStateBridge>
             <PluginAppOverlays />

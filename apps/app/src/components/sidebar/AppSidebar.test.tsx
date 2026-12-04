@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createStore, Provider } from "jotai";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -159,5 +159,22 @@ describe("AppSidebar", () => {
     expect(region.dataset.sidebarNavigationPlacement).toBe("list");
     expect(followingSiblings(region)).toContain(footer());
     expect(screen.getByRole("button", { name: "settings" })).toBeDefined();
+  });
+
+  it("enables compact floating island geometry when unframed desktop focus mode is active", () => {
+    renderSidebar("navigation/rail");
+
+    const panel = document.querySelector<HTMLElement>('[data-sidebar="panel"]');
+    expect(panel?.dataset.sidebarCompactIsland).toBe("true");
+
+    fireEvent.click(screen.getByTestId("sidebar-focus-mode-toggle"));
+    expect(panel?.dataset.sidebarCompactIsland).toBeUndefined();
+  });
+
+  it("does not enable compact island geometry when framed", () => {
+    renderSidebar("navigation/rail", true);
+
+    const panel = document.querySelector<HTMLElement>('[data-sidebar="panel"]');
+    expect(panel?.dataset.sidebarCompactIsland).toBeUndefined();
   });
 });

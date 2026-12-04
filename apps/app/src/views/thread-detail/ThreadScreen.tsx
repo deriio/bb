@@ -787,8 +787,13 @@ function ThreadScreenPanelShell({
   const surfaceClassName = tone === "sidebar" ? "bg-sidebar" : "bg-background";
   const maxWidthClassName = measure === "page" ? "max-w-[760px]" : "max-w-none";
   const footer = (
-    <div className={cn("relative", surfaceClassName)}>
-      <OverflowFade placement="above" tone={tone} />
+    <div
+      data-thread-composer-footer=""
+      className={cn("relative", surfaceClassName)}
+    >
+      <div data-thread-composer-fade="">
+        <OverflowFade placement="above" tone={tone} />
+      </div>
       <div className="px-4 pb-4 pt-2">{promptArea}</div>
     </div>
   );

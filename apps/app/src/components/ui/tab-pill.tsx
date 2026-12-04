@@ -1,7 +1,6 @@
 import { Icon } from "@bb/shared-ui/icon";
 import { COARSE_POINTER_TEXT_SM_CLASS } from "@bb/shared-ui/coarse-pointer-sizing";
 import { cn } from "@bb/shared-ui/lib/utils";
-import { LIST_HOVER_TRANSITION } from "@bb/shared-ui/motion";
 import type { ReactNode } from "react";
 import { CONTEXT_SELECTION_SURFACE_CLASS } from "@bb/shared-ui/context-selection";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@bb/shared-ui/tooltip";
@@ -65,11 +64,14 @@ export function TabPill({
         closeAction.onClose();
       }}
       className={cn(
-        `group/tab-pill relative inline-flex h-7 shrink-0 items-center rounded-md ${LIST_HOVER_TRANSITION} max-md:pointer-coarse:h-9`,
+        "group/tab-pill relative inline-flex h-7 shrink-0 items-center rounded-[calc(var(--radius)-1px)] border border-transparent transition-[background-color,color,border-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] max-md:pointer-coarse:h-9",
         COARSE_POINTER_TEXT_SM_CLASS,
         compact && "max-w-full",
         isActive
-          ? cn(CONTEXT_SELECTION_SURFACE_CLASS, "text-foreground")
+          ? cn(
+              CONTEXT_SELECTION_SURFACE_CLASS,
+              "border-border-hairline/70 text-foreground shadow-2xs",
+            )
           : "text-muted-foreground hover:bg-state-hover",
       )}
     >

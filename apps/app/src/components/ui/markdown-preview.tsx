@@ -829,12 +829,15 @@ function MarkdownCodeBlock({
   }
 
   return (
-    <div className="my-2 overflow-hidden rounded-md border border-border bg-surface-recessed">
+    <div
+      data-code-block=""
+      className="my-3 overflow-hidden rounded-[calc(var(--radius)+2px)] border border-border bg-surface-recessed"
+    >
       <div
         data-clipboard-ignore
-        className="flex items-center justify-between pl-3 pr-1.5 pt-1.5"
+        className="flex items-center justify-between border-b border-border-hairline/60 bg-surface-raised/45 px-3.5 py-1.5"
       >
-        <span className="font-mono text-xs uppercase text-muted-foreground">
+        <span className="font-mono text-[11px] font-medium tracking-[0.06em] uppercase text-muted-foreground">
           {language ?? ""}
         </span>
         <div className="flex items-center gap-0.5">
@@ -848,7 +851,7 @@ function MarkdownCodeBlock({
                   onClick={() => {
                     setSoftWrap((value) => !value);
                   }}
-                  className="inline-flex size-5 cursor-pointer items-center justify-center text-muted-foreground transition-colors hover:text-foreground aria-pressed:text-foreground"
+                  className="inline-flex size-5 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-[background-color,color,transform] duration-150 hover:bg-state-hover hover:text-foreground active:scale-95 aria-pressed:text-foreground"
                 >
                   <Icon name="TextWrap" className="size-3" />
                 </button>
@@ -864,7 +867,7 @@ function MarkdownCodeBlock({
       </div>
       <pre
         className={cn(
-          "bb-code-highlight px-3 pb-3 pt-1",
+          "bb-code-highlight px-4 py-3",
           softWrap
             ? "whitespace-pre-wrap [overflow-wrap:anywhere]"
             : "overflow-x-auto",
@@ -931,7 +934,7 @@ function MarkdownCode({
 
   const code = (
     <code
-      className="rounded bg-muted/70 px-1.5 py-0.5 font-mono text-xs"
+      className="rounded-[5px] border border-border-hairline/70 bg-surface-recessed/80 px-1.5 py-0.5 font-mono text-[0.8125em] text-foreground"
       {...props}
     >
       {children}

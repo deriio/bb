@@ -54,7 +54,7 @@ const SIDEBAR_FRAME_CLASS =
 const SIDEBAR_FRAME_LEADING_LIP_CLASS =
   "pl-(--bb-window-frame-leading-lip) [--bb-window-frame-leading-lip:var(--bb-window-frame-lip)]";
 const SIDEBAR_FRAMED_PANEL_CLASS =
-  "group-data-[framed]/sidebar-wrapper:top-(--bb-window-frame-top) group-data-[framed]/sidebar-wrapper:h-[calc(var(--bb-shell-height)_-_var(--bb-window-frame-top)_-_var(--bb-window-frame-lip))] group-data-[framed]/sidebar-wrapper:border-r-0! group-data-[framed]/sidebar-wrapper:bg-transparent";
+  "group-data-[framed]/sidebar-wrapper:top-(--bb-window-frame-top) group-data-[framed]/sidebar-wrapper:bottom-auto group-data-[framed]/sidebar-wrapper:h-[calc(var(--bb-shell-height)_-_var(--bb-window-frame-top)_-_var(--bb-window-frame-lip))] group-data-[framed]/sidebar-wrapper:border-r-0! group-data-[framed]/sidebar-wrapper:bg-transparent";
 const SIDEBAR_FRAMED_CARD_EDGE_CLASS = "border-y border-l border-border";
 const SIDEBAR_FRAMED_INSET_CLASS =
   "isolate px-px pb-px [mask-repeat:no-repeat] [mask-size:100%_100%] -mt-(--bb-window-title-bar-height) h-[calc(100%+var(--bb-window-title-bar-height))] bg-transparent [clip-path:inset(0_round_0_0_var(--bb-frame-card-radius)_0)] before:pointer-events-none before:absolute before:inset-x-0 before:bottom-0 before:top-(--bb-window-title-bar-height) before:-z-10 before:rounded-tr-(--bb-frame-card-radius) before:rounded-br-(--bb-frame-card-radius) before:bg-background";
@@ -720,8 +720,12 @@ const SidebarProvider = React.forwardRef<
 );
 SidebarProvider.displayName = "SidebarProvider";
 
-const Sidebar = React.forwardRef<HTMLDivElement, React.ComponentProps<"div">>(
-  ({ className, style, children, ...props }, ref) => {
+interface SidebarProps extends React.ComponentProps<"div"> {
+  compactIsland?: boolean;
+}
+
+const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
+  ({ className, style, children, compactIsland = false, ...props }, ref) => {
     const {
       isCompactViewport,
       state,
@@ -812,19 +816,22 @@ const Sidebar = React.forwardRef<HTMLDivElement, React.ComponentProps<"div">>(
         {}
         <div
           data-sidebar="gap"
+          data-sidebar-compact-island={compactIsland ? "true" : undefined}
           style={widthStyle}
           className={cn(
-            "relative hidden h-full w-(--sidebar-width) bg-transparent transition-[width] duration-200 ease-linear md:block",
-            "group-data-[collapsible=offcanvas]:w-0",
+            "relative hidden h-full w-(--sidebar-width) bg-transparent mr-[calc(var(--bb-sidebar-island-inset)*2)] transition-[width,margin-right] duration-[220ms] ease-[cubic-bezier(0.23,1,0.32,1)] md:block",
+            "group-data-[collapsible=offcanvas]:w-0 group-data-[collapsible=offcanvas]:mr-0",
             "group-data-[collapsible=rail]:w-(--sidebar-rail-width)",
+            "group-data-[framed]/sidebar-wrapper:mr-0",
           )}
         />
         <div
           data-sidebar="panel"
+          data-sidebar-compact-island={compactIsland ? "true" : undefined}
           className={cn(
-            "fixed inset-y-0 z-10 flex h-(--bb-shell-height) w-(--sidebar-width) select-none flex-col bg-sidebar text-sidebar-foreground [transition:left_200ms_linear,right_200ms_linear,width_200ms_linear,visibility_0s_linear_0s]",
-            "group-data-[collapsible=offcanvas]:invisible group-data-[collapsible=offcanvas]:[transition:left_200ms_linear,right_200ms_linear,width_200ms_linear,visibility_0s_linear_200ms]",
-            "left-(--bb-window-frame-leading-lip) group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)]",
+            "fixed top-(--bb-sidebar-island-inset) bottom-(--bb-sidebar-island-inset) z-10 flex h-[calc(var(--bb-shell-height)_-_var(--bb-sidebar-island-inset)_*_2)] w-(--sidebar-width) select-none flex-col bg-sidebar text-sidebar-foreground [transition:left_220ms_cubic-bezier(0.23,1,0.32,1),right_220ms_cubic-bezier(0.23,1,0.32,1),width_220ms_cubic-bezier(0.23,1,0.32,1),opacity_180ms_cubic-bezier(0.23,1,0.32,1),visibility_0s_linear_0s]",
+            "group-data-[collapsible=offcanvas]:invisible group-data-[collapsible=offcanvas]:opacity-0 group-data-[collapsible=offcanvas]:[transition:left_220ms_cubic-bezier(0.23,1,0.32,1),right_220ms_cubic-bezier(0.23,1,0.32,1),width_220ms_cubic-bezier(0.23,1,0.32,1),opacity_180ms_cubic-bezier(0.23,1,0.32,1),visibility_0s_linear_220ms]",
+            "left-[calc(var(--bb-window-frame-leading-lip)+var(--bb-sidebar-island-inset))] group-data-[framed]/sidebar-wrapper:left-(--bb-window-frame-leading-lip) group-data-[collapsible=offcanvas]:left-[calc((var(--sidebar-width)+var(--bb-sidebar-island-inset)*2)*-1)]",
             "group-data-[collapsible=rail]:w-(--sidebar-rail-width)",
             "border-border-seam group-data-[side=left]:border-r",
             SIDEBAR_FRAMED_PANEL_CLASS,
@@ -835,7 +842,7 @@ const Sidebar = React.forwardRef<HTMLDivElement, React.ComponentProps<"div">>(
         >
           <div
             data-sidebar="sidebar"
-            className="flex h-full w-full flex-col bg-sidebar group-data-[framed]/sidebar-wrapper:bg-transparent pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]"
+            className="flex h-full w-full flex-col bg-sidebar group-data-[framed]/sidebar-wrapper:bg-transparent group-data-[collapsible=rail]:overflow-hidden pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]"
           >
             {children}
           </div>
@@ -1146,7 +1153,7 @@ const SidebarTrigger = React.forwardRef<
       size="icon"
       className={cn(
         COARSE_POINTER_HEADER_ICON_BUTTON_CLASS,
-        "select-none",
+        "select-none transition-[background-color,color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.95]",
         className,
       )}
       aria-expanded={ariaExpanded ?? (isCompactViewport ? openMobile : open)}
@@ -1846,7 +1853,7 @@ const SidebarMenuItem = React.forwardRef<
 SidebarMenuItem.displayName = "SidebarMenuItem";
 
 const SIDEBAR_MENU_BUTTON_CLASS =
-  "flex h-8 w-full cursor-pointer items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm outline-none ring-sidebar-ring transition-[width,height,padding] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>[data-icon-root]]:size-4 [&>[data-icon-root]]:shrink-0";
+  "flex h-8 w-full cursor-pointer items-center gap-2 overflow-hidden rounded-[calc(var(--radius)-2px)] p-2 text-left text-sm outline-none ring-sidebar-ring transition-[background-color,color,transform,box-shadow] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.98] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>[data-icon-root]]:size-4 [&>[data-icon-root]]:shrink-0";
 
 const SidebarMenuButton = React.forwardRef<
   HTMLButtonElement,

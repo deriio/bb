@@ -16,6 +16,7 @@ import {
   SidebarCollapsibleBody,
   SidebarFooter,
   SidebarMenu,
+  SidebarTrigger,
   useCloseMobileSidebar,
   useSidebar,
   useIsSidebarFramed,
@@ -72,6 +73,7 @@ import {
 } from "./sidebarNavigationProvider";
 
 import { NAV_RAIL_WIDTH_CLASS } from "./navRailWidth";
+import { useSidebarFocusMode } from "./sidebarFocusMode";
 import { openThread } from "@/lib/split-layout/openThread";
 import { getSettingsTargetPath } from "@/components/settings/settings-sections";
 
@@ -116,6 +118,9 @@ export function AppSidebar({
   const openNewThread = useOpenNewThread();
   const closeOnMobile = useCloseMobileSidebar();
   const { isCompactViewport, open, openMobile } = useSidebar();
+  const isFocusMode = useSidebarFocusMode();
+  const isCompactIsland =
+    !isFramed && !isCompactViewport && !isBodyHidden && isFocusMode;
   const isThreadListVisible =
     !isBodyHidden && (isCompactViewport ? openMobile : open);
   const [isFooterCustomizing, setFooterCustomizing] = useState(false);
@@ -132,6 +137,15 @@ export function AppSidebar({
   );
   const isAppCommandModifierHeld = useIsAppCommandModifierHeld();
   const settingsShortcut = useAppCommandShortcut("settings.open");
+  const sidebarToggleShortcut = useAppCommandShortcut("sidebar.toggle");
+  const sidebarTriggerProps = {
+    "aria-label": sidebarToggleShortcut
+      ? t("layout.toggleSidebarKey", "Toggle sidebar ({shortcut})", {
+          shortcut: sidebarToggleShortcut.label,
+        })
+      : t("layout.toggleSidebar", "Toggle sidebar"),
+    "aria-keyshortcuts": sidebarToggleShortcut?.ariaKeyshortcuts,
+  };
   const pluginSidebarFooter = usePluginSidebarFooterDisclosure();
 
   const handleNewChat = useCallback(() => {
@@ -245,14 +259,25 @@ export function AppSidebar({
       className={className}
     >
       {placement === "rail" && !isFramed ? (
-        <div
-          aria-hidden="true"
-          className={cn(
-            CHROME_ROW_HEIGHT_CLASS,
-            "shrink-0",
-            shouldUseMacosDesktopChrome(desktopInfo) && MACOS_WINDOW_DRAG_CLASS,
-          )}
-        />
+        isCompactIsland ? (
+          <div
+            className={cn(
+              CHROME_ROW_HEIGHT_CLASS,
+              "flex shrink-0 items-center justify-center",
+            )}
+          >
+            <SidebarTrigger {...sidebarTriggerProps} />
+          </div>
+        ) : (
+          <div
+            aria-hidden="true"
+            className={cn(
+              CHROME_ROW_HEIGHT_CLASS,
+              "shrink-0",
+              shouldUseMacosDesktopChrome(desktopInfo) && MACOS_WINDOW_DRAG_CLASS,
+            )}
+          />
+        )
       ) : null}
       {placement === "rail" ? (
         <div
@@ -278,7 +303,7 @@ export function AppSidebar({
               "h-(--bb-app-chrome-row-height) py-0",
               placement === "rail" && "-mb-px",
             )
-          : "pb-(--bb-frame-footer-inset)",
+          : "border-t border-sidebar-border/45 bg-surface-raised/30 rounded-b-[inherit] pb-(--bb-frame-footer-inset)",
       )}
     >
       <SidebarMenu
@@ -347,6 +372,11 @@ export function AppSidebar({
     <>
       <SidebarTopReserveRow
         testId="app-sidebar-top-reserve-row"
+        leadingTrigger={
+          placement === "list" && isCompactIsland ? (
+            <SidebarTrigger {...sidebarTriggerProps} />
+          ) : undefined
+        }
         headerSlot={
           navigation.kind === "plugin" &&
           navigation.slot.headerComponent !== undefined ? (
@@ -403,20 +433,21 @@ export function AppSidebar({
         onOpenCustomize={navigationCustomize.open}
         splitEnabled
       >
-        <Sidebar ref={sidebarRef}>
-          <div className="grid min-h-0 flex-1 grid-cols-[auto_minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto]">
+        <Sidebar ref={sidebarRef} compactIsland={isCompactIsland}>
+          <div className="grid min-h-0 flex-1 grid-cols-[auto_minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto] rounded-[inherit]">
             {placement === "rail"
               ? navigationRegion(
                   cn(
                     "relative z-10 flex shrink-0 flex-col",
                     NAV_RAIL_WIDTH_CLASS,
                     !isFramed &&
-                      "-mt-[env(safe-area-inset-top)] bg-surface-recessed pt-[env(safe-area-inset-top)]",
+                      "-mt-[env(safe-area-inset-top)] border-r border-sidebar-border/45 rounded-tl-[inherit] group-data-[collapsible=rail]:rounded-t-[inherit] group-data-[collapsible=rail]:border-r-0 bg-surface-recessed pt-[env(safe-area-inset-top)]",
                   ),
                 )
               : null}
             <SidebarCollapsibleBody
               data-testid="nav-rail-sidebar-body"
+              contentInFlow={isCompactIsland && open}
               className={cn(
                 "col-start-2 row-start-1",
                 (isBodyHidden || placement === "list") && "row-span-2",
@@ -442,7 +473,7 @@ export function AppSidebar({
                   NAV_RAIL_WIDTH_CLASS,
                   isFramed
                     ? "h-(--bb-app-chrome-row-height)"
-                    : "bg-surface-recessed -mb-[env(safe-area-inset-bottom)] pt-2 pb-[calc(var(--bb-frame-footer-inset)_+_env(safe-area-inset-bottom))]",
+                    : "border-r border-sidebar-border/45 rounded-bl-[inherit] group-data-[collapsible=rail]:rounded-b-[inherit] group-data-[collapsible=rail]:border-r-0 bg-surface-recessed -mb-[env(safe-area-inset-bottom)] pt-2 pb-[calc(var(--bb-frame-footer-inset)_+_env(safe-area-inset-bottom))]",
                 )}
               >
                 <NavRailSettingsButton
@@ -458,6 +489,7 @@ export function AppSidebar({
                 hidden={isBodyHidden}
                 className={cn(
                   "col-start-2 row-start-2",
+                  isCompactIsland && "group-data-[collapsible=rail]:hidden",
                   isFramed &&
                     "rounded-tl-none border-t-0 [clip-path:inset(0_-6px_0_0_round_0_0_0_var(--bb-frame-card-radius))]",
                 )}

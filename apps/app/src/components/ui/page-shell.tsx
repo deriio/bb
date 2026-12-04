@@ -52,8 +52,13 @@ function renderStaticFooter(
 ) {
   if (!footer) return null;
   return (
-    <div className="relative shrink-0 bg-background">
-      <OverflowFade placement="above" tone="background" />
+    <div
+      data-thread-composer-footer=""
+      className="relative shrink-0 bg-background"
+    >
+      <div data-thread-composer-fade="">
+        <OverflowFade placement="above" tone="background" />
+      </div>
       <div
         className={cn(
           "mx-auto w-full px-4",

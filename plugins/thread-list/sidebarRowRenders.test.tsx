@@ -9,6 +9,7 @@ import {
   resetPreferencesSyncForTest,
   setPreferencesMirrorStorageForTest,
 } from "./app/preferences/preferences-sync.js";
+import { setSidebarFocusMode } from "./app/preferences/focusMode.js";
 import {
   defaultPreferences,
   type OrganizationMode,
@@ -91,6 +92,7 @@ function props(activeThreadId: string): PluginThreadListProps {
 afterEach(() => {
   cleanup();
   rowCommits.clear();
+  window.localStorage.clear();
   resetPreferencesSyncForTest();
   setPreferencesMirrorStorageForTest(undefined);
 });
@@ -100,6 +102,7 @@ describe.each<OrganizationMode>(["chronological", "project"])(
   (organizationMode) => {
     it("redraws only the previously and newly selected rows", async () => {
       setPreferencesMirrorStorageForTest(null);
+      setSidebarFocusMode(false);
       const slot = await act(async () =>
         renderSlot(registration, props("thr_a"), {
           sidebarThreads: {

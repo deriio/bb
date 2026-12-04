@@ -29,6 +29,7 @@ import {
   applyAppKeybindingOverrides,
   appSettingsSchema,
   customThemeNameSchema,
+  defaultAppTheme,
   isBuiltInThemeId,
   PERSONAL_PROJECT_ID,
   resolveCodeTheme,
@@ -80,11 +81,16 @@ import {
 import { getProviderStates } from "../services/system/provider-states.js";
 import { getProviderUsageLimits } from "../services/system/usage-limits.js";
 import {
+  deleteCustomThemeBackgroundFiles,
+  deleteCustomThemeDir,
   listCustomThemeNames,
+  readCustomThemeBackground,
   readCustomThemeCss,
   resolveAppTheme,
   resolveCustomThemeCssPath,
   resolveThemeRootPath,
+  writeCustomThemeBackground,
+  writeCustomThemeCss,
 } from "../services/system/custom-themes.js";
 import {
   installGlobalCliSkills,
@@ -437,6 +443,74 @@ export function registerSystemRoutes(
       ),
     }),
   );
+
+  put(routes.saveTheme, async (context, payload) => {
+    const themeId = context.req.param("id");
+    if (!writeCustomThemeCss(themeRoot, themeId, payload.css)) {
+      throw new ApiError(400, "invalid_theme", `Invalid theme id '${themeId}'.`);
+    }
+    deps.hub.notifySystem(["config-changed"]);
+    return context.json(
+      await resolveSelectedTheme(themeId, getStoredFaviconColor(deps.db)),
+    );
+  });
+
+  del(routes.deleteTheme, async (context) => {
+    const themeId = context.req.param("id");
+    if (!customThemeNameSchema.safeParse(themeId).success) {
+      throw new ApiError(400, "invalid_theme", `Invalid theme id '${themeId}'.`);
+    }
+    if (!deleteCustomThemeDir(themeRoot, themeId)) {
+      throw new ApiError(404, "theme_not_found", `Custom theme '${themeId}' not found.`);
+    }
+    if (getStoredThemeId(deps.db) === themeId) {
+      setStoredAppearance(deps.db, {
+        themeId: defaultAppTheme.themeId,
+        faviconColor: getStoredFaviconColor(deps.db),
+      });
+    }
+    deps.hub.notifySystem(["config-changed"]);
+    return context.json(operationComplete());
+  });
+
+  put(routes.uploadThemeBackground, async (context, payload) => {
+    const themeId = context.req.param("id");
+    const result = writeCustomThemeBackground(
+      themeRoot,
+      themeId,
+      payload.dataUrl,
+    );
+    if (!result.ok) {
+      throw new ApiError(400, "invalid_theme_background", result.error);
+    }
+    const url = `/api/v1/settings/themes/${encodeURIComponent(themeId)}/background?v=${Date.now()}`;
+    return context.json({ url });
+  });
+
+  get(routes.getThemeBackground, async (context) => {
+    const themeId = context.req.param("id");
+    const bg = readCustomThemeBackground(themeRoot, themeId);
+    if (!bg) {
+      throw new ApiError(404, "theme_background_not_found", "Theme background not found.");
+    }
+    return new Response(new Uint8Array(bg.buffer), {
+      headers: {
+        "content-type": bg.contentType,
+        "cache-control": context.req.query("v")
+          ? "public, max-age=31536000, immutable"
+          : "no-store",
+      },
+    });
+  });
+
+  del(routes.deleteThemeBackground, async (context) => {
+    const themeId = context.req.param("id");
+    if (!customThemeNameSchema.safeParse(themeId).success) {
+      throw new ApiError(400, "invalid_theme", `Invalid theme id '${themeId}'.`);
+    }
+    deleteCustomThemeBackgroundFiles(themeRoot, themeId);
+    return context.json(operationComplete());
+  });
 
   post(routes.reloadConfig, async (context) => {
     try {

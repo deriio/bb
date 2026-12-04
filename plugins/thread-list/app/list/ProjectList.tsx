@@ -120,6 +120,8 @@ import { ReorderableSidebarSectionOrderList } from "./ReorderableSidebarSectionO
 import { useSidebarModeSectionOrder } from "./useSidebarModeSectionOrder.js";
 import { useReadStatusGrouping } from "./useReadStatusGrouping.js";
 import { haveSameOrder } from "../model/stored-order.js";
+import { selectFocusedProjects } from "../model/focus-filter.js";
+import { useSidebarFocusMode } from "../preferences/focusMode.js";
 import {
   SidebarProjectNamesContext,
   useSidebarData,
@@ -129,6 +131,7 @@ import {
 
 export interface ProjectListProps {
   activeThreadId: string | null;
+  isSearchActive?: boolean;
   onProjectSelect?: () => void;
 }
 
@@ -507,6 +510,7 @@ interface ProjectModeSectionsProps
   status: ThreadListStatus;
   threads: SidebarThread[];
   threadsSection: Omit<BuiltInSidebarSectionOptions, "content">;
+  isSearchActive?: boolean;
 }
 
 function ProjectModeSections({
@@ -533,7 +537,11 @@ function ProjectModeSections({
   status,
   threads,
   threadsSection,
+  isSearchActive = false,
 }: ProjectModeSectionsProps) {
+  const isFocusMode = useSidebarFocusMode();
+  const focusActive = isFocusMode && !isSearchActive;
+  const [showOverflowProjects, setShowOverflowProjects] = useState(false);
   const groupThreadsByEnvironment = useAtomValue(
     sidebarGroupThreadsByEnvironmentAtom,
   );
@@ -617,6 +625,63 @@ function ProjectModeSections({
     hasThreadsSection: personalThreads.length > 0 || projectRows.length === 0,
     showPinnedSection,
   });
+  const visibleOrderSet = useMemo(() => new Set(order), [order]);
+  const visibleProjects = useMemo(
+    () =>
+      projectRows
+        .filter((row) =>
+          visibleOrderSet.has(
+            buildSidebarEntitySectionId("project", row.project.id),
+          ),
+        )
+        .map((row) => row.project),
+    [projectRows, visibleOrderSet],
+  );
+  const { focusedProjects, overflowProjects } = useMemo(
+    () =>
+      focusActive
+        ? selectFocusedProjects(visibleProjects, {
+            activeThreadId: selectedThreadId ?? null,
+          })
+        : { focusedProjects: visibleProjects, overflowProjects: [] },
+    [focusActive, selectedThreadId, visibleProjects],
+  );
+  const renderedOrder = useMemo(() => {
+    if (!focusActive || overflowProjects.length === 0) {
+      return order;
+    }
+    const focusedSectionIds = focusedProjects.map((project) =>
+      buildSidebarEntitySectionId("project", project.id),
+    );
+    const overflowSectionIds = showOverflowProjects
+      ? overflowProjects.map((project) =>
+          buildSidebarEntitySectionId("project", project.id),
+        )
+      : [];
+    const replacementProjectIds = [
+      ...focusedSectionIds,
+      ...overflowSectionIds,
+    ];
+    let insertedProjects = false;
+    const nextOrder: SidebarSectionId[] = [];
+    for (const sectionId of order) {
+      if (sectionId.startsWith("project:")) {
+        if (!insertedProjects) {
+          nextOrder.push(...replacementProjectIds);
+          insertedProjects = true;
+        }
+        continue;
+      }
+      nextOrder.push(sectionId);
+    }
+    return nextOrder;
+  }, [
+    focusActive,
+    focusedProjects,
+    order,
+    overflowProjects,
+    showOverflowProjects,
+  ]);
   const reorderDisabled = order.length < 2;
   const personalItems = useMemo(
     () =>
@@ -696,6 +761,7 @@ function ProjectModeSections({
           onProjectSelect={onProjectSelect}
           onToggleThreadCollapsed={onToggleThreadCollapsed}
           onToggleEnvironmentCollapsed={onToggleEnvironmentCollapsed}
+          focusLimit={focusActive}
         />
       ),
     },
@@ -769,7 +835,10 @@ function ProjectModeSections({
       label="Projects"
       selectedThreadId={selectedThreadId}
     >
-      <ReorderableSidebarSectionOrderList order={order} threadDnd={threadDnd}>
+      <ReorderableSidebarSectionOrderList
+        order={renderedOrder}
+        threadDnd={threadDnd}
+      >
         {(sectionId, consumeClickSuppression) => {
           const builtInSection = renderBuiltInSidebarSection({
             sectionId,
@@ -811,11 +880,27 @@ function ProjectModeSections({
                 onToggleEnvironmentCollapsed={onToggleEnvironmentCollapsed}
                 reorderDisabled={reorderDisabled}
                 consumeProjectClickSuppression={consumeClickSuppression}
+                isSearchActive={isSearchActive}
               />
             </ThreadListVisibilityGroupScope>
           );
         }}
       </ReorderableSidebarSectionOrderList>
+      {focusActive && overflowProjects.length > 0 ? (
+        <button
+          type="button"
+          data-testid="focus-overflow-projects-toggle"
+          aria-expanded={showOverflowProjects}
+          onClick={() => setShowOverflowProjects((current) => !current)}
+          className="text-muted-foreground hover:text-foreground hover:bg-sidebar-accent/60 mx-2 my-1 flex h-7 w-[calc(100%-1rem)] items-center justify-between rounded-md px-2 text-xs font-medium transition-colors"
+        >
+          <span>
+            {showOverflowProjects
+              ? `Скрыть проекты (${overflowProjects.length})`
+              : `Ещё проекты · ${overflowProjects.length}`}
+          </span>
+        </button>
+      ) : null}
       <ThreadListMore />
     </ThreadListVisibility>
   );
@@ -845,6 +930,7 @@ interface SectionModeSectionsProps extends BuiltInSectionRenderState {
   threads: SidebarThread[];
   threadsSection: Omit<BuiltInSidebarSectionOptions, "content">;
   effectivePinnedThreadIds: ReadonlySet<string>;
+  isSearchActive?: boolean;
 }
 
 function SectionModeSections({
@@ -872,6 +958,7 @@ function SectionModeSections({
   status,
   threads,
   threadsSection,
+  isSearchActive = false,
 }: SectionModeSectionsProps) {
   const nonPinnedThreads = useMemo(
     () => threads.filter((thread) => !effectivePinnedThreadIds.has(thread.id)),
@@ -916,6 +1003,7 @@ function SectionModeSections({
       pinnedRootNodes={pinnedRootNodes}
       pinnedThreads={pinnedThreads}
       onReorderPinnedThread={onReorderPinnedThread}
+      isSearchActive={isSearchActive}
       builtInSections={{
         pinned: pinnedSection,
         threads: threadsSection,
@@ -951,6 +1039,7 @@ interface MachineModeSectionsProps
   status: ThreadListStatus;
   threads: SidebarThread[];
   threadsSection: Omit<BuiltInSidebarSectionOptions, "content">;
+  isSearchActive?: boolean;
 }
 
 function MachineSidebarSection({
@@ -1017,7 +1106,9 @@ export function MachineModeSections({
   status,
   threads,
   threadsSection,
+  isSearchActive = false,
 }: MachineModeSectionsProps) {
+  const isFocusMode = useSidebarFocusMode();
   const groupThreadsByEnvironment = useAtomValue(
     sidebarGroupThreadsByEnvironmentAtom,
   );
@@ -1161,6 +1252,7 @@ export function MachineModeSections({
           onProjectSelect={onProjectSelect}
           onToggleThreadCollapsed={onToggleThreadCollapsed}
           onToggleEnvironmentCollapsed={onToggleEnvironmentCollapsed}
+          focusLimit={isFocusMode && !isSearchActive}
         />
       ),
     },
@@ -1302,6 +1394,7 @@ function toThreadListStatus(
 
 function ProjectListComponent({
   activeThreadId,
+  isSearchActive = false,
   onProjectSelect,
 }: ProjectListProps) {
   const sdk = useSdk();
@@ -1748,6 +1841,7 @@ function ProjectListComponent({
               onToggleCollapsed={toggleSidebarSectionCollapsed}
               onToggleThreadCollapsed={toggleThreadCollapsed}
               onToggleEnvironmentCollapsed={toggleEnvironmentCollapsed}
+              isSearchActive={isSearchActive}
             />
           )}
           renderChronological={() => (
@@ -1778,6 +1872,7 @@ function ProjectListComponent({
               onToggleCollapsed={toggleSidebarSectionCollapsed}
               onToggleThreadCollapsed={toggleThreadCollapsed}
               onToggleEnvironmentCollapsed={toggleEnvironmentCollapsed}
+              isSearchActive={isSearchActive}
             />
           )}
           renderProject={() => (
@@ -1807,6 +1902,7 @@ function ProjectListComponent({
               onToggleCollapsed={toggleSidebarSectionCollapsed}
               onToggleThreadCollapsed={toggleThreadCollapsed}
               onToggleEnvironmentCollapsed={toggleEnvironmentCollapsed}
+              isSearchActive={isSearchActive}
             />
           )}
         />

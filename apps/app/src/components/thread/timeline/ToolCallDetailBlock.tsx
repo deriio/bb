@@ -92,7 +92,10 @@ export function ToolCallDetailBlock({
   const hasOutput = output.trim().length > 0;
 
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-card">
+    <div
+      data-timeline-card=""
+      className="overflow-hidden rounded-[calc(var(--radius)+2px)] border border-border bg-card"
+    >
       <TimelineDetailScroll
         size="base"
         overflowX="hidden"

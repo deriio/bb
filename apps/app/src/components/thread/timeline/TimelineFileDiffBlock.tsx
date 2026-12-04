@@ -110,37 +110,43 @@ export const TimelineFileDiffBlock = memo(function TimelineFileDiffBlock({
 
   if (renderablePatch && cardPresentation) {
     return (
-      <TimelineDetailScroll
-        size="base"
-        className="mt-1"
-        scrollClassName="rounded-lg border border-border bg-background"
-        showAboveFade={false}
+      <div
+        data-timeline-card=""
+        className="mt-1 overflow-hidden rounded-[calc(var(--radius)+2px)] border border-border"
       >
-        <div data-timeline-file-diff="">
-          <GitDiffCard
-            fileDiff={renderablePatch.fileDiff}
-            patchText={renderablePatch.patch}
-            presentation={cardPresentation}
-            filePathRoot={workspaceRootPath}
-            cardClassName="rounded-none border-0 bg-transparent"
-            showStuckHeaderEdge={false}
-            stickyHeader
-          />
-        </div>
-      </TimelineDetailScroll>
+        <TimelineDetailScroll
+          size="base"
+          scrollClassName="rounded-[calc(var(--radius)+2px)]"
+          showAboveFade={false}
+        >
+          <div data-timeline-file-diff="">
+            <GitDiffCard
+              fileDiff={renderablePatch.fileDiff}
+              patchText={renderablePatch.patch}
+              presentation={cardPresentation}
+              filePathRoot={workspaceRootPath}
+              cardClassName="rounded-none border-0 bg-transparent"
+              showStuckHeaderEdge={false}
+              stickyHeader
+            />
+          </div>
+        </TimelineDetailScroll>
+      </div>
     );
   }
 
   return (
-    <TimelineDetailScroll
-      size="base"
-      className="mt-1 rounded-md border border-border bg-surface-raised"
+    <div
+      data-timeline-card=""
+      className="mt-1 overflow-hidden rounded-[calc(var(--radius)+2px)] border border-border bg-surface-raised"
     >
-      <div className="min-w-fit">
-        <EventCodeBlock className="rounded-none border-0 bg-transparent">
-          {renderedChange.plainDiff!}
-        </EventCodeBlock>
-      </div>
-    </TimelineDetailScroll>
+      <TimelineDetailScroll size="base">
+        <div className="min-w-fit">
+          <EventCodeBlock className="rounded-none border-0 bg-transparent">
+            {renderedChange.plainDiff!}
+          </EventCodeBlock>
+        </div>
+      </TimelineDetailScroll>
+    </div>
   );
 });
