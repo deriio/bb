@@ -12,7 +12,7 @@ import {
 } from "@/lib/themes/theme-builder";
 
 const FILM_GRAIN_SVG_DATA_URI =
-  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E\")";
+  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E\")";
 
 function useActiveThemeBuilderConfig(): ThemeBuilderConfig | null {
   const css = useSyncExternalStore(
@@ -301,6 +301,8 @@ export function ThemeBackdrop() {
 
   const {
     background,
+    sidebar,
+    surface,
     surfaceOpacity,
     wallpaperKind,
     wallpaperUrl,
@@ -328,6 +330,10 @@ export function ThemeBackdrop() {
   const content = (
     <>
       <style>{`
+        :root, .light, .dark {
+          --accent: color-mix(in oklab, ${accent} 14%, ${surface});
+          --sidebar-accent: color-mix(in oklab, ${accent} 14%, ${sidebar});
+        }
         body.bb-app-shell .group\\/sidebar-wrapper,
         body.bb-app-shell [data-sidebar="inset"],
         body.bb-app-shell [data-sidebar="inset"]::before,
@@ -368,8 +374,8 @@ export function ThemeBackdrop() {
                   backgroundImage: FILM_GRAIN_SVG_DATA_URI,
                   backgroundRepeat: "repeat",
                   backgroundSize: "160px 160px",
-                  mixBlendMode: "overlay",
-                  opacity: Math.min(1, (meshGrain / 100) * 1.4),
+                  mixBlendMode: "soft-light",
+                  opacity: Math.min(0.65, (meshGrain / 100) * 0.75),
                 }}
               />
             )}
