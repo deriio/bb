@@ -2584,37 +2584,45 @@ export function createPluginService(deps: PluginServiceDeps): PluginService {
       const entries: PluginResolvedProviderEnv["entries"] = [];
       const ownerByName = new Map<string, string>();
       for (const [pluginId, plugin] of loaded) {
-        const resolve = plugin.handle.providerEnvResolvers.get(providerId);
-        if (resolve === undefined) continue;
-        const outcome = await invokeWrapped(
-          plugin,
-          `provider environment for ${providerId}`,
-          async () =>
-            raceTimeout(
-              Promise.resolve(resolve(context)).then((value) =>
-                validatePluginProviderEnvEntries(value),
-              ),
-              providerEnvResolveTimeoutMs,
-              `timed out after ${providerEnvResolveTimeoutMs}ms`,
-            ),
+        const resolvers = [
+          plugin.handle.providerEnvResolvers.get(providerId),
+          providerId === "*"
+            ? undefined
+            : plugin.handle.providerEnvResolvers.get("*"),
+        ].filter(
+          (fn): fn is NonNullable<typeof fn> => fn !== undefined,
         );
-        if (!outcome.ok) continue;
-        for (const entry of outcome.value) {
-          const earlierPluginId = ownerByName.get(entry.name);
-          if (earlierPluginId !== undefined) {
-            logger.error(
-              {
-                providerId,
-                name: entry.name,
-                winnerPluginId: earlierPluginId,
-                loserPluginId: pluginId,
-              },
-              "Plugin provider environment conflict; later contribution dropped",
-            );
-            continue;
+        for (const resolve of resolvers) {
+          const outcome = await invokeWrapped(
+            plugin,
+            `provider environment for ${providerId}`,
+            async () =>
+              raceTimeout(
+                Promise.resolve(resolve(context)).then((value) =>
+                  validatePluginProviderEnvEntries(value),
+                ),
+                providerEnvResolveTimeoutMs,
+                `timed out after ${providerEnvResolveTimeoutMs}ms`,
+              ),
+          );
+          if (!outcome.ok) continue;
+          for (const entry of outcome.value) {
+            const earlierPluginId = ownerByName.get(entry.name);
+            if (earlierPluginId !== undefined) {
+              logger.error(
+                {
+                  providerId,
+                  name: entry.name,
+                  winnerPluginId: earlierPluginId,
+                  loserPluginId: pluginId,
+                },
+                "Plugin provider environment conflict; later contribution dropped",
+              );
+              continue;
+            }
+            ownerByName.set(entry.name, pluginId);
+            entries.push({ ...entry, source: { plugin: pluginId } });
           }
-          ownerByName.set(entry.name, pluginId);
-          entries.push({ ...entry, source: { plugin: pluginId } });
         }
       }
       return { entries };
