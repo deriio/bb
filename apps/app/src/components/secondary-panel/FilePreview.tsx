@@ -125,6 +125,8 @@ interface FilePreviewProps {
   headerMode?: FilePreviewHeaderMode;
   onSelectionAddToChat?: (text: string) => void;
   onOpenInEditor?: (path: string) => void;
+  onRevealInFileManager?: (path: string) => void;
+  fileManagerLabel?: string | null;
   onRefresh?: () => void;
   isRefreshing?: boolean;
   markdownLinkRouting?: MarkdownLinkRouting;
@@ -139,6 +141,8 @@ interface FilePreviewBodyProps {
   viewMode: FilePreviewViewMode;
   markdownLinkRouting?: MarkdownLinkRouting;
   onSelectionAddToChat?: (text: string) => void;
+  onRevealInFileManager?: (path: string) => void;
+  fileManagerLabel?: string | null;
 }
 
 interface HtmlFilePreviewBodyProps {
@@ -157,6 +161,8 @@ interface FilePreviewHeaderProps {
   rawContents: string | null;
   externalUrl: string | null;
   onOpenInEditor?: (path: string) => void;
+  onRevealInFileManager?: (path: string) => void;
+  fileManagerLabel?: string | null;
   onRefresh?: () => void;
   isRefreshing: boolean;
   statusLabel: string | null;
@@ -197,6 +203,8 @@ interface FilePreviewVideoProps {
 
 interface UnsupportedFilePreviewProps {
   file: UnsupportedFilePreviewFile;
+  onRevealInFileManager?: () => void;
+  fileManagerLabel?: string | null;
 }
 
 interface FilePreviewMessageProps {
@@ -490,6 +498,8 @@ export function FilePreview({
   headerMode = "file",
   onSelectionAddToChat,
   onOpenInEditor,
+  onRevealInFileManager,
+  fileManagerLabel = null,
   onRefresh,
   isRefreshing = false,
   markdownLinkRouting,
@@ -623,6 +633,8 @@ export function FilePreview({
           rawContents={rawContents}
           externalUrl={externalUrl}
           onOpenInEditor={onOpenInEditor}
+          onRevealInFileManager={onRevealInFileManager}
+          fileManagerLabel={fileManagerLabel}
           onRefresh={onRefresh}
           isRefreshing={isRefreshing}
           statusLabel={statusLabel}
@@ -647,6 +659,8 @@ export function FilePreview({
           viewMode={bodyViewMode}
           markdownLinkRouting={markdownLinkRouting}
           onSelectionAddToChat={onSelectionAddToChat}
+          onRevealInFileManager={onRevealInFileManager}
+          fileManagerLabel={fileManagerLabel}
         />
       )}
     </div>
@@ -661,6 +675,8 @@ function FilePreviewBody({
   viewMode,
   markdownLinkRouting,
   onSelectionAddToChat,
+  onRevealInFileManager,
+  fileManagerLabel,
 }: FilePreviewBodyProps) {
   const { t } = useTranslation();
   if (state.kind === "loading") {
@@ -693,7 +709,15 @@ function FilePreviewBody({
     );
   }
   if (state.kind === "unsupported") {
-    return <UnsupportedFilePreview file={state.file} />;
+    return (
+      <UnsupportedFilePreview
+        file={state.file}
+        onRevealInFileManager={
+          onRevealInFileManager ? () => onRevealInFileManager(path) : undefined
+        }
+        fileManagerLabel={fileManagerLabel}
+      />
+    );
   }
   if (state.kind === "image") {
     return <FilePreviewImage url={state.url} alt={path} />;
@@ -748,6 +772,8 @@ function FilePreviewHeader({
   rawContents,
   externalUrl,
   onOpenInEditor,
+  onRevealInFileManager,
+  fileManagerLabel,
   onRefresh,
   isRefreshing,
   statusLabel,
@@ -765,6 +791,14 @@ function FilePreviewHeader({
   const isNarrow = width > 0 ? width < 560 : isCompactViewport;
   const showHeaderControls = showLineOverflowToggle || toggleKind !== null;
   const copyFileContentsLabel = getFileContentsCopyLabel(toggleKind);
+  const revealLabel =
+    fileManagerLabel === "File Explorer"
+      ? t("panels.filePreview.revealInExplorer", "Reveal in File Explorer")
+      : fileManagerLabel
+        ? t("panels.filePreview.revealInFileManager", "Reveal in {name}", {
+            name: fileManagerLabel,
+          })
+        : t("panels.filePreview.revealInFolder", "Reveal in folder");
 
   return (
     <FilePreviewHeaderFrame headerRef={headerRef}>
@@ -884,6 +918,26 @@ function FilePreviewHeader({
               </TooltipContent>
             </Tooltip>
           )}
+          {!isNarrow && onRevealInFileManager ? (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className={cn(
+                    FILE_PREVIEW_HEADER_ICON_BUTTON_CLASS,
+                    "shrink-0 text-muted-foreground hover:bg-state-hover hover:text-foreground",
+                  )}
+                  onClick={() => onRevealInFileManager(path)}
+                  aria-label={revealLabel}
+                >
+                  <Icon name="FolderOpen" aria-hidden />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">{revealLabel}</TooltipContent>
+            </Tooltip>
+          ) : null}
           {!isNarrow && onOpenInEditor ? (
             <>
               <Tooltip>
@@ -1045,6 +1099,11 @@ function FilePreviewHeader({
                           "Refreshing file",
                         )
                       : t("panels.filePreview.refreshFile", "Refresh file")}
+                  </DropdownMenuItem>
+                ) : null}
+                {onRevealInFileManager ? (
+                  <DropdownMenuItem onSelect={() => onRevealInFileManager(path)}>
+                    <Icon name="FolderOpen" aria-hidden /> {revealLabel}
                   </DropdownMenuItem>
                 ) : null}
                 {onOpenInEditor ? (
@@ -1458,8 +1517,20 @@ function IframeFilePreview({
   );
 }
 
-function UnsupportedFilePreview({ file }: UnsupportedFilePreviewProps) {
+function UnsupportedFilePreview({
+  file,
+  onRevealInFileManager,
+  fileManagerLabel,
+}: UnsupportedFilePreviewProps) {
   const { t } = useTranslation();
+  const revealLabel =
+    fileManagerLabel === "File Explorer"
+      ? t("panels.filePreview.revealInExplorer", "Reveal in File Explorer")
+      : fileManagerLabel
+        ? t("panels.filePreview.revealInFileManager", "Reveal in {name}", {
+            name: fileManagerLabel,
+          })
+        : t("panels.filePreview.revealInFolder", "Reveal in folder");
   return (
     <div className="flex flex-col items-center gap-4 px-6 py-12 text-center">
       <div className="flex size-12 items-center justify-center rounded-lg bg-surface-raised text-muted-foreground">
@@ -1484,19 +1555,32 @@ function UnsupportedFilePreview({ file }: UnsupportedFilePreviewProps) {
               "This file type can't be previewed.",
             )}
       </p>
-      <Button asChild variant="outline" size="sm">
-        <a
-          href={file.url}
-          download={file.name}
-          onClick={(event) => {
-            event.preventDefault();
-            void saveFile({ url: file.url, fileName: file.name });
-          }}
-        >
-          <Icon name="Download" aria-hidden />
-          {t("panels.filePreview.download", "Download")}
-        </a>
-      </Button>
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        {onRevealInFileManager ? (
+          <Button
+            type="button"
+            variant="default"
+            size="sm"
+            onClick={onRevealInFileManager}
+          >
+            <Icon name="FolderOpen" aria-hidden />
+            {revealLabel}
+          </Button>
+        ) : null}
+        <Button asChild variant="outline" size="sm">
+          <a
+            href={file.url}
+            download={file.name}
+            onClick={(event) => {
+              event.preventDefault();
+              void saveFile({ url: file.url, fileName: file.name });
+            }}
+          >
+            <Icon name="Download" aria-hidden />
+            {t("panels.filePreview.download", "Download")}
+          </a>
+        </Button>
+      </div>
     </div>
   );
 }

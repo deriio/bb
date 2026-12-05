@@ -1032,12 +1032,21 @@ function ThreadDetailViewInternal(
       environmentHostId ? { kind: "host", hostId: environmentHostId } : null,
     [environmentHostId],
   );
-  const canOpenWorkspaceFile =
-    useLiveFileOpenTargets(workspaceFileRoot).canOpenExternally;
-  const canOpenStorageFile =
-    useLiveFileOpenTargets(storageFileRoot).canOpenExternally;
-  const canOpenHostFile =
-    useLiveFileOpenTargets(hostFileRoot).canOpenExternally;
+  const workspaceFileOpenTargets = useLiveFileOpenTargets(workspaceFileRoot);
+  const storageFileOpenTargets = useLiveFileOpenTargets(storageFileRoot);
+  const hostFileOpenTargets = useLiveFileOpenTargets(hostFileRoot);
+  const canOpenWorkspaceFile = workspaceFileOpenTargets.canOpenExternally;
+  const canOpenStorageFile = storageFileOpenTargets.canOpenExternally;
+  const canOpenHostFile = hostFileOpenTargets.canOpenExternally;
+  const handleRevealWorkspaceFile = workspaceFileOpenTargets.canRevealInFileManager
+    ? workspaceFileOpenTargets.revealFileInFileManager
+    : undefined;
+  const handleRevealStorageFile = storageFileOpenTargets.canRevealInFileManager
+    ? storageFileOpenTargets.revealFileInFileManager
+    : undefined;
+  const handleRevealHostFile = hostFileOpenTargets.canRevealInFileManager
+    ? hostFileOpenTargets.revealFileInFileManager
+    : undefined;
   const { openFileExternally } = useAppNavigationHost();
   const handleOpenFileInEditor = useMemo(
     () =>
@@ -1499,6 +1508,8 @@ function ThreadDetailViewInternal(
             isPanelOpen={isSecondaryPanelOpen}
             lineRange={tab.lineRange}
             onOpenInEditor={handleOpenFileInEditor}
+            onRevealInFileManager={handleRevealWorkspaceFile}
+            fileManagerLabel={workspaceFileOpenTargets.fileManagerTarget?.label ?? null}
             onSelectionAddToChat={handleSelectionAddToChat}
             source={tab.source}
             threadId={thread.id}
@@ -1514,6 +1525,8 @@ function ThreadDetailViewInternal(
             isPanelOpen={isSecondaryPanelOpen}
             lineRange={tab.lineRange}
             onOpenInEditor={handleOpenHostFileInEditor}
+            onRevealInFileManager={handleRevealHostFile}
+            fileManagerLabel={hostFileOpenTargets.fileManagerTarget?.label ?? null}
             onSelectionAddToChat={handleSelectionAddToChat}
             threadId={thread.id}
           />
@@ -1541,6 +1554,8 @@ function ThreadDetailViewInternal(
             isPanelOpen={isSecondaryPanelOpen}
             lineRange={tab.lineRange}
             onOpenInEditor={handleOpenStorageFileInEditor}
+            onRevealInFileManager={handleRevealStorageFile}
+            fileManagerLabel={storageFileOpenTargets.fileManagerTarget?.label ?? null}
             onSelectionAddToChat={handleSelectionAddToChat}
             threadId={thread.id}
           />

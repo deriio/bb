@@ -1441,4 +1441,34 @@ describe("FilePreview", () => {
     );
     expect(screen.getByTitle(path)).not.toBe(firstIframe);
   });
+
+  it("renders Reveal in Finder / File Explorer buttons in header and unsupported file view", () => {
+    const onReveal = vi.fn();
+    render(
+      <FilePreview
+        path="/Users/test/GG-0.50.1-x64.dmg"
+        onRevealInFileManager={onReveal}
+        fileManagerLabel="Finder"
+        state={{
+          kind: "unsupported",
+          file: {
+            name: "GG-0.50.1-x64.dmg",
+            mimeType: "application/x-apple-diskimage",
+            sizeBytes: 212_000_000,
+            url: "/api/files/GG-0.50.1-x64.dmg",
+            reason: "unsupported-type",
+          },
+        }}
+      />,
+    );
+
+    const revealButtons = screen.getAllByRole("button", {
+      name: "Reveal in Finder",
+    });
+    expect(revealButtons.length).toBe(2);
+    fireEvent.click(revealButtons[0]!);
+    fireEvent.click(revealButtons[1]!);
+    expect(onReveal).toHaveBeenCalledTimes(2);
+    expect(onReveal).toHaveBeenCalledWith("/Users/test/GG-0.50.1-x64.dmg");
+  });
 });

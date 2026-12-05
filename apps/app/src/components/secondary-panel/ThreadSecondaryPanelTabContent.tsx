@@ -47,6 +47,8 @@ interface WorkspaceFilePreviewTabContentProps {
   lineRange: FilePreviewLineRange | null;
   onSelectionAddToChat?: (text: string) => void;
   onOpenInEditor?: (path: string) => void;
+  onRevealInFileManager?: (path: string) => void;
+  fileManagerLabel?: string | null;
   source: EnvironmentFilePreviewSource | null;
   threadId?: string | null;
 }
@@ -60,6 +62,8 @@ interface ProjectFilePreviewTabContentProps {
   lineRange: FilePreviewLineRange | null;
   onSelectionAddToChat?: (text: string) => void;
   onOpenInEditor?: (path: string) => void;
+  onRevealInFileManager?: (path: string) => void;
+  fileManagerLabel?: string | null;
   projectId: string;
   rootPath?: string | null;
   threadId?: string | null;
@@ -73,6 +77,8 @@ interface HostFilePreviewTabContentProps {
   lineRange: FilePreviewLineRange | null;
   onSelectionAddToChat?: (text: string) => void;
   onOpenInEditor?: (path: string) => void;
+  onRevealInFileManager?: (path: string) => void;
+  fileManagerLabel?: string | null;
   threadId: string;
 }
 
@@ -82,6 +88,8 @@ interface HostScopedFilePreviewTabContentProps {
   isPanelOpen: boolean;
   lineRange: FilePreviewLineRange | null;
   onOpenInEditor?: (path: string) => void;
+  onRevealInFileManager?: (path: string) => void;
+  fileManagerLabel?: string | null;
 }
 
 interface AttachmentFilePreviewTabContentProps {
@@ -99,6 +107,8 @@ interface ThreadStorageFilePreviewTabContentProps {
   lineRange: FilePreviewLineRange | null;
   onSelectionAddToChat?: (text: string) => void;
   onOpenInEditor?: (path: string) => void;
+  onRevealInFileManager?: (path: string) => void;
+  fileManagerLabel?: string | null;
   threadId: string;
 }
 
@@ -120,6 +130,8 @@ export function WorkspaceFilePreviewTabContent({
   lineRange,
   onSelectionAddToChat,
   onOpenInEditor,
+  onRevealInFileManager,
+  fileManagerLabel,
   source,
   threadId,
 }: WorkspaceFilePreviewTabContentProps) {
@@ -175,6 +187,8 @@ export function WorkspaceFilePreviewTabContent({
       markdownLinkRouting={markdownLinkRouting}
       onSelectionAddToChat={onSelectionAddToChat}
       onOpenInEditor={onOpenInEditor}
+      onRevealInFileManager={onRevealInFileManager}
+      fileManagerLabel={fileManagerLabel}
       statusLabel={
         source === null ? null : getEnvironmentFilePreviewSourceRef(source)
       }
@@ -191,6 +205,8 @@ export function ProjectFilePreviewTabContent({
   lineRange,
   onSelectionAddToChat,
   onOpenInEditor,
+  onRevealInFileManager,
+  fileManagerLabel,
   projectId,
   rootPath = null,
   threadId = null,
@@ -230,6 +246,8 @@ export function ProjectFilePreviewTabContent({
       markdownLinkRouting={markdownLinkRouting}
       onSelectionAddToChat={onSelectionAddToChat}
       onOpenInEditor={onOpenInEditor}
+      onRevealInFileManager={onRevealInFileManager}
+      fileManagerLabel={fileManagerLabel}
       statusLabel={null}
     />
   );
@@ -243,6 +261,8 @@ export function HostFilePreviewTabContent({
   lineRange,
   onSelectionAddToChat,
   onOpenInEditor,
+  onRevealInFileManager,
+  fileManagerLabel,
   threadId,
 }: HostFilePreviewTabContentProps) {
   const navigation = useAppNavigationHost();
@@ -291,6 +311,8 @@ export function HostFilePreviewTabContent({
       markdownLinkRouting={markdownLinkRouting}
       onSelectionAddToChat={onSelectionAddToChat}
       onOpenInEditor={onOpenInEditor}
+      onRevealInFileManager={onRevealInFileManager}
+      fileManagerLabel={fileManagerLabel}
       statusLabel={null}
     />
   );
@@ -302,6 +324,8 @@ export function HostScopedFilePreviewTabContent({
   isPanelOpen,
   lineRange,
   onOpenInEditor,
+  onRevealInFileManager,
+  fileManagerLabel,
 }: HostScopedFilePreviewTabContentProps) {
   const hostFilePreviewQuery = useHostFilePreview(hostId, activePath, {
     enabled: isPanelOpen,
@@ -336,6 +360,8 @@ export function HostScopedFilePreviewTabContent({
       lineRange={lineRange}
       markdownLinkRouting={markdownLinkRouting}
       onOpenInEditor={onOpenInEditor}
+      onRevealInFileManager={onRevealInFileManager}
+      fileManagerLabel={fileManagerLabel}
       statusLabel={null}
     />
   );
@@ -348,6 +374,8 @@ export function ThreadStorageFilePreviewTabContent({
   lineRange,
   onSelectionAddToChat,
   onOpenInEditor,
+  onRevealInFileManager,
+  fileManagerLabel,
   threadId,
 }: ThreadStorageFilePreviewTabContentProps) {
   const navigation = useAppNavigationHost();
@@ -391,6 +419,8 @@ export function ThreadStorageFilePreviewTabContent({
       markdownLinkRouting={markdownLinkRouting}
       onSelectionAddToChat={onSelectionAddToChat}
       onOpenInEditor={onOpenInEditor}
+      onRevealInFileManager={onRevealInFileManager}
+      fileManagerLabel={fileManagerLabel}
       statusLabel={null}
     />
   );

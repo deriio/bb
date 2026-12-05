@@ -53,6 +53,10 @@ export function ExperimentalFilePreview({
         navigation.openFileExternally({ target: normalized, location: null });
       }
     : undefined;
+  const onRevealInFileManager = openTargets.canRevealInFileManager
+    ? (path: string) => openTargets.revealFileInFileManager(path)
+    : undefined;
+  const fileManagerLabel = openTargets.fileManagerTarget?.label ?? null;
 
   return (
     <FilePreviewRenderPreviewContext.Provider value={renderPreview}>
@@ -64,6 +68,8 @@ export function ExperimentalFilePreview({
           isPanelOpen={shown}
           lineRange={null}
           onOpenInEditor={onOpenInEditor}
+          onRevealInFileManager={onRevealInFileManager}
+          fileManagerLabel={fileManagerLabel}
           onSelectionAddToChat={onSelectionAddToChat}
           source={getEnvironmentFilePreviewSourceAtRef(
             normalized.experimental_ref,
@@ -76,6 +82,8 @@ export function ExperimentalFilePreview({
           isPanelOpen={shown}
           lineRange={null}
           onOpenInEditor={onOpenInEditor}
+          onRevealInFileManager={onRevealInFileManager}
+          fileManagerLabel={fileManagerLabel}
           onSelectionAddToChat={onSelectionAddToChat}
           threadId={normalized.threadId}
         />
@@ -86,6 +94,8 @@ export function ExperimentalFilePreview({
           isPanelOpen={shown}
           lineRange={null}
           onOpenInEditor={onOpenInEditor}
+          onRevealInFileManager={onRevealInFileManager}
+          fileManagerLabel={fileManagerLabel}
         />
       )}
     </FilePreviewRenderPreviewContext.Provider>

@@ -345,6 +345,9 @@ export const ruAppPanels = {
   "panels.filePreview.openInEditorShortcut":
     "Открыть в редакторе ({shortcut})",
   "panels.filePreview.openInEditor": "Открыть в редакторе",
+  "panels.filePreview.revealInFileManager": "Показать в {name}",
+  "panels.filePreview.revealInExplorer": "Показать в Проводнике",
+  "panels.filePreview.revealInFolder": "Показать в папке",
   "panels.filePreview.previewTab": "Просмотр",
   "panels.filePreview.rawTab": "Исходный код",
   "panels.filePreview.fileActions": "Действия с файлом",

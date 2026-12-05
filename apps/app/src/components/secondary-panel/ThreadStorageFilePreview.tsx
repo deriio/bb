@@ -37,6 +37,8 @@ interface SecondaryPanelFilePreviewProps {
   markdownLinkRouting?: MarkdownLinkRouting;
   onSelectionAddToChat?: (text: string) => void;
   onOpenInEditor?: (path: string) => void;
+  onRevealInFileManager?: (path: string) => void;
+  fileManagerLabel?: string | null;
   onRefresh?: () => void;
   statusLabel?: string | null;
 }
@@ -183,6 +185,8 @@ export function SecondaryPanelFilePreview({
   markdownLinkRouting,
   onSelectionAddToChat,
   onOpenInEditor,
+  onRevealInFileManager,
+  fileManagerLabel = null,
   onRefresh,
   statusLabel = null,
 }: SecondaryPanelFilePreviewProps) {
@@ -218,6 +222,8 @@ export function SecondaryPanelFilePreview({
       copyPath={copyPath}
       onSelectionAddToChat={onSelectionAddToChat}
       onOpenInEditor={onOpenInEditor}
+      onRevealInFileManager={onRevealInFileManager}
+      fileManagerLabel={fileManagerLabel}
       onRefresh={onRefresh}
       isRefreshing={isRefreshing}
       markdownLinkRouting={

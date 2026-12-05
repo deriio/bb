@@ -382,8 +382,13 @@ function RootComposeFilePreviewTabContent({
                 path: projectPreviewPath,
               }
             : null;
-  const canOpenFileExternally =
-    useLiveFileOpenTargets(externalFileTarget).canOpenExternally;
+  const liveFileOpenTargets = useLiveFileOpenTargets(externalFileTarget);
+  const canOpenFileExternally = liveFileOpenTargets.canOpenExternally;
+  const onRevealInFileManager =
+    externalFileTarget !== null && liveFileOpenTargets.canRevealInFileManager
+      ? (path: string) => liveFileOpenTargets.revealFileInFileManager(path)
+      : undefined;
+  const fileManagerLabel = liveFileOpenTargets.fileManagerTarget?.label ?? null;
   const { openFileExternally } = useAppNavigationHost();
   const hostFileLineNumber = getFilePreviewLineRangeStart({
     lineRange: tab.kind === "host-file-preview" ? tab.lineRange : null,
@@ -426,6 +431,8 @@ function RootComposeFilePreviewTabContent({
             isPanelOpen={isPanelOpen}
             lineRange={tab.lineRange}
             onOpenInEditor={onOpenInEditor}
+            onRevealInFileManager={onRevealInFileManager}
+            fileManagerLabel={fileManagerLabel}
             onSelectionAddToChat={onSelectionAddToChat}
             source={tab.source}
             threadId={imageThreadId}
@@ -439,6 +446,8 @@ function RootComposeFilePreviewTabContent({
             isPanelOpen={isPanelOpen}
             lineRange={tab.lineRange}
             onOpenInEditor={onOpenInEditor}
+            onRevealInFileManager={onRevealInFileManager}
+            fileManagerLabel={fileManagerLabel}
             onSelectionAddToChat={onSelectionAddToChat}
             projectId={projectPreviewId}
             rootPath={projectPreviewRootPath}
@@ -449,6 +458,8 @@ function RootComposeFilePreviewTabContent({
             path={tab.path}
             copyPath={copyPath}
             onOpenInEditor={onOpenInEditor}
+            onRevealInFileManager={onRevealInFileManager}
+            fileManagerLabel={fileManagerLabel}
             state={{ kind: "loading" }}
           />
         );
@@ -467,6 +478,8 @@ function RootComposeFilePreviewTabContent({
             isPanelOpen={isPanelOpen}
             lineRange={tab.lineRange}
             onOpenInEditor={onOpenInEditor}
+            onRevealInFileManager={onRevealInFileManager}
+            fileManagerLabel={fileManagerLabel}
           />
         ) : threadId && environmentId ? (
           <LazyHostFilePreviewTabContent
@@ -476,6 +489,8 @@ function RootComposeFilePreviewTabContent({
             isPanelOpen={isPanelOpen}
             lineRange={tab.lineRange}
             onOpenInEditor={onOpenInEditor}
+            onRevealInFileManager={onRevealInFileManager}
+            fileManagerLabel={fileManagerLabel}
             onSelectionAddToChat={onSelectionAddToChat}
             threadId={threadId}
           />
@@ -484,6 +499,8 @@ function RootComposeFilePreviewTabContent({
             path={tab.path}
             copyPath={tab.path}
             onOpenInEditor={onOpenInEditor}
+            onRevealInFileManager={onRevealInFileManager}
+            fileManagerLabel={fileManagerLabel}
             state={{ kind: "loading" }}
           />
         );
@@ -501,6 +518,8 @@ function RootComposeFilePreviewTabContent({
           isPanelOpen={isPanelOpen}
           lineRange={tab.lineRange}
           onOpenInEditor={onOpenInEditor}
+          onRevealInFileManager={onRevealInFileManager}
+          fileManagerLabel={fileManagerLabel}
           onSelectionAddToChat={onSelectionAddToChat}
           threadId={storageThreadId}
         />
@@ -509,6 +528,8 @@ function RootComposeFilePreviewTabContent({
           path={tab.path}
           copyPath={copyPath}
           onOpenInEditor={onOpenInEditor}
+          onRevealInFileManager={onRevealInFileManager}
+          fileManagerLabel={fileManagerLabel}
           state={{ kind: "loading" }}
         />
       );
