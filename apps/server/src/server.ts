@@ -61,7 +61,11 @@ import {
   createPluginService,
   type PluginService,
 } from "./services/plugins/plugin-service.js";
-import { setPluginAgentContributions } from "./services/plugins/plugin-agent-contributions.js";
+import {
+  setPluginAgentContributions,
+  setProviderProxyEnvResolver,
+} from "./services/plugins/plugin-agent-contributions.js";
+import { resolveConfiguredProviderProxyEnv } from "./services/providers/provider-proxy-env.js";
 import { setPluginThreadEventEmitter } from "./services/plugins/plugin-thread-events.js";
 import { setPathPluginPreserver } from "./services/plugins/path-plugin-preservation.js";
 import { setPluginHookProvider } from "./services/plugins/plugin-hook-registry.js";
@@ -851,6 +855,9 @@ export function createApp(
   });
   // Bridge runtime-config assembly to plugin skills + context (§4.4).
   setPluginAgentContributions(pluginService);
+  setProviderProxyEnvResolver((providerId) =>
+    resolveConfiguredProviderProxyEnv(deps.db, providerId),
+  );
   const serverMove = createServerMoveCoordinator(
     createDefaultServerMoveEnvironment({
       appSurface: serverMoveOptions.appSurface,

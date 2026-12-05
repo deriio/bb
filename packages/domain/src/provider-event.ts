@@ -672,6 +672,7 @@ const unscopedProviderEventSchema = z.discriminatedUnion("type", [
                   "machine-git",
                   "machine-environment",
                   "project-environment",
+                  "provider-proxy",
                 ]),
               })
               .strict(),

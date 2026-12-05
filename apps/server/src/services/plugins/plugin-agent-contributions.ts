@@ -32,11 +32,20 @@ type PluginAgentContributions = Pick<
   >;
 
 let contributions: PluginAgentContributions | undefined;
+let providerProxyEnvResolver:
+  | ((providerId: string) => HostDaemonContributedEnvEntry[])
+  | undefined;
 
 export function setPluginAgentContributions(
   next: PluginAgentContributions | undefined,
 ): void {
   contributions = next;
+}
+
+export function setProviderProxyEnvResolver(
+  next: ((providerId: string) => HostDaemonContributedEnvEntry[]) | undefined,
+): void {
+  providerProxyEnvResolver = next;
 }
 
 export function getPluginSkillRootContributions(): PluginSkillRootContribution[] {
@@ -74,13 +83,24 @@ export async function resolvePluginProviderEnv(args: {
   context: ExperimentalPluginProviderEnvContext;
 }): Promise<HostDaemonContributedEnvEntry[]> {
   const active = contributions;
-  if (!active?.resolveProviderEnv) return [];
-  return (await active.resolveProviderEnv(args)).entries.map((entry) => ({
-    name: entry.name,
-    value: entry.value,
-    source: entry.source,
-    reason: entry.reason,
-  }));
+  const pluginEntries: HostDaemonContributedEnvEntry[] =
+    active?.resolveProviderEnv
+      ? (await active.resolveProviderEnv(args)).entries.map((entry) => ({
+          name: entry.name,
+          value: entry.value,
+          source: entry.source,
+          reason: entry.reason,
+        }))
+      : [];
+  const proxyEntries = providerProxyEnvResolver
+    ? providerProxyEnvResolver(args.providerId)
+    : [];
+  if (proxyEntries.length === 0) return pluginEntries;
+  const proxyNames = new Set(proxyEntries.map((entry) => entry.name));
+  return [
+    ...pluginEntries.filter((entry) => !proxyNames.has(entry.name)),
+    ...proxyEntries,
+  ];
 }
 
 export function resolveHostProviderEnv(

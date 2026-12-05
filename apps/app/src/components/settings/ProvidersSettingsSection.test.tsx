@@ -343,4 +343,45 @@ describe("ProvidersSettingsSection", () => {
       reorderProviderIds(["alpha", "beta", "gamma"], "gamma", "gamma"),
     ).toBeNull();
   });
+
+  it("configures per-provider and bulk proxy URLs", () => {
+    mocks.providers = [
+      provider("claude-code", "Claude Code"),
+      provider("acp-antigravity", "Antigravity"),
+    ];
+    const onChange = vi.fn();
+    render(
+      <ProvidersSettingsSection
+        disabled={false}
+        generalSettings={defaultAppSettings}
+        onGeneralSettingsChange={onChange}
+      />,
+    );
+
+    const claudeInput = screen.getByRole("textbox", {
+      name: "Proxy URL for Claude Code",
+    });
+    fireEvent.change(claudeInput, {
+      target: { value: "http://127.0.0.1:10809" },
+    });
+    fireEvent.blur(claudeInput);
+    expect(onChange).toHaveBeenCalledWith({
+      providerProxyUrls: { "claude-code": "http://127.0.0.1:10809" },
+    });
+
+    onChange.mockClear();
+    const bulkInput = screen.getByRole("textbox", {
+      name: "Proxy URL for all providers",
+    });
+    fireEvent.change(bulkInput, {
+      target: { value: "socks5://127.0.0.1:10808" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Apply to all" }));
+    expect(onChange).toHaveBeenCalledWith({
+      providerProxyUrls: {
+        "claude-code": "socks5://127.0.0.1:10808",
+        "acp-antigravity": "socks5://127.0.0.1:10808",
+      },
+    });
+  });
 });

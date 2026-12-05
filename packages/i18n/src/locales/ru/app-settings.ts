@@ -829,6 +829,16 @@ export const ruAppSettings = {
   "settings.providers.collapseTitle": "Сворачивать завершённые шаги",
   "settings.providers.collapseDescription":
     "Когда ответ завершается, сворачивать промежуточную работу в одну строку и оставлять видимым только итоговый ответ. Отключите, чтобы видеть каждый шаг завершённого ответа.",
+  "settings.providers.proxyTitle": "Прокси для провайдеров",
+  "settings.providers.proxyDescription":
+    "Направлять CLI- и API-запросы провайдеров через прокси (http://, https:// или socks5://), не затрагивая остальную систему и обычные терминалы. Localhost всегда идёт напрямую.",
+  "settings.providers.proxyBulkInputAria": "URL прокси для всех провайдеров",
+  "settings.providers.proxyApplyAll": "Применить ко всем",
+  "settings.providers.proxyClearAll": "Очистить все",
+  "settings.providers.proxyInputAria": "URL прокси для {name}",
+  "settings.providers.proxyClearAria": "Очистить прокси для {name}",
+  "settings.providers.proxyInvalid":
+    "Укажите http://, https:// или socks5:// и корректный хост",
 
   "settings.updates.serverRowName": "Сервер",
   "settings.updates.desktopRowName": "Десктоп",

@@ -27,6 +27,9 @@ const VALUE_SETTING_CHANGES: {
   providerCompletedTurnDisplay: () => ({
     providerCompletedTurnDisplay: { [PROVIDER_ID]: "flat" },
   }),
+  providerProxyUrls: () => ({
+    providerProxyUrls: { [PROVIDER_ID]: "http://127.0.0.1:10809" },
+  }),
   managedBranchPrefix: () => ({ managedBranchPrefix: "work/" }),
   idleProviderSessionTimeoutMinutes: (s) => ({
     idleProviderSessionTimeoutMinutes:

@@ -56,7 +56,13 @@ export interface ResolvedThreadEnvironmentEntry {
   source:
     | "shell"
     | { plugin: string }
-    | { core: "machine-git" | "machine-environment" | "project-environment" };
+    | {
+        core:
+          | "machine-git"
+          | "machine-environment"
+          | "project-environment"
+          | "provider-proxy";
+      };
   value: string | { masked: true };
   reason?: string;
 }

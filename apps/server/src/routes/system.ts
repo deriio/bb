@@ -333,6 +333,11 @@ export function registerSystemRoutes(
         settings.idleProviderSessionTimeoutMinutes === undefined
           ? current.idleProviderSessionTimeoutMinutes
           : settings.idleProviderSessionTimeoutMinutes,
+      providerCompletedTurnDisplay:
+        settings.providerCompletedTurnDisplay ??
+        current.providerCompletedTurnDisplay,
+      providerProxyUrls:
+        settings.providerProxyUrls ?? current.providerProxyUrls,
       allowFastServiceTier:
         settings.allowFastServiceTier ?? current.allowFastServiceTier,
       telemetryEnabled: settings.telemetryEnabled ?? current.telemetryEnabled,

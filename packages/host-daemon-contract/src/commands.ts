@@ -198,6 +198,7 @@ export const hostDaemonContributedEnvEntrySchema = z
             "machine-git",
             "machine-environment",
             "project-environment",
+            "provider-proxy",
           ]),
         })
         .strict(),

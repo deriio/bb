@@ -17,6 +17,36 @@ export const idleProviderSessionTimeoutMinutesSchema = z.literal(
   IDLE_PROVIDER_SESSION_TIMEOUT_MINUTES,
 );
 
+export const PROVIDER_PROXY_PROTOCOLS = new Set([
+  "http:",
+  "https:",
+  "socks4:",
+  "socks4a:",
+  "socks5:",
+  "socks5h:",
+]);
+
+export const providerProxyUrlSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .refine(
+    (value) => {
+      try {
+        const url = new URL(value);
+        return (
+          PROVIDER_PROXY_PROTOCOLS.has(url.protocol) && url.hostname.length > 0
+        );
+      } catch {
+        return false;
+      }
+    },
+    {
+      message:
+        "Proxy URL must use http://, https://, or socks5:// with a valid host",
+    },
+  );
+
 export const managedBranchPrefixSchema = z
   .string()
   .max(MANAGED_BRANCH_PREFIX_MAX_LENGTH)
@@ -41,6 +71,7 @@ export const appSettingsSchema = z
       z.string().min(1),
       completedTurnDisplaySchema,
     ),
+    providerProxyUrls: z.record(z.string().min(1), providerProxyUrlSchema),
     streamerMode: z.boolean(),
     allowFastServiceTier: z.boolean(),
     telemetryEnabled: z.boolean(),
@@ -80,6 +111,7 @@ export const defaultAppSettings: AppSettings = {
   providerOrder: [],
   defaultProviderId: null,
   providerCompletedTurnDisplay: {},
+  providerProxyUrls: {},
   streamerMode: false,
   allowFastServiceTier: true,
   telemetryEnabled: true,

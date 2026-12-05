@@ -1947,6 +1947,7 @@ describe("migrate", () => {
         providerOrder: [],
         defaultProviderId: null,
         providerCompletedTurnDisplay: {},
+        providerProxyUrls: {},
         machineServerUrl: null,
         serverAccessOrder: [],
         localNetworkEnabled: false,

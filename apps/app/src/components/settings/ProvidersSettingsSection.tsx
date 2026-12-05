@@ -1,14 +1,16 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation, type PluralTranslatorFn, type TranslatorFn } from "@bb/i18n/react";
 import { arrayMove } from "@dnd-kit/sortable";
 import {
   defaultAppSettings,
   IDLE_PROVIDER_SESSION_TIMEOUT_MINUTES,
+  providerProxyUrlSchema,
   type AppSettings,
   type CompletedTurnDisplay,
   type ProviderInfo,
 } from "@bb/domain";
 import { Button } from "@bb/shared-ui/button";
+import { Input } from "@bb/shared-ui/input";
 import { COARSE_POINTER_ICON_SIZE_CLASS } from "@bb/shared-ui/coarse-pointer-sizing";
 import {
   DropdownMenu,
@@ -113,6 +115,34 @@ function withProviderCompletedTurnDisplay(
       display === provider.completedTurnDisplay
         ? overrides
         : { ...overrides, [provider.id]: display },
+  };
+}
+
+function withProviderProxyUrl(
+  settings: AppSettings,
+  providerId: string,
+  proxyUrl: string | null,
+): Pick<AppSettings, "providerProxyUrls"> {
+  const remaining = Object.fromEntries(
+    Object.entries(settings.providerProxyUrls).filter(
+      ([id]) => id !== providerId,
+    ),
+  );
+  return {
+    providerProxyUrls:
+      proxyUrl === null ? remaining : { ...remaining, [providerId]: proxyUrl },
+  };
+}
+
+function withAllProviderProxyUrls(
+  providers: readonly ProviderInfo[],
+  proxyUrl: string | null,
+): Pick<AppSettings, "providerProxyUrls"> {
+  if (proxyUrl === null) return { providerProxyUrls: {} };
+  return {
+    providerProxyUrls: Object.fromEntries(
+      providers.map((provider) => [provider.id, proxyUrl]),
+    ),
   };
 }
 
@@ -306,6 +336,126 @@ function CompletedTurnDisplayRow({
   );
 }
 
+interface ProviderProxyRowProps {
+  disabled: boolean;
+  generalSettings: AppSettings;
+  onGeneralSettingsChange: ProvidersSettingsSectionProps["onGeneralSettingsChange"];
+  provider: ProviderInfo;
+}
+
+function ProviderProxyRow({
+  disabled,
+  generalSettings,
+  onGeneralSettingsChange,
+  provider,
+}: ProviderProxyRowProps) {
+  const { t } = useTranslation();
+  const savedUrl = generalSettings.providerProxyUrls[provider.id] ?? "";
+  const [draft, setDraft] = useState(savedUrl);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setDraft(savedUrl);
+    setError(null);
+  }, [savedUrl]);
+
+  const commit = (rawValue: string): void => {
+    const trimmed = rawValue.trim();
+    if (trimmed.length === 0) {
+      setError(null);
+      if (savedUrl.length > 0) {
+        void onGeneralSettingsChange(
+          withProviderProxyUrl(generalSettings, provider.id, null),
+        );
+      }
+      return;
+    }
+    const parsed = providerProxyUrlSchema.safeParse(trimmed);
+    if (!parsed.success) {
+      setError(
+        parsed.error.issues[0]?.message ??
+          t(
+            "settings.providers.proxyInvalid",
+            "Use http://, https://, or socks5:// with a valid host",
+          ),
+      );
+      return;
+    }
+    setError(null);
+    if (parsed.data !== savedUrl) {
+      void onGeneralSettingsChange(
+        withProviderProxyUrl(generalSettings, provider.id, parsed.data),
+      );
+    }
+  };
+
+  return (
+    <SettingsRow className="flex-col items-stretch gap-1.5 sm:flex-row sm:items-center sm:gap-3">
+      <div className="flex min-w-0 flex-1 items-center gap-2.5">
+        <ProviderRowIcon provider={provider} />
+        <span className="min-w-0 truncate font-medium">
+          {provider.displayName}
+        </span>
+      </div>
+      <div className="flex flex-col items-end gap-1 sm:w-72">
+        <div className="flex w-full items-center gap-1.5">
+          <Input
+            type="text"
+            value={draft}
+            disabled={disabled}
+            placeholder="http://127.0.0.1:10809"
+            aria-label={t(
+              "settings.providers.proxyInputAria",
+              "Proxy URL for {name}",
+              { name: provider.displayName },
+            )}
+            className="h-8 text-xs font-mono"
+            onChange={(event) => {
+              setDraft(event.target.value);
+              if (error !== null) setError(null);
+            }}
+            onBlur={() => commit(draft)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                commit(draft);
+              }
+            }}
+          />
+          {draft.length > 0 || savedUrl.length > 0 ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="size-8 shrink-0 text-muted-foreground"
+              disabled={disabled}
+              aria-label={t(
+                "settings.providers.proxyClearAria",
+                "Clear proxy for {name}",
+                { name: provider.displayName },
+              )}
+              onClick={() => {
+                setDraft("");
+                setError(null);
+                if (savedUrl.length > 0) {
+                  void onGeneralSettingsChange(
+                    withProviderProxyUrl(generalSettings, provider.id, null),
+                  );
+                }
+              }}
+            >
+              <Icon name="X" className={COARSE_POINTER_ICON_SIZE_CLASS} />
+            </Button>
+          ) : null}
+        </div>
+        {error !== null ? (
+          <p className="w-full text-[11px] text-destructive">{error}</p>
+        ) : null}
+      </div>
+    </SettingsRow>
+  );
+}
+
 export function ProvidersSettingsSection({
   disabled,
   generalSettings,
@@ -322,6 +472,8 @@ export function ProvidersSettingsSection({
   const controlsDisabled = disabled || setEnabled.isPending;
   const serverProviders: ProviderInfo[] = providersQuery.data ?? [];
   const [optimisticOrder, setOptimisticOrder] = useState<string[] | null>(null);
+  const [bulkProxyDraft, setBulkProxyDraft] = useState("");
+  const [bulkProxyError, setBulkProxyError] = useState<string | null>(null);
   const providers = applyProviderOrder(serverProviders, optimisticOrder);
   const ids = providers.map((provider) => provider.id);
 
@@ -526,6 +678,98 @@ export function ProvidersSettingsSection({
             <SettingsRowList>
               {providers.map((provider) => (
                 <CompletedTurnDisplayRow
+                  key={provider.id}
+                  disabled={disabled}
+                  generalSettings={generalSettings}
+                  onGeneralSettingsChange={onGeneralSettingsChange}
+                  provider={provider}
+                />
+              ))}
+            </SettingsRowList>
+          </div>
+        )}
+        {providers.length === 0 ? null : (
+          <div className="mt-4 space-y-3 border-t border-border pt-4">
+            <div>
+              <h3 className="text-sm font-medium text-foreground">
+                {t("settings.providers.proxyTitle", "Provider proxy")}
+              </h3>
+              <p className="mt-0.5 text-xs leading-snug text-subtle-foreground/75">
+                {t(
+                  "settings.providers.proxyDescription",
+                  "Route provider CLI and API requests through a proxy (http://, https://, or socks5://) without routing the rest of the system or local terminals. Localhost stays direct.",
+                )}
+              </p>
+            </div>
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <Input
+                  type="text"
+                  value={bulkProxyDraft}
+                  disabled={disabled}
+                  placeholder="http://user:pass@host:port or socks5://127.0.0.1:10808"
+                  aria-label={t(
+                    "settings.providers.proxyBulkInputAria",
+                    "Proxy URL for all providers",
+                  )}
+                  className="h-8 min-w-56 flex-1 text-xs font-mono"
+                  onChange={(event) => {
+                    setBulkProxyDraft(event.target.value);
+                    if (bulkProxyError !== null) setBulkProxyError(null);
+                  }}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={disabled || bulkProxyDraft.trim().length === 0}
+                  onClick={() => {
+                    const parsed = providerProxyUrlSchema.safeParse(
+                      bulkProxyDraft.trim(),
+                    );
+                    if (!parsed.success) {
+                      setBulkProxyError(
+                        parsed.error.issues[0]?.message ??
+                          t(
+                            "settings.providers.proxyInvalid",
+                            "Use http://, https://, or socks5:// with a valid host",
+                          ),
+                      );
+                      return;
+                    }
+                    setBulkProxyError(null);
+                    void onGeneralSettingsChange(
+                      withAllProviderProxyUrls(providers, parsed.data),
+                    );
+                  }}
+                >
+                  {t("settings.providers.proxyApplyAll", "Apply to all")}
+                </Button>
+                {Object.keys(generalSettings.providerProxyUrls).length > 0 ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={disabled}
+                    onClick={() => {
+                      setBulkProxyDraft("");
+                      setBulkProxyError(null);
+                      void onGeneralSettingsChange(
+                        withAllProviderProxyUrls(providers, null),
+                      );
+                    }}
+                  >
+                    {t("settings.providers.proxyClearAll", "Clear all")}
+                  </Button>
+                ) : null}
+              </div>
+              {bulkProxyError !== null ? (
+                <p className="text-[11px] text-destructive">{bulkProxyError}</p>
+              ) : null}
+            </div>
+            <SettingsRowList>
+              {providers.map((provider) => (
+                <ProviderProxyRow
                   key={provider.id}
                   disabled={disabled}
                   generalSettings={generalSettings}
