@@ -65,6 +65,7 @@ import {
 } from "@bb/shared-ui/context-selection";
 import { usePaneContext } from "./PaneContext";
 import { PaneMaximizeButton } from "./PaneMaximizeButton";
+import { useIsBentoCompassActive } from "@/lib/bento/compass-context";
 
 const THREAD_HEADER_ACTION_BUTTON_CLASS = cn(
   COARSE_POINTER_TOOLBAR_ACTION_BUTTON_CLASS,
@@ -228,8 +229,12 @@ export function ThreadDetailHeader({
   };
   const coreTitle = <ThreadTitle title={threadTitle} />;
   const TitleElement = pluginTitleSlot === null || isEditing ? "p" : "div";
+  const isBentoCompassActive = useIsBentoCompassActive();
+  const suppressesBentoDuplicateHeader =
+    isBentoCompassActive && !isSplitPaneHeader;
   const rightPanelIconName = RIGHT_PANEL_TOGGLE_ICON_NAME;
-  const mountRightPanelToggle = secondaryPanelHost === null;
+  const mountRightPanelToggle =
+    secondaryPanelHost === null && !suppressesBentoDuplicateHeader;
   const showRightPanelToggle =
     mountRightPanelToggle && (!isSecondaryPanelOpen || isCompactViewport);
   const rightPanelLabel =
@@ -237,68 +242,72 @@ export function ThreadDetailHeader({
       ? t("shell.hidePanel", "Hide right panel")
       : t("shell.showPanel", "Show right panel");
 
-  const center = (
-    <>
-      <div
-        data-pane-header-focus-tab={
-          isSplitPaneHeader && isFocused ? "" : undefined
-        }
+  const renderedActionsMenu =
+    actionsMenu == null ? null : (
+      <span
         className={cn(
-          "relative min-w-0",
-          isSplitPaneHeader && "-my-1 -ml-2 rounded-md px-2 py-1",
-          isSplitPaneHeader && isFocused && CONTEXT_SELECTION_SURFACE_CLASS,
+          "flex items-center",
+          usesDesktopChrome && MACOS_WINDOW_NO_DRAG_CLASS,
         )}
       >
-        <TitleElement
+        {actionsMenu({
+          includeResponsiveActions: usesResponsiveActionOverflow,
+          headerActions,
+          requestRename: startEditingFromMenu,
+          onCloseAutoFocus,
+        })}
+      </span>
+    );
+
+  const center =
+    suppressesBentoDuplicateHeader && !isEditing ? undefined : (
+      <>
+        <div
+          data-pane-header-focus-tab={
+            isSplitPaneHeader && isFocused ? "" : undefined
+          }
           className={cn(
-            "relative min-w-0 text-sm font-normal transition-colors",
-            isEditing && "overflow-visible",
-            isSplitPaneHeader &&
-              !isFocused &&
-              dimsInactiveSplits &&
-              CONTEXT_INACTIVE_TEXT_CLASS,
-            usesDesktopChrome && MACOS_WINDOW_NO_DRAG_CLASS,
-            beginPaneDrag && !isEditing && "cursor-grab touch-none select-none",
-          )}
-          onDoubleClick={handleTitleDoubleClick}
-          onPointerDown={beginPaneDrag ? handleTitlePointerDown : undefined}
-        >
-          {isEditing ? (
-            editor
-          ) : pluginTitle.kind === "loading" ? (
-            <span aria-hidden className="invisible">
-              {coreTitle}
-            </span>
-          ) : pluginTitleSlot === null ? (
-            coreTitle
-          ) : (
-            <PluginThreadHeaderTitle
-              slot={pluginTitleSlot}
-              threadId={threadId}
-              projectId={thread.projectId}
-              environmentId={environmentId}
-              fallback={coreTitle}
-            />
-          )}
-        </TitleElement>
-      </div>
-      {actionsMenu == null ? null : (
-        <span
-          className={cn(
-            "flex items-center",
-            usesDesktopChrome && MACOS_WINDOW_NO_DRAG_CLASS,
+            "relative min-w-0",
+            isSplitPaneHeader && "-my-1 -ml-2 rounded-md px-2 py-1",
+            isSplitPaneHeader && isFocused && CONTEXT_SELECTION_SURFACE_CLASS,
           )}
         >
-          {actionsMenu({
-            includeResponsiveActions: usesResponsiveActionOverflow,
-            headerActions,
-            requestRename: startEditingFromMenu,
-            onCloseAutoFocus,
-          })}
-        </span>
-      )}
-    </>
-  );
+          <TitleElement
+            className={cn(
+              "relative min-w-0 text-sm font-normal transition-colors",
+              isEditing && "overflow-visible",
+              isSplitPaneHeader &&
+                !isFocused &&
+                dimsInactiveSplits &&
+                CONTEXT_INACTIVE_TEXT_CLASS,
+              usesDesktopChrome && MACOS_WINDOW_NO_DRAG_CLASS,
+              beginPaneDrag && !isEditing && "cursor-grab touch-none select-none",
+            )}
+            onDoubleClick={handleTitleDoubleClick}
+            onPointerDown={beginPaneDrag ? handleTitlePointerDown : undefined}
+          >
+            {isEditing ? (
+              editor
+            ) : pluginTitle.kind === "loading" ? (
+              <span aria-hidden className="invisible">
+                {coreTitle}
+              </span>
+            ) : pluginTitleSlot === null ? (
+              coreTitle
+            ) : (
+              <PluginThreadHeaderTitle
+                slot={pluginTitleSlot}
+                threadId={threadId}
+                projectId={thread.projectId}
+                environmentId={environmentId}
+                fallback={coreTitle}
+              />
+            )}
+          </TitleElement>
+        </div>
+        {!suppressesBentoDuplicateHeader ? renderedActionsMenu : null}
+      </>
+    );
 
   const actions = (
     <>
@@ -382,6 +391,7 @@ export function ThreadDetailHeader({
             <Icon name="CloseThreadPane" />
           </Button>
         ) : null}
+        {suppressesBentoDuplicateHeader ? renderedActionsMenu : null}
         {contextCardButton}
         {mountRightPanelToggle ? (
           <Button
@@ -420,7 +430,9 @@ export function ThreadDetailHeader({
             />
           </Button>
         ) : null}
-        {reservesWindowPanelToggle && !isWindowPanelOpen ? (
+        {!suppressesBentoDuplicateHeader &&
+        reservesWindowPanelToggle &&
+        !isWindowPanelOpen ? (
           <span
             aria-hidden
             className={cn(

@@ -2,6 +2,7 @@ import { useTranslation } from "@bb/i18n/react";
 import { PageShell } from "@/components/ui/page-shell.js";
 import { EmptyStatePanel } from "@bb/shared-ui/empty-state";
 import { PluginSlotMount } from "@/components/plugin/PluginSlotMount";
+import { useIsBentoCompassActive } from "@/lib/bento/compass-context";
 import {
   usePluginFrontendSettled,
   usePluginSlotKind,
@@ -19,6 +20,7 @@ export function PluginPanelView({
   subPath,
 }: PluginPanelViewProps) {
   const { t } = useTranslation();
+  const isBentoCompassActive = useIsBentoCompassActive();
   const navPanels = usePluginSlotKind("navPanels");
   const pluginSettled = usePluginFrontendSettled(pluginId);
   const panel =
@@ -27,16 +29,16 @@ export function PluginPanelView({
         candidate.pluginId === pluginId && candidate.path === panelPath,
     ) ?? null;
 
+  const emptyShellClass = isBentoCompassActive
+    ? undefined
+    : "pt-[calc(var(--bb-app-chrome-row-height)+1rem)] md:pt-[calc(var(--bb-app-chrome-row-height)+1.25rem)]";
+
   if (panel === null) {
     if (!pluginSettled) {
-      return (
-        <PageShell contentClassName="pt-[calc(var(--bb-app-chrome-row-height)+1rem)] md:pt-[calc(var(--bb-app-chrome-row-height)+1.25rem)]">
-          {null}
-        </PageShell>
-      );
+      return <PageShell contentClassName={emptyShellClass}>{null}</PageShell>;
     }
     return (
-      <PageShell contentClassName="pt-[calc(var(--bb-app-chrome-row-height)+1rem)] md:pt-[calc(var(--bb-app-chrome-row-height)+1.25rem)]">
+      <PageShell contentClassName={emptyShellClass}>
         <EmptyStatePanel className="rounded-lg p-6 text-sm">
           {t(
             "pluginPanel.unavailable",

@@ -341,6 +341,7 @@ describe("mobile workspace sidebar access", () => {
   ])(
     "opens and collapses the sidebar on %s with a full detail panel",
     async (route) => {
+      window.localStorage.setItem("bb.bento.enabled", "false");
       setCompactSecondaryPanelPresentation("full");
       render(
         <CompactViewportOverrideProvider isCompactViewport>
@@ -822,3 +823,16 @@ it("synchronizes desktop attention when sidebar state changes and clears its rep
     unreadThreadIds: [],
   });
 });
+
+it.each(["/projects", "/plugins", "/plugins/demo/panel", "/skills"])(
+  "hides the left sidebar island and renders BentoTopCompass on %s in Bento mode",
+  async (route) => {
+    window.localStorage.setItem("bb.bento.enabled", "true");
+    renderLayout(route);
+
+    const root = getRoot();
+    expect(root.dataset.bentoHideSidebar).toBe("true");
+    expect(screen.queryByTestId("app-sidebar-trigger-overlay")).toBeNull();
+    expect(await screen.findByTestId("bento-top-compass")).toBeTruthy();
+  },
+);

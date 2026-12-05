@@ -1,3 +1,6 @@
+import { useAtomValue } from "jotai";
+import { bentoWorkspaceEnabledAtom } from "./lib/bento/enabled-atom";
+import { isBentoComposeLocation } from "./lib/bento/compose-route";
 import { appQueryClient } from "./lib/app-query-client";
 import { preloadCoreContributionParts } from "./lib/core-contribution-parts";
 import { environmentProvidersQueryOptions } from "./hooks/queries/environment-provider-queries";
@@ -52,6 +55,7 @@ import {
   LEGACY_PROJECT_SETTINGS_ROUTE_PATH,
   PLUGIN_DETAIL_ROUTE_PATH,
   PLUGINS_ROUTE_PATH,
+  PROJECTS_ROUTE_PATH,
   REGISTRY_SKILL_DETAIL_ROUTE_PATH,
   REGISTRY_SKILLS_ROUTE_PATH,
   SETTINGS_PLUGIN_ROUTE_PATH,
@@ -62,6 +66,7 @@ import {
   SETTINGS_SECTION_ROUTE_PATH,
   SKILL_DETAIL_ROUTE_PATH,
   SKILLS_ROUTE_PATH,
+  LEGACY_PROJECT_COMPOSE_ROUTE_PATH,
   TOOLS_PLUGIN_BROWSE_ROUTE_PATH,
   TOOLS_PLUGIN_DETAIL_ROUTE_PATH,
   TOOLS_PLUGINS_ROUTE_PATH,
@@ -118,6 +123,29 @@ const splitWorkspaceRouteModule = trackCriticalLoad(
 );
 splitWorkspaceRouteModule.catch(() => {});
 const SplitWorkspaceRoute = lazy(() => splitWorkspaceRouteModule);
+const OfficeBentoView = lazy(() =>
+  import("./components/bento/OfficeBentoView").then((m) => ({
+    default: m.OfficeBentoView,
+  })),
+);
+const ProjectBentoView = lazy(() =>
+  import("./components/bento/ProjectBentoView").then((m) => ({
+    default: m.ProjectBentoView,
+  })),
+);
+const ProjectsIndexView = lazy(() =>
+  import("./components/bento/ProjectsIndexView").then((m) => ({
+    default: m.ProjectsIndexView,
+  })),
+);
+
+function ProjectBentoRoute() {
+  const { projectId } = useParams<{ projectId: string }>();
+  if (!projectId) {
+    return <Navigate to={APP_ROOT_ROUTE_PATH} replace />;
+  }
+  return <ProjectBentoView projectId={projectId} />;
+}
 
 function NavigatePreservingLocation({ pathname }: { pathname: string }) {
   const location = useLocation();
@@ -286,8 +314,13 @@ export function HashNavigationScroll() {
 }
 
 export function AppRoutes() {
+  const location = useLocation();
   const { isThreadView } = useRouteState();
-  const isRootComposeView = useLocation().pathname === APP_ROOT_ROUTE_PATH;
+  const bentoEnabled = useAtomValue(bentoWorkspaceEnabledAtom);
+  const isBentoComposeView = bentoEnabled && isBentoComposeLocation(location);
+  const isRootComposeView =
+    location.pathname === APP_ROOT_ROUTE_PATH &&
+    (!bentoEnabled || isBentoComposeView);
   useEffect(() => {
     if (!isThreadView) return;
     void trackCriticalLoad(LazyThreadDetailView.preload());
@@ -431,6 +464,57 @@ export function AppRoutes() {
           />
           <Route path={PLUGINS_ROUTE_PATH} element={<PluginsRoute />} />
           <Route path={PLUGIN_DETAIL_ROUTE_PATH} element={<PluginsRoute />} />
+          <Route
+            path={APP_ROOT_ROUTE_PATH}
+            element={
+              bentoEnabled && !isBentoComposeView ? (
+                <OfficeBentoView />
+              ) : (
+                <Suspense
+                  fallback={
+                    <RouteLoadingSkeleton
+                      isBoundedPane={false}
+                      variant="root-compose"
+                    />
+                  }
+                >
+                  <SplitWorkspaceRoute />
+                </Suspense>
+              )
+            }
+          />
+          <Route
+            path={PROJECTS_ROUTE_PATH}
+            element={
+              bentoEnabled ? (
+                <ProjectsIndexView />
+              ) : (
+                <Navigate
+                  to={getSettingsTargetPath({ section: "projects" })}
+                  replace
+                />
+              )
+            }
+          />
+          <Route
+            path={LEGACY_PROJECT_COMPOSE_ROUTE_PATH}
+            element={
+              bentoEnabled && !isBentoComposeView ? (
+                <ProjectBentoRoute />
+              ) : (
+                <Suspense
+                  fallback={
+                    <RouteLoadingSkeleton
+                      isBoundedPane={false}
+                      variant="root-compose"
+                    />
+                  }
+                >
+                  <SplitWorkspaceRoute />
+                </Suspense>
+              )
+            }
+          />
           <Route
             path="*"
             element={

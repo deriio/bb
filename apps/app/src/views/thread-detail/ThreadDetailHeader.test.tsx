@@ -14,6 +14,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@bb/shared-ui/tooltip";
 import { ThreadDetailHeader } from "./ThreadDetailHeader";
 import { PaneContext, type PaneContextValue } from "./PaneContext";
+import { BentoCompassActiveContext } from "@/lib/bento/compass-context";
 import { ThreadTitleMentionResourcesProvider } from "@/components/thread/ThreadTitleMentions";
 import { makeThreadListEntry } from "@bb/test-helpers/domain-fixtures";
 import { sdk } from "@/lib/sdk";
@@ -1206,5 +1207,32 @@ describe("experimental_threadHeaderTitle", () => {
 
     fireEvent.pointerDown(screen.getByText("› feature-x"), { button: 0 });
     expect(beginPaneDrag).toHaveBeenCalledOnce();
+  });
+
+  it("hides duplicate thread title and right-panel toggle when BentoTopCompass is active while keeping actionsMenu", () => {
+    render(
+      <BentoCompassActiveContext.Provider value={true}>
+        <PaneContext.Provider value={PANE_CONTEXT}>
+          <ThreadDetailHeader
+            environmentId={null}
+            actionsMenu={() => (
+              <button type="button" aria-label="Thread actions">
+                ...
+              </button>
+            )}
+            isSecondaryPanelOpen={false}
+            onToggleSecondaryPanel={vi.fn()}
+            thread={HEADER_THREAD}
+            threadTitle="Duplicate title check"
+          />
+        </PaneContext.Provider>
+      </BentoCompassActiveContext.Provider>,
+    );
+
+    expect(screen.queryByText("Duplicate title check")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Show right panel" }),
+    ).toBeNull();
+    expect(screen.getByRole("button", { name: "Thread actions" })).toBeTruthy();
   });
 });

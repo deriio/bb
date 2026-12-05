@@ -22,12 +22,13 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
 import { useSystemProviderInfo } from "@/hooks/queries/system-queries";
 import { useImmediateRouteNavigate } from "@/components/ui/app-route-anchor";
-import { useAtom } from "jotai";
+import { useAtom, useAtomValue } from "jotai";
 import { useDesktopBrowserReveal } from "@/lib/use-desktop-browser-reveal";
 import {
   type ThreadTimelineConsumerMessageAction,
@@ -178,10 +179,19 @@ import {
 } from "@/components/ui/markdown-link-routing";
 import {
   useFixedPanelTabsStorageMaintenance,
+  useOpenFixedSecondaryPanel,
   useReconciledFixedPanelTabsState,
   useTouchFixedPanelTabsState,
   useUpdateFixedPanelTabsState,
 } from "@/lib/fixed-panel-tabs";
+import { bentoWorkspaceEnabledAtom } from "@/lib/bento/enabled-atom";
+import { bentoSessionStageAtom } from "@/lib/bento/stage-atoms";
+import {
+  resolveSessionMode,
+  setSessionMode,
+  type BentoSessionMode,
+} from "@/lib/bento/session-stage";
+import { hasThreadId } from "@/lib/thread-id";
 import type { SecondaryFileFixedPanelTab } from "@/lib/fixed-panel-tabs-state";
 import { useIsCompactViewport } from "@bb/shared-ui/hooks/use-compact-viewport";
 import { usePointerCoarse } from "@bb/shared-ui/hooks/use-pointer-coarse";
@@ -731,6 +741,148 @@ function ThreadDetailViewInternal(
   const toggleConversationCollapse = useCallback(() => {
     setStoredConversationCollapsed((collapsed) => !collapsed);
   }, [setStoredConversationCollapsed]);
+
+  const bentoEnabled = useAtomValue(bentoWorkspaceEnabledAtom);
+  const [bentoSessionStage, setBentoSessionStage] = useAtom(
+    bentoSessionStageAtom,
+  );
+  const openFixedSecondaryPanel = useOpenFixedSecondaryPanel(
+    threadId,
+    threadId,
+  );
+  const currentPanelFallbackMode: BentoSessionMode = isPersistedSecondaryPanelOpen
+    ? storedConversationCollapsed
+      ? "artifact"
+      : "split"
+    : "chat";
+  const resolvedBentoMode = resolveSessionMode(
+    bentoSessionStage,
+    projectId,
+    threadId,
+    currentPanelFallbackMode,
+  );
+  const lastAppliedBentoRef = useRef<{
+    threadId: string;
+    stage: typeof bentoSessionStage;
+  } | null>(null);
+  const prevBentoPanelStateRef = useRef<{
+    threadId: string;
+    open: boolean;
+    collapsed: boolean;
+  } | null>(null);
+  const {
+    openDrawer: openSecondaryPanelDrawer,
+    closeDrawer: closeSecondaryPanelDrawer,
+  } = secondaryPanelDrawerVisibility;
+
+  useEffect(() => {
+    if (!bentoEnabled || !isFocused || !hasThreadId(threadId)) {
+      lastAppliedBentoRef.current = null;
+      prevBentoPanelStateRef.current = null;
+      return;
+    }
+
+    const prevApplied = lastAppliedBentoRef.current;
+    const prevPanel = prevBentoPanelStateRef.current;
+    const stageOrThreadChanged =
+      prevApplied === null ||
+      prevApplied.threadId !== threadId ||
+      prevApplied.stage !== bentoSessionStage;
+
+    if (stageOrThreadChanged) {
+      const shouldBeOpen = resolvedBentoMode !== "chat";
+      const shouldBeCollapsed = resolvedBentoMode === "artifact";
+
+      if (shouldBeOpen && !isPersistedSecondaryPanelOpen) {
+        openFixedSecondaryPanel();
+      } else if (!shouldBeOpen && isPersistedSecondaryPanelOpen) {
+        closeThreadSecondaryPanel();
+      }
+      if (shouldBeOpen && renderSecondaryPanelAsDrawer && prevApplied !== null) {
+        openSecondaryPanelDrawer();
+      } else if (!shouldBeOpen && renderSecondaryPanelAsDrawer) {
+        closeSecondaryPanelDrawer();
+      }
+      if (storedConversationCollapsed !== shouldBeCollapsed) {
+        setStoredConversationCollapsed(shouldBeCollapsed);
+      }
+
+      lastAppliedBentoRef.current = { threadId, stage: bentoSessionStage };
+      prevBentoPanelStateRef.current = {
+        threadId,
+        open: shouldBeOpen,
+        collapsed: shouldBeCollapsed,
+      };
+      return;
+    }
+
+    if (prevPanel !== null && prevPanel.threadId === threadId) {
+      if (prevPanel.open !== isPersistedSecondaryPanelOpen) {
+        const nextMode: BentoSessionMode = isPersistedSecondaryPanelOpen
+          ? storedConversationCollapsed
+            ? "artifact"
+            : "split"
+          : "chat";
+        if (!isPersistedSecondaryPanelOpen && storedConversationCollapsed) {
+          setStoredConversationCollapsed(false);
+        }
+        prevBentoPanelStateRef.current = {
+          threadId,
+          open: isPersistedSecondaryPanelOpen,
+          collapsed: isPersistedSecondaryPanelOpen
+            ? storedConversationCollapsed
+            : false,
+        };
+        setBentoSessionStage((current) => {
+          const next = setSessionMode(current, threadId, nextMode);
+          lastAppliedBentoRef.current = { threadId, stage: next };
+          return next;
+        });
+        return;
+      }
+
+      if (
+        isPersistedSecondaryPanelOpen &&
+        prevPanel.collapsed !== storedConversationCollapsed
+      ) {
+        const nextMode: BentoSessionMode = storedConversationCollapsed
+          ? "artifact"
+          : "split";
+        prevBentoPanelStateRef.current = {
+          threadId,
+          open: true,
+          collapsed: storedConversationCollapsed,
+        };
+        setBentoSessionStage((current) => {
+          const next = setSessionMode(current, threadId, nextMode);
+          lastAppliedBentoRef.current = { threadId, stage: next };
+          return next;
+        });
+        return;
+      }
+    }
+
+    prevBentoPanelStateRef.current = {
+      threadId,
+      open: isPersistedSecondaryPanelOpen,
+      collapsed: storedConversationCollapsed,
+    };
+  }, [
+    bentoEnabled,
+    bentoSessionStage,
+    closeSecondaryPanelDrawer,
+    closeThreadSecondaryPanel,
+    isFocused,
+    isPersistedSecondaryPanelOpen,
+    openFixedSecondaryPanel,
+    openSecondaryPanelDrawer,
+    renderSecondaryPanelAsDrawer,
+    resolvedBentoMode,
+    setBentoSessionStage,
+    setStoredConversationCollapsed,
+    storedConversationCollapsed,
+    threadId,
+  ]);
   const secondaryPanelFixedTabs = useMemo<
     readonly SecondaryPanelFixedTab[]
   >(() => {

@@ -21,11 +21,17 @@ export function LegacyProjectComposeRedirect({
   useEffect(() => {
     setRootComposeProjectId(projectId);
     setPlacement(DEFAULT_THREAD_CREATION_PLACEMENT);
-    void navigate(getRootComposeRoutePath(), {
+    const searchParams = new URLSearchParams(location.search);
+    const target =
+      searchParams.get("compose") === "1"
+        ? `${getRootComposeRoutePath()}?compose=1`
+        : getRootComposeRoutePath();
+    void navigate(target, {
       replace: true,
       state: location.state,
     });
   }, [
+    location.search,
     location.state,
     navigate,
     projectId,

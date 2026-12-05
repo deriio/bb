@@ -8,6 +8,8 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import { cn } from "@bb/shared-ui/lib/utils";
+import { Button } from "@bb/shared-ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@bb/shared-ui/tooltip";
 import { THREAD_JUMP_APP_COMMAND_IDS } from "@bb/domain";
 import { useNavigate } from "react-router-dom";
 import { OverflowFade } from "@bb/shared-ui/overflow-fade";
@@ -16,6 +18,8 @@ import {
   SidebarCollapsibleBody,
   SidebarFooter,
   SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
   SidebarTrigger,
   useCloseMobileSidebar,
   useSidebar,
@@ -32,7 +36,10 @@ import {
 import { SidebarPluginAttentionGlyph } from "./SidebarPluginAttentionGlyph";
 import { SidebarUpdatesBadge } from "./SidebarUpdatesBadge";
 import { SidebarResizeHandle, SidebarTopReserveRow } from "./SidebarChrome";
-import { SIDEBAR_FOOTER_ACTION_CLASS } from "@bb/shared-ui/sidebar-row-classes";
+import {
+  SIDEBAR_FOOTER_ACTION_CLASS,
+  SIDEBAR_RAIL_BUTTON_CLASS,
+} from "@bb/shared-ui/sidebar-row-classes";
 import { useOpenNewThread } from "@/hooks/useOpenNewThread";
 import { openUrlInExternalBrowser } from "@/lib/url-open-routing";
 import {
@@ -74,6 +81,10 @@ import {
 
 import { NAV_RAIL_WIDTH_CLASS } from "./navRailWidth";
 import { useSidebarFocusMode } from "./sidebarFocusMode";
+import { useAtom } from "jotai";
+import { bentoWorkspaceEnabledAtom } from "@/lib/bento/enabled-atom";
+import { APP_ROOT_ROUTE_PATH } from "@/lib/route-paths";
+import { Icon } from "@bb/shared-ui/icon";
 import { openThread } from "@/lib/split-layout/openThread";
 import { getSettingsTargetPath } from "@/components/settings/settings-sections";
 
@@ -115,6 +126,7 @@ export function AppSidebar({
   const threadListReplacement = useThreadListReplacement();
   const { threadId: activeThreadId } = useRouteState();
   const navigate = useNavigate();
+  const [bentoEnabled, setBentoEnabled] = useAtom(bentoWorkspaceEnabledAtom);
   const openNewThread = useOpenNewThread();
   const closeOnMobile = useCloseMobileSidebar();
   const { isCompactViewport, open, openMobile } = useSidebar();
@@ -364,6 +376,27 @@ export function AppSidebar({
           onNavigate={closeOnMobile}
         />
         <SidebarUpdatesBadge onNavigate={closeOnMobile} />
+        <SidebarMenuItem className="ml-auto">
+          <SidebarMenuButton
+            type="button"
+            data-testid="sidebar-bento-switch"
+            tooltip={{
+              children: bentoEnabled ? "Офис (Bento)" : "Переключить на Bento v2",
+            }}
+            aria-label={bentoEnabled ? "Открыть Офис" : "Переключить на Bento v2"}
+            onClick={() => {
+              closeOnMobile();
+              if (bentoEnabled) {
+                void navigate(APP_ROOT_ROUTE_PATH);
+              } else {
+                setBentoEnabled(true);
+                void navigate(APP_ROOT_ROUTE_PATH);
+              }
+            }}
+          >
+            <Icon name={bentoEnabled ? "Home" : "GridView"} aria-hidden="true" />
+          </SidebarMenuButton>
+        </SidebarMenuItem>
       </SidebarMenu>
     </SidebarFooter>
   );
@@ -469,13 +502,38 @@ export function AppSidebar({
             {placement === "rail" ? (
               <div
                 className={cn(
-                  "col-start-1 row-start-2 flex shrink-0 items-center justify-center",
+                  "col-start-1 row-start-2 flex shrink-0 flex-col items-center justify-center gap-0.5",
                   NAV_RAIL_WIDTH_CLASS,
                   isFramed
-                    ? "h-(--bb-app-chrome-row-height)"
+                    ? "min-h-(--bb-app-chrome-row-height) py-1"
                     : "border-r border-sidebar-border/45 rounded-bl-[inherit] group-data-[collapsible=rail]:rounded-b-[inherit] group-data-[collapsible=rail]:border-r-0 bg-surface-recessed -mb-[env(safe-area-inset-bottom)] pt-2 pb-[calc(var(--bb-frame-footer-inset)_+_env(safe-area-inset-bottom))]",
                 )}
               >
+                {!bentoEnabled ? (
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        data-testid="sidebar-rail-bento-return"
+                        aria-label="Вернуться в Bento"
+                        className={cn(
+                          SIDEBAR_RAIL_BUTTON_CLASS,
+                          "hidden group-data-[collapsible=rail]:inline-flex max-md:pointer-coarse:my-0",
+                        )}
+                        onClick={() => {
+                          closeOnMobile();
+                          setBentoEnabled(true);
+                          void navigate(APP_ROOT_ROUTE_PATH);
+                        }}
+                      >
+                        <Icon name="GridView" aria-hidden="true" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent side="right">Вернуться в Bento</TooltipContent>
+                  </Tooltip>
+                ) : null}
                 <NavRailSettingsButton
                   isSettingsActive={isSettingsActive}
                   settingsRoutePath={settingsRoutePath}

@@ -68,14 +68,14 @@ function renderLoadingPanel({
 }
 
 describe("LazyThreadSecondaryPanel", () => {
-  it("keeps the panel seam visible while inline content loads", () => {
+  it("omits the outer vertical border-l seam on the floating inline placeholder", () => {
     renderLoadingPanel();
 
     const placeholder = screen.getByTestId(
       "thread-secondary-panel-placeholder",
     );
-    expect(placeholder.className).toContain("border-l");
-    expect(placeholder.className).toContain("border-border-seam");
+    expect(placeholder.className).not.toContain("border-l");
+    expect(placeholder.className).not.toContain("border-border-seam");
   });
 
   it("does not show the loading seam when the panel is closed or full screen", () => {

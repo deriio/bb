@@ -241,6 +241,7 @@ function isHiddenByCompactShelf(element: HTMLElement): boolean {
 
 describe("AppLayout plugin panel header", () => {
   beforeEach(() => {
+    window.localStorage.setItem("bb.bento.enabled", "false");
     viewportState.compact = false;
     viewportState.macosChrome = false;
     viewportState.navigationPlacement = "rail";
@@ -249,6 +250,7 @@ describe("AppLayout plugin panel header", () => {
 
   afterEach(() => {
     cleanup();
+    window.localStorage.clear();
     setCompactSecondaryPanelPresentation("closed");
     vi.clearAllMocks();
   });
@@ -368,4 +370,17 @@ describe("AppLayout plugin panel header", () => {
       ).toBeUndefined();
     },
   );
+
+  it("hides the classic left sidebar and trigger overlay on plugin routes in Bento mode", async () => {
+    window.localStorage.setItem("bb.bento.enabled", "true");
+    renderPluginPanelRoute();
+
+    const root = screen.getByTestId("app-layout-root");
+    expect(root.dataset.bentoHideSidebar).toBe("true");
+    expect(screen.queryByTestId("app-sidebar-trigger-overlay")).toBeNull();
+    expect(screen.queryByTestId("app-window-title-bar")).toBeNull();
+    expect(
+      await screen.findByTestId("bento-top-compass", {}, { timeout: 5000 }),
+    ).toBeTruthy();
+  });
 });

@@ -988,9 +988,8 @@ export function ThreadSecondaryPanel({
           "absolute inset-y-0 left-0",
           hostLayout === null &&
             !isConversationCollapsed &&
-            (isPanelInFrame
-              ? "border-l border-border"
-              : "border-l border-border-seam"),
+            isPanelInFrame &&
+            "border-l border-border",
           isSecondaryPanelResizing && "right-0",
           !isOpen && "pointer-events-none",
         ],
@@ -1149,7 +1148,8 @@ function SecondaryPanelResizeHandle({
 }: SecondaryPanelResizeHandleProps) {
   const { t } = useTranslation();
   const isResizing = useAtomValue(threadSecondaryPanelResizingAtom);
-  const dividerClass = useIsSidebarFramed() ? "bg-border" : "bg-border-seam";
+  const isFramed = useIsSidebarFramed();
+  const dividerClass = isFramed ? "bg-border" : "bg-border-seam";
   return (
     <PanelResizeHandle
       id="thread-detail-secondary-panel-handle"
@@ -1162,7 +1162,7 @@ function SecondaryPanelResizeHandle({
         PANEL_RESIZE_HANDLE_LAYER_CLASS,
         PANEL_COLLAPSE_TRANSITION_CLASS,
         isConversationCollapsed ? "cursor-default" : "cursor-col-resize",
-        matchesSplitDividers
+        isFramed && matchesSplitDividers
           ? [
               dividerClass,
               "hover:bg-ring/40",
@@ -1176,7 +1176,6 @@ function SecondaryPanelResizeHandle({
               isOpen && !isConversationCollapsed
                 ? "w-0 opacity-100"
                 : "pointer-events-none w-0 opacity-0",
-              isResizing && "bg-accent/20",
             ],
       )}
       aria-label={t(
@@ -1190,13 +1189,26 @@ function SecondaryPanelResizeHandle({
         data-panel-resize-hit-target=""
         className={PANEL_RESIZE_HIT_TARGET_CLASS}
       />
-      {matchesSplitDividers ? null : (
+      {isFramed ? (
+        matchesSplitDividers ? null : (
+          <span
+            className={cn(
+              "pointer-events-none absolute inset-y-0 left-full z-10 w-px transition-colors",
+              isResizing
+                ? "bg-accent-foreground/50"
+                : [dividerClass, "group-hover:bg-accent-foreground/35"],
+            )}
+          />
+        )
+      ) : (
         <span
+          aria-hidden
+          data-panel-resize-pill=""
           className={cn(
-            "pointer-events-none absolute inset-y-0 left-full z-10 w-px transition-colors",
+            "pointer-events-none absolute top-1/2 left-1/2 z-10 h-10 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full transition-opacity duration-150",
             isResizing
-              ? "bg-accent-foreground/50"
-              : [dividerClass, "group-hover:bg-accent-foreground/35"],
+              ? "bg-ring/60 opacity-100"
+              : "bg-foreground/25 opacity-0 group-hover:opacity-100 group-data-[dragging=true]:opacity-100 group-data-[resize-handle-state=drag]:opacity-100",
           )}
         />
       )}

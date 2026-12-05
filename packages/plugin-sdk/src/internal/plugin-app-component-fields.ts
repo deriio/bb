@@ -26,6 +26,7 @@ export const PLUGIN_APP_COMPONENT_FIELDS: {
   >[];
 } = {
   homepageSections: ["component"],
+  bentoWidgets: ["render"],
   settingsSections: ["component"],
   appOverlays: ["component"],
   setupGuideSections: ["component"],

@@ -58,6 +58,7 @@ import {
 import { useIsSidebarFramed } from "@/components/ui/sidebar.js";
 import { PluginComposerHostProvider } from "@/components/plugin/plugin-composer-host";
 import { usePanelResizeSnap } from "@/components/secondary-panel/usePanelResizeSnap";
+import { useIsBentoCompassActive } from "@/lib/bento/compass-context";
 import {
   type PaneSecondaryPanelRegistry,
   usePaneSecondaryPanelModel,
@@ -203,11 +204,15 @@ export function SplitWorkspaceSecondaryPanelHost({
   };
 
   const { t } = useTranslation();
+  const isBentoCompassActive = useIsBentoCompassActive();
   const toggleLabel = isOpen
     ? t("shell.hidePanel", "Hide right panel")
     : t("shell.showPanel", "Show right panel");
   const toggleIconName = RIGHT_PANEL_TOGGLE_ICON_NAME;
-  const showsCornerToggle = !isPaneMaximized && !(isOpen && model !== null);
+  const showsCornerToggle =
+    !isPaneMaximized &&
+    !(isOpen && model !== null) &&
+    !(isBentoCompassActive && model !== null);
   const pinsCornerToggle = showsCornerToggle && !isOpen;
   const hostLayout = useMemo<SecondaryPanelHostLayout>(
     () => ({ isOpen, isSuppressed: isPaneMaximized, pinsCornerToggle }),
@@ -304,13 +309,22 @@ export function SplitWorkspaceSecondaryPanelHost({
                   hitAreaMargins={{ coarse: 0, fine: 0 }}
                   tabIndex={-1}
                   className={cn(
-                    "relative shrink-0 overflow-visible transition-[width,opacity,background-color] hover:bg-ring/40 data-[dragging=true]:bg-ring/40",
-                    isSidebarFramed ? "bg-border" : "bg-border-seam",
+                    "group relative shrink-0 overflow-visible transition-[width,opacity,background-color]",
+                    isSidebarFramed
+                      ? [
+                          "bg-border hover:bg-ring/40 data-[dragging=true]:bg-ring/40",
+                          isOpen
+                            ? "w-px cursor-col-resize opacity-100"
+                            : "pointer-events-none w-0 opacity-0",
+                        ]
+                      : [
+                          "bg-transparent",
+                          isOpen
+                            ? "w-0 cursor-col-resize opacity-100"
+                            : "pointer-events-none w-0 opacity-0",
+                        ],
                     PANEL_RESIZE_HANDLE_LAYER_CLASS,
                     PANEL_COLLAPSE_TRANSITION_CLASS,
-                    isOpen
-                      ? "w-px cursor-col-resize opacity-100"
-                      : "pointer-events-none w-0 opacity-0",
                   )}
                   aria-label={t(
                     "threadDetail.secondaryPanel.resize",
@@ -323,6 +337,13 @@ export function SplitWorkspaceSecondaryPanelHost({
                     data-panel-resize-hit-target=""
                     className={PANEL_RESIZE_HIT_TARGET_CLASS}
                   />
+                  {!isSidebarFramed ? (
+                    <span
+                      aria-hidden
+                      data-panel-resize-pill=""
+                      className="pointer-events-none absolute top-1/2 left-1/2 z-10 h-10 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground/25 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-data-[dragging=true]:opacity-100 group-data-[resize-handle-state=drag]:opacity-100"
+                    />
+                  ) : null}
                 </PanelResizeHandle>
                 <Panel
                   id="split-workspace-empty-secondary-panel"

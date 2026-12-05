@@ -82,6 +82,7 @@ import {
 } from "./PaneContext";
 import { LazyThreadDetailView as ThreadDetailView } from "./LazyThreadDetailView";
 import { LazyRootComposeView as RootComposeView } from "@/views/LazyRootComposeView";
+import { useIsBentoCompassActive } from "@/lib/bento/compass-context";
 import { PluginPanelView } from "@/views/PluginPanelView";
 import {
   AppPageHeader,
@@ -1329,6 +1330,9 @@ function NonThreadPaneContent({
   const showsWindowPanelToggle = hostLayout?.pinsCornerToggle === true;
   const [desktopInfo] = useState(getBbDesktopInfo);
   const usesDesktopChrome = shouldUseMacosDesktopChrome(desktopInfo);
+  const isBentoCompassActive = useIsBentoCompassActive();
+  const suppressesBentoDuplicateHeader =
+    isBentoCompassActive && !isBoundedPane;
   const panelEntry =
     content.kind === "plugin-panel"
       ? navPanelChrome.find(
@@ -1396,6 +1400,11 @@ function NonThreadPaneContent({
     </>
   );
 
+  const showsHeader =
+    isBoundedPane ||
+    (panel !== undefined &&
+      (!suppressesBentoDuplicateHeader || panel.headerContent !== undefined));
+
   const contentMarkup = (
     <div
       className={cn(
@@ -1403,56 +1412,59 @@ function NonThreadPaneContent({
         !isBoundedPane && content.kind === "new-thread" && "-m-4 md:-m-5",
         !isBoundedPane &&
           !panel &&
+          !suppressesBentoDuplicateHeader &&
           content.kind !== "new-thread" &&
           "pt-(--bb-window-frame-top)",
       )}
     >
-      {isBoundedPane || panel ? (
+      {showsHeader ? (
         <AppPageHeader
           isWindowDragRegion={isTopRow}
           ownsWindowTopLeft={ownsWindowTopLeft}
           className={isBoundedPane ? "z-[21]" : undefined}
           center={
-            <div
-              data-pane-header-focus-tab={
-                isBoundedPane && isFocused ? "" : undefined
-              }
-              className={cn(
-                "relative flex min-w-0 flex-1 items-center",
-                isBoundedPane && "-my-1 -ml-2 rounded-md px-2 py-1",
-                isBoundedPane && isFocused && CONTEXT_SELECTION_SURFACE_CLASS,
-                beginPaneDrag &&
-                  cn(
-                    "cursor-grab touch-none select-none",
-                    usesDesktopChrome && MACOS_WINDOW_NO_DRAG_CLASS,
-                  ),
-              )}
-              onPointerDown={beginPaneDrag ? handlePointerDown : undefined}
-            >
-              {panelChrome ? (
-                <PluginPanelHeaderCenter
-                  chrome={panelChrome}
-                  panel={panel}
-                  subPath={
-                    content.kind === "plugin-panel" ? content.subPath : ""
-                  }
-                />
-              ) : (
-                <p
-                  className={cn(
-                    "relative truncate text-sm font-normal transition-colors",
-                    isBoundedPane &&
-                      !isFocused &&
-                      dimsInactiveSplits &&
-                      CONTEXT_INACTIVE_TEXT_CLASS,
-                  )}
-                >
-                  {content.kind === "plugin-detail"
-                    ? t("threadDetail.pane.extension", "Extension")
-                    : t("sidebar.nav.newThread", "New thread")}
-                </p>
-              )}
-            </div>
+            suppressesBentoDuplicateHeader ? undefined : (
+              <div
+                data-pane-header-focus-tab={
+                  isBoundedPane && isFocused ? "" : undefined
+                }
+                className={cn(
+                  "relative flex min-w-0 flex-1 items-center",
+                  isBoundedPane && "-my-1 -ml-2 rounded-md px-2 py-1",
+                  isBoundedPane && isFocused && CONTEXT_SELECTION_SURFACE_CLASS,
+                  beginPaneDrag &&
+                    cn(
+                      "cursor-grab touch-none select-none",
+                      usesDesktopChrome && MACOS_WINDOW_NO_DRAG_CLASS,
+                    ),
+                )}
+                onPointerDown={beginPaneDrag ? handlePointerDown : undefined}
+              >
+                {panelChrome ? (
+                  <PluginPanelHeaderCenter
+                    chrome={panelChrome}
+                    panel={panel}
+                    subPath={
+                      content.kind === "plugin-panel" ? content.subPath : ""
+                    }
+                  />
+                ) : (
+                  <p
+                    className={cn(
+                      "relative truncate text-sm font-normal transition-colors",
+                      isBoundedPane &&
+                        !isFocused &&
+                        dimsInactiveSplits &&
+                        CONTEXT_INACTIVE_TEXT_CLASS,
+                    )}
+                  >
+                    {content.kind === "plugin-detail"
+                      ? t("threadDetail.pane.extension", "Extension")
+                      : t("sidebar.nav.newThread", "New thread")}
+                  </p>
+                )}
+              </div>
+            )
           }
           actions={actions}
         />

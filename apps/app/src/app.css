@@ -801,8 +801,9 @@
     top: var(--bb-sidebar-island-inset);
     right: var(--bb-sidebar-island-inset);
     bottom: var(--bb-sidebar-island-inset);
+    left: var(--bb-sidebar-island-inset);
     height: calc(100% - var(--bb-sidebar-island-inset) * 2);
-    max-width: calc(100% - var(--bb-sidebar-island-inset));
+    max-width: calc(100% - var(--bb-sidebar-island-inset) * 2);
     border-radius: var(--bb-sidebar-island-radius);
     border: 1px solid color-mix(in oklab, var(--sidebar-border) 75%, transparent);
     box-shadow:
@@ -1127,4 +1128,14 @@
     -webkit-backdrop-filter: none !important;
     background-color: var(--background) !important;
   }
+}
+
+/* Hide permanent left sidebar immediately in Bento mode to avoid first-paint flash */
+[data-bento-office="true"] [data-slot="sidebar"],
+[data-bento-office="true"] [data-sidebar="gap"],
+[data-bento-office="true"] [data-sidebar="panel"],
+[data-bento-hide-sidebar="true"] [data-slot="sidebar"],
+[data-bento-hide-sidebar="true"] [data-sidebar="gap"],
+[data-bento-hide-sidebar="true"] [data-sidebar="panel"] {
+  display: none;
 }

@@ -16,6 +16,7 @@ import type {
   PluginMachineProviderInputsRegistration,
   PluginPendingInteractionRegistration,
   PluginFileOpenerRegistration,
+  PluginBentoWidgetRegistration,
   PluginHomepageSectionRegistration,
   ExperimentalMessageMetadataRegistration,
   PluginMessageDirectiveRegistration,
@@ -74,6 +75,7 @@ const coreThreadInfoSections = collectCoreContributionSlots(
 
 export interface PluginRegistrationSet {
   homepageSections: readonly PluginHomepageSectionRegistration[];
+  bentoWidgets?: readonly PluginBentoWidgetRegistration[];
   settingsSections: readonly PluginSettingsSectionRegistration[];
   appOverlays?: readonly ExperimentalAppOverlayRegistration[];
   setupGuideSections?: readonly InternalDoNotUseSetupGuideSectionRegistration[];
@@ -123,6 +125,8 @@ interface PluginSlotBase {
 
 export interface PluginHomepageSectionSlot
   extends PluginHomepageSectionRegistration, PluginSlotBase {}
+export interface PluginBentoWidgetSlot
+  extends PluginBentoWidgetRegistration, PluginSlotBase {}
 export interface PluginSettingsSectionSlot
   extends PluginSettingsSectionRegistration, PluginSlotBase {}
 export interface ExperimentalAppOverlaySlot
@@ -221,6 +225,7 @@ export interface PluginMachineProviderInputsSlot
 
 export interface PluginSlotSnapshot {
   homepageSections: readonly PluginHomepageSectionSlot[];
+  bentoWidgets: readonly PluginBentoWidgetSlot[];
   settingsSections: readonly PluginSettingsSectionSlot[];
   appOverlays: readonly ExperimentalAppOverlaySlot[];
   setupGuideSections: readonly PluginSetupGuideSectionSlot[];
@@ -264,6 +269,7 @@ export interface PluginSlotSnapshot {
 
 export const EMPTY_PLUGIN_SLOT_SNAPSHOT: PluginSlotSnapshot = {
   homepageSections: [],
+  bentoWidgets: [],
   settingsSections: [],
   appOverlays: [],
   setupGuideSections: [],
@@ -315,6 +321,7 @@ type SlotKind = PluginSlotKind;
 
 const SLOT_KINDS: readonly SlotKind[] = [
   "homepageSections",
+  "bentoWidgets",
   "settingsSections",
   "appOverlays",
   "setupGuideSections",
@@ -404,6 +411,7 @@ function flattenRegistrations(
   ];
   return {
     homepageSections: stamp(set.homepageSections),
+    bentoWidgets: stamp(set.bentoWidgets),
     settingsSections: stamp(set.settingsSections),
     appOverlays: stamp(set.appOverlays),
     setupGuideSections: stamp(set.setupGuideSections),

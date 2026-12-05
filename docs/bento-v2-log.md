@@ -1,0 +1,92 @@
+# BB v2 Bento — Журнал реализации, вопросов и улучшений
+
+> Живой документ по ветке `feat/ui-v2-bento` (база: `main`, стабильная веха `ui-v1` сохранена).
+> Обновляется после каждого этапа, чтобы в конце пройтись по всем пунктам вместе и докрутить до релиза.
+
+---
+
+## 1. Что уже сделано
+
+### Этап 1 — Ядро Bento + Уровень 1 («Офис») + Верхний компас и Пульс ✅
+- **Дизайн-система:** создан [DESIGN.md](../DESIGN.md) (стиль A1 Precision Graphite, 3-уровневый фрактальный Bento, математика сетки `4/6/8/10/12` колонок, контракт виджетов, правила `emil-design-eng`).
+- **Шрифт и токены:** подключён `@fontsource-variable/onest`, добавлен `apps/app/src/components/bento/bento.css` с маппингом на существующие CSS-переменные v1 (`--canvas`, `--surface-raised`, `--border`, `--primary`, `--radius`) и `@container`-правилами.
+- **Движок сетки и состояние (`apps/app/src/lib/bento/`):**
+  - `types.ts`, `grid-math.ts` (+ 6 юнит-тестов) — расчёт ступеней `xs4 / sm6 / md8 / lg10 / xl12`, `clamp(124px, 14vh, 160px)`, reflow и `cycleTileSize`.
+  - `atoms.ts`, `enabled-atom.ts` — раздельный кэш раскладок по scope/tier (`bb.bento.layouts.v1`) и безопасный тумблер `Bento v2 / Classic` (`bb.bento.enabled`).
+  - `office-catalog.ts` — каталог виджетов Офиса и дефолтные раскладки.
+- **UI-компоненты (`apps/app/src/components/bento/`):**
+  - `BentoTileShell.tsx` (+ тест) — единая 1px-оболочка, `<Icon />`, кнопка `↗`, режим редактирования, per-tile `ErrorBoundary` с кнопкой «Починить агентом».
+  - `BentoGrid.tsx` — `ResizeObserver` + `@dnd-kit` drag-to-reorder.
+  - `BentoTopCompass.tsx` + `BentoPulsePopover.tsx` — верхний компас `40px` и живой Пульс поверх всех проектов (`desktopAttentionThreads`).
+  - `OfficeBentoView.tsx` — Уровень 1 «Офис» на реальных данных BB (Проекты, Пульс, Недавние, Плагины, Быстрые действия).
+- **Интеграция:** `App.tsx`, `AppLayout.tsx`, `AppSidebar.tsx`, `app.css`.
+- **Проверки:** `oxlint` 0 ошибок, `tsc6 --noEmit` 0 ошибок в новом коде, `vitest` 75/75, `build` зелёный, скриншот на `http://127.0.0.1:21961` без runtime-ошибок.
+
+### Этап 2 — Уровень 2 («Кабинет проекта») + Плагинный контракт `bentoWidgets` и авто-адаптер ✅
+- **Фикс Этапа 1:** `office-quick-actions` на `md8` расширен до `4×1` (`office-catalog.ts`), нижний ряд Офиса теперь смыкается ровно.
+- **Контракт плагинов (`packages/plugin-sdk` + `apps/app/src/lib/plugin-slots.ts`):** добавлен декларативный слот `bentoWidget(registration)` (`id`, `title`, `icon`, `scopes`, `sizes`, `minCols`, `openTarget`, `render`) без ломающих изменений для существующих плагинов.
+- **Авто-адаптер плагинов (`plugin-widgets.ts`, `PluginBentoWidgetBody.tsx`):** все установленные `navPanel`-плагины без собственного виджета автоматически получают A1-плитку с иконкой плагина и переходом `↗` в полную вкладку.
+- **Уровень 2 («Кабинет проекта»):** `ProjectBentoView.tsx` + `project-catalog.ts` на маршруте `/projects/:projectId` со своей раскладкой (`project:<projectId>`) и виджетами `Сессии проекта`, `Пульс проекта`, `Плагины`, `Быстрые действия` + каталог плагинных виджетов.
+- **Навигация `Офис ↔ Проект ↔ Полная вкладка плагина`:** клик по проекту в Офисе ведёт в `/projects/:projectId`; в `BentoTopCompass` добавлен 1-кликовый переключатель проектов и кнопка `← Назад в Bento` на страницах `/plugins/:pluginId/*`.
+- **Проверки:** `oxlint` 0 ошибок, `packages/plugin-sdk` 453/453 тестов, `apps/app` 159/159 тестов, `tsc6 --noEmit` 0 новых ошибок, `build` зелёный.
+
+### Этап 3 — Уровень 3 («Стол сессии» + поток «Новый тред») ✅
+- **Хранение режима сессии и наследование от проекта (`apps/app/src/lib/bento/session-stage.ts`, `atoms.ts`):** добавлен `BentoSessionMode = "chat" | "split" | "artifact"` в `bentoSessionStageAtom` (`bb.bento.sessionStage.v1`) с `projectDefaults`, `threadOverrides` и чистыми хелперами `resolveSessionMode`, `setSessionMode`, `setProjectDefaultSessionMode`, `clearSessionModeOverride` (+ юнит-тесты `session-stage.test.ts`).
+- **3-уровневый Компас + переключатель режимов (`BentoTopCompass.tsx`, `BentoSessionArtifactBar.tsx`):** на маршрутах тредов отображаются хлебные крошки `Офис › <Проект ▾> › <Заголовок треда>` (с быстрым переходом в проект и поповером переключения проекта), сегментированный переключатель `Диалог` | `Сплит` | `Артефакт` с кнопкой закрепления режима по умолчанию для проекта, доступ к `Пульсу` и тумблеру `Классика / Bento`. Тяжёлый левый сайдбар скрыт на Уровне 3 в режиме Bento, классический режим v1 полностью сохранён.
+- **Связка со столом треда (`ThreadDetailView.tsx`, `AppLayout.tsx`):**
+  - `Диалог` (`chat`) — фокус на разговоре, боковая панель скрыта;
+  - `Сплит` (`split`) — сцепленный 2-слотовый стол (диалог + боковая панель / вкладки плагинов, открывает панель если была закрыта);
+  - `Артефакт` (`artifact`) — панель артефакта разворачивается на всю ширину с сохранением состояния диалога и компактной нижней панелью возврата (`← Вернуться к диалогу` / `Сплит`).
+  - Горячие клавиши (`panel.toggle`, `panel.fullScreen.toggle`, `panel.close`), `CommandPalette` и `NotificationCenter` сохранены и синхронизируются с режимом Bento.
+- **Исправлен `+ Новый тред` из Офиса и Проекта (`openNewThread.ts`, `useOpenNewThread.ts`, `compose-route.ts`, `App.tsx`, `LegacyProjectComposeRedirect.tsx`):** явный параметр `?compose=1` открывает реальный `SplitWorkspaceRoute` / `RootComposeView` с предвыбранным `projectId` при запуске из кабинета проекта, 3-уровневым компасом (`Офис › <Проект> › Новый тред`) и кнопкой `← Назад в Bento`.
+
+### Этап 4 — Финальная полировка, оптимизация бандла и скилл для виджетов ✅
+- **Оптимизация boot-бандла без FOUC:**
+  - `@fontsource-variable/onest` и `bento.css` вынесены из глобального `apps/app/src/app.css` в ленивые модули Bento (`BentoTopCompass.tsx`, `OfficeBentoView.tsx`, `ProjectBentoView.tsx`, `BentoSessionArtifactBar.tsx`), при этом 6-строчное правило скрытия левого сайдбара (`[data-bento-office="true"]`, `[data-bento-hide-sidebar="true"]`) оставлено в `app.css` для мгновенного первого рендера без мерцания. Начальный CSS `index-*.css` сократился с `335 KB raw (41 KB brotli)` до `322 KB raw (39 KB brotli)` (`-13 KB raw / -2 KB brotli`), а `bento-*.css` (`12 KB raw / 2.7 KB brotli`) грузится асинхронно только с Bento-экранами.
+  - Создан лёгкий модуль `apps/app/src/lib/bento/stage-atoms.ts` (`lastBentoRouteAtom`, `bentoSessionStageAtom`) с реэкспортом из `atoms.ts`; `AppLayout.tsx`, `ThreadDetailView.tsx` и `useResolvedBentoSessionMode.ts` переведены на него. Это убрало `office-catalog.ts` и `atoms.ts` из boot JS-чанка: boot payload снизился с `1768.4 KB raw / 439.5 KB brotli` до `1765.0 KB raw / 439.2 KB brotli` (`-3.4 KB raw / -0.3 KB brotli`).
+  - Итоговый замер `node scripts/check-bundle-budget.mjs`: `PluginFrontend` (`215.2 / 254.0 KB brotli`), `ThreadPage` (`490.1 / 681.6 KB brotli`) и `NewThreadPage` (`260.1 / 421.4 KB brotli`) уверенно в бюджете; по boot payload остаётся дельта `+37.0 KB raw / +9.2 KB brotli` относительно порога `bundle-budget.json` (`1728.0 KB / 430.0 KB`), в основном за счёт предсуществующего на `main` коммита `040269e34` (`ThemeBackdrop.tsx`, `theme-builder.ts`, `sidebarFocusMode.ts`).
+- **Скилл для агентов (`.agents/skills/bb-bento-widgets/SKILL.md`):** создан компактный гайд с контрактом `app.slots.bentoWidget(...)` (`id`, `title`, `icon`, `scopes`, `sizes`, `minCols`, `openTarget`, `render`), моделью изоляции (`BentoTileShell` + `BentoTileErrorBoundary` + `PluginSlotMount`), правилами `@container bento-tile`, CSS-токенами BB (`--surface-raised`, `--border`, `--primary`, `--radius`), `<experimental_Icon />` без эмодзи, правилами движения `emil-design-eng` (`--bb-ease-out`, GPU-only `transform`/`opacity`, `:active { transform: scale(0.97) }`, без `transition: all`) и минимальным TypeScript/React-примером с `defineRpcContract` + `experimental_useRpcQuery`.
+- **Финальные проверки:**
+  - `oxlint`: 0 предупреждений и 0 ошибок на всех 36 Bento/изменённых файлах `apps/app` и 3 изменённых runtime/contract файлах `packages/plugin-sdk`.
+  - `pnpm exec tsc6 --noEmit` (`apps/app`): 0 новых ошибок (только 3 предсуществующие ошибки на `main`).
+  - `vitest`: `apps/app` — 13/13 файлов (75/75 тестов, включая `app.css.test.ts`, `vite-font-preload.test.ts`, `ThreadDetailView.bento.test.tsx`, `AppLayout.test.tsx`, `AppSidebar.test.tsx`); `packages/plugin-sdk` — 44/44 файлов (453/453 тестов).
+  - `pnpm --filter @bb/app build`: сборка зелёная (`precompressed 479 files`).
+
+---
+
+## 2. Что стоит обсудить вместе после сборки каркаса
+
+- **Правки с живого теста — Приоритет #2 (полиш-проход выполнен ✅):**
+  1. ✅ **Свободный ресайз перетягиванием за уголок (drag-resize handle) + снятие потолка по строкам:** добавлен тактильный handle в правом нижнем углу (`BentoTileShell.tsx`, `data-testid="bento-resize-handle-..."`, `bento.css`) с live-прилипанием по сетке (`minCols..tierCols - x + 1` и `minRows..6`); в `grid-math.ts`, `office-catalog.ts` и `project-catalog.ts` снят потолок строк (`office-quick-actions` и `project-quick-actions` получили `[[4, 1], [3, 1], [6, 1], [2, 2], [2, 3]]` с `align-content: start` и адаптацией `@container` без растягивания кнопок).
+  2. ✅ **Кнопка «Автолайаут» (мгновенная плотная упаковка сетки без дыр):** добавлен детерминированный алгоритм `autoLayoutPlacements(placements, widgetsById, tierCols)` в `grid-math.ts` (горизонтальные полосы с суммой ровно `tierCols`, уважением `minCols`/`minRows`, без дыр и зубцов за <1мс) и кнопка `Автолайаут` (`data-testid="bento-autolayout-btn"`) в `BentoTopCompass.tsx` в режиме `Сетка`.
+  3. ✅ **Кнопки истории «← / →» (Назад / Вперёд) в шапке вместо «← Назад в Bento»:** кнопка «← Назад в Bento» полностью удалена из `BentoTopCompass.tsx`; слева перед хлебными крошками добавлены компактные монохромные стрелки `←` / `→` (`data-testid="bento-nav-back"`, `data-testid="bento-nav-forward"`, `navigate(-1)` / `navigate(1)`) с `scale(0.97)` и тултипами «Назад» / «Вперёд».
+  4. ✅ **Свободная 2D-расстановка плиток по координатам `(x, y)` (без принудительного прилипания к верху):** `BentoTilePlacement` расширен `x?: number; y?: number;`, старые раскладки без `(x, y)` автоматически гидратируются в `grid-math.ts` (`hydratePlacements2D`, `moveTileTo2D`, `resizeTileTo2D`); в `BentoGrid.tsx` и `bento.css` убран `grid-auto-flow: dense`, плитки рендерятся по явным `gridColumn`/`gridRow`, перетаскивание двигает плитку на любые `(x, y)` (включая пустые строки-разделители) и сдвигает вниз только реально пересекающиеся плитки, а в режиме `Сетка` отображается фоновая сетка ячеек (`Math.max(6, maxBottomRow + 2) × cols`) и live-превью привязки.
+  5. ✅ **Экран «Все проекты» (`/projects`) + Избранные на виджете Офиса:** добавлен `bentoFavoriteProjectIdsAtom` (`bb.bento.favoriteProjects.v1`), создан экран `ProjectsIndexView.tsx` на маршруте `/projects` (поиск, `+ Добавить проект`, звёздочка Избранного, счётчик тредов, индикатор внимания, вход в `/projects/:projectId` в 1 клик); в `OfficeBentoView.tsx` и `office-catalog.ts` `↗` ведёт на `/projects`, виджет показывает избранные проекты (до 5 шт., с дефолтом первых 5 при пустом списке) и кнопку `Все проекты →`.
+  6. ✅ **Единый чистый хром на вкладках плагинов (`/plugins/*`, `/skills/*`, `/projects`):** в `AppLayout.tsx` `BentoTopCompass` и `data-bento-hide-sidebar="true"` (без `SidebarTriggerOverlay`) расширены на `/projects`, `/plugins/*` и `/skills/*`; в `SplitThreadArea.tsx` (`NonThreadPaneContent`) и `PluginPanelView.tsx` при активном `BentoCompassActiveContext` скрыта дублирующая пилюля заголовка (`[data-header-pill="center"]`) с сохранением функциональных кнопок действий плагина, а `BentoTopCompass` показывает `Офис › Все проекты` / `Офис › Навыки` / `Офис › <Плагин>`.
+- **Правки с живого теста (приоритет #1 — полиш-проход выполнен ✅):**
+  1. ✅ **Парящая правая панель в Сплите:** убраны внешняя граница `border-l` на плавающем острове (`[data-secondary-panel-island]`, `left`/`right`/`top`/`bottom` по `0.5rem`) и сквозная вертикальная полоса `PanelResizeHandle` в состоянии покоя (показывается только короткий центрированный pill-индикатор при hover/drag).
+  2. ✅ **Упрощение Уровня 3 и удаление дубля заголовка:** убран тройной переключатель `Диалог | Сплит | Артефакт` и нижний оверлей `BentoSessionArtifactBar`; в `BentoTopCompass` добавлен чистый тумблер правой панели «Панель»; в `ThreadDetailHeader` / `SplitWorkspaceSecondaryPanelHost` скрыта дублирующая плавающая пилюля заголовка треда (`[data-header-pill="center"]`) и дубль кнопки панели, а меню действий `...` перенесено в правую группу.
+  3. ✅ **Возврат из «Классики» в Bento:** добавлена кнопка `Bento` (`GridView`, тултип «Вернуться в Bento») прямо внутрь свёрнутого плавающего фокус-острова левого сайдбара (`AppSidebar.tsx`, `col-start-1 row-start-2`), при сохранении кнопки в футере развёрнутого сайдбара.
+  4. ✅ **Выбор размера плитки в режиме `Сетка` + `Enter` / `Esc` для «Готово»:** кнопка `w×h` заменена на origin-aware Radix `Popover` со всеми допустимыми размерами (`w <= tierCols`, `w >= minCols`, `h >= minRows`) и отметкой активного; нажатие `Escape` или `Enter` (вне открытого поповера/диалога и полей ввода) чисто завершает режим редактирования, а фокус триггера размера сбрасывается после выбора.
+  5. ✅ **Системная защита от обрезания и сжатия внутри плиток (`minRows` + `h=1` compact-режим + safe-area):** добавлен `minRows` в `BentoWidgetMeta`, `PluginBentoWidgetRegistration` (`plugin-sdk`), `grid-math.ts` и каталоги; `.bb-bento-tile-body` получил `min-height: 0; overflow-y: auto; overflow-x: hidden;`; `BentoTileErrorBoundary` и `AutoAdaptedPluginBentoWidgetBody` получили однострочный горизонтальный compact-режим при `rows === 1` / `height === 1`.
+  6. ✅ **Запрет на растягивание кнопок (`БЫСТРЫЕ ДЕЙСТВИЯ` + `SKILL.md`):** `.bb-bento-quick-grid` переведён на `align-items: start; align-content: start;`, кнопки действий зафиксированы на `38px` (`h-[38px]`) с иконкой, текстом и опциональным хоткеем справа; `sizes` для `office-quick-actions` и `project-quick-actions` ограничены однострочными (`h = 1`); правила `minRows`, `h=1 vs h>=2` и фиксированной высоты кнопок задокументированы в `.agents/skills/bb-bento-widgets/SKILL.md`.
+- **Живой просмотр и перехват дочерних сессий / субагентов (Уровень 3):** когда верхнеуровневый агент (оркестратор) запускает субагента или дочернюю сессию, пользователь должен видеть не просто «working», а живую кнопку/плашку дочерней сессии. Клик открывает её в правом слоте (Сплит), где в реальном времени видно действия нижнеуровневой модели, и пользователь может сам дописать туда сообщение / перехватить диалог наравне с оркестратором.
+- **Кастомизация слотов на Уровне 3 («Стол сессии»):** оставить на будущее возможность базово настраивать слоты внутри сессии (например, диалог + 2 стековых слота справа: встроенный браузер сверху и дерево файлов снизу) — окончательный формат определим после реального опыта работы в v2.
+- **Две параллельные сессии рядом на одном экране (Split Chats):** возможность открыть два чата бок о бок на Уровне 3 (как в рамках одного проекта, так и из двух разных проектов), чтобы не пропадала пустая ширина экрана. *(В BB под капотом уже есть `splitLayoutAtom` / `SplitThreadArea` — останется красиво вывести кнопку «Открыть чат рядом» и выбор сессии.)*
+- **Визуальная полировка самих виджетов:** сейчас виджеты собраны как чистый функциональный каркас A1. Нужно отдельно проработать их «начинку» (плотность, интерактивные микро-контролы, графики/индикаторы, читаемость при пустых состояниях).
+- **Кастомные тактильные macOS-папки для проектов:** отображать проекты в виде объёмных папок (как в macOS, с язычком, светотенью и подписью снизу), на которые можно наложить любую встроенную текстуру (кожа, металл, карбон и т.д.) или свою картинку/иконку через SVG-маску.
+- **Чаты-оркестраторы на уровне Офиса и на уровне Проекта (плагин с Bento-виджетом):**
+  - **Уровень 1 (Глава офиса / Hermes / Orchestrator):** верхнеуровневый чат поверх всех проектов (в т.ч. на моделях *Neon Orchestrator / Hydrogen Orchestrator* и с внешними каналами вроде Telegram / Mobile) — видит все проекты, запускает/координирует сессии, показывает ротацию важных сводок (3–5 сообщений).
+  - **Уровень 2 (Оркестратор проекта):** верхнеуровневый чат внутри конкретного проекта — видит все сессии этого проекта, может заглянуть в них, отправить промпт в подходящую существующую сессию или запустить новую под задачу (нативно поверх BB `bb thread` API).
+  - Решить формат для обоих: встроенный виджет на Bento-сетке, всплывающее окно/поповер или оба варианта сразу.
+- **Пресеты (Архетипы проектов):** какие именно стартовые шаблоны заведём после изучения установленных плагинов (`Код`, `Документы / Дело`, `Креатив / Студия`, `Гибрид`, `Пустой`).
+- **Синхронизация раскладок с сервером:** сейчас раскладки лежат в `localStorage` (`bb.bento.layouts.v1`). Стоит решить, переносим ли их в серверные `ui-preferences` (Zod) для синхронизации между устройствами/браузерами.
+- **Стекло (Glass) и темы v1:** как красиво доработать режим Glass без «неон-слопа» поверх Bento-плиток, когда дойдём до этапа полировки тем.
+
+---
+
+## 3. Технический бэклог / что улучшить дальше
+
+- **Boot payload (`+37.0 KB raw / +9.2 KB brotli` сверх `1728.0 KB / 430.0 KB` в `bundle-budget.json`):** в Этапе 4 `bento.css` + `@fontsource-variable/onest` перенесены в ленивые Bento-чанки (`-13 KB raw / -2 KB brotli` в `index-*.css`), а `office-catalog.ts` и `atoms.ts` выведены с boot-пути через `stage-atoms.ts` (`-3.4 KB raw / -0.3 KB brotli` в boot JS). Основной остаток сверх порога тянется из предсуществующего на `main` коммита `040269e34` (`ThemeBackdrop.tsx`, `theme-builder.ts`) — нужно решить, выносить ли `theme-builder.ts` / тяжёлые темы за lazy import или пересмотреть порог в `bundle-budget.json` на базе `main`.
+- **Визуальное тестирование на всех ширинах:** прогнать скриншоты на `1000px` (`sm6`), `1440px` (`md8`), `1920px` (`lg10`) и проверить адаптивность `@container` внутри каждой плитки.
+- **3 предсуществующих TS-ошибки на `main`:** `FilePreview.test.tsx`, `useLiveFileOpenTargets.ts`, `theme-builder.ts` (не из нашей ветки — не трогаем без отдельного запроса).

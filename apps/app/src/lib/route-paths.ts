@@ -136,12 +136,15 @@ export function isSkillsRoutePath(pathname: string): boolean {
   );
 }
 
+export const PROJECTS_ROUTE_PATH = "/projects";
+
 const ABSOLUTE_HTTP_URL_PATTERN = /^https?:\/\//iu;
 
 export function isRoutePath({ path }: IsRoutePathArgs): boolean {
   const pathname = stripRoutePathSuffix(path);
-  return ROUTE_PATTERNS.some(
-    (pattern) => matchPath(pattern, pathname) !== null,
+  return (
+    pathname === PROJECTS_ROUTE_PATH ||
+    ROUTE_PATTERNS.some((pattern) => matchPath(pattern, pathname) !== null)
   );
 }
 

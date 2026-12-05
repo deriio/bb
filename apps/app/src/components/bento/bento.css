@@ -1,0 +1,499 @@
+@import "@fontsource-variable/onest";
+
+/* BB v2 — A1 Precision Graphite Bento Surface & Motion Tokens */
+
+:root {
+  --bb-bento-font-sans:
+    "Onest Variable", "Inter Variable", -apple-system, BlinkMacSystemFont,
+    sans-serif;
+  --bb-bento-shell-radius: 18px;
+  --bb-bento-tile-radius: 12px;
+  --bb-bento-inner-radius: 8px;
+  --bb-bento-compass-height: 40px;
+
+  --bb-bento-canvas: var(--canvas);
+  --bb-bento-tile-bg: color-mix(
+    in oklab,
+    var(--surface-raised-solid, var(--card)) 88%,
+    var(--canvas)
+  );
+  --bb-bento-tile-bg-hover: color-mix(
+    in oklab,
+    var(--ink) 4.5%,
+    var(--bb-bento-tile-bg)
+  );
+  --bb-bento-tile-border: color-mix(in oklab, var(--border) 78%, transparent);
+  --bb-bento-tile-border-hover: color-mix(
+    in oklab,
+    var(--ink) 22%,
+    var(--canvas)
+  );
+  --bb-bento-tile-specular: color-mix(in oklab, white 55%, transparent);
+  --bb-bento-divider: color-mix(in oklab, var(--border) 55%, transparent);
+  --bb-bento-shadow:
+    inset 0 1px 0 0 var(--bb-bento-tile-specular),
+    0 2px 10px -4px color-mix(in oklab, var(--ink) 8%, transparent);
+  --bb-bento-shadow-hover:
+    inset 0 1px 0 0 var(--bb-bento-tile-specular),
+    0 10px 26px -12px color-mix(in oklab, var(--ink) 16%, transparent);
+}
+
+.dark {
+  --bb-bento-tile-bg: color-mix(
+    in oklab,
+    var(--ink) 3.8%,
+    var(--canvas)
+  );
+  --bb-bento-tile-bg-hover: color-mix(
+    in oklab,
+    var(--ink) 6.5%,
+    var(--canvas)
+  );
+  --bb-bento-tile-border: rgba(255, 255, 255, 0.075);
+  --bb-bento-tile-border-hover: rgba(255, 255, 255, 0.14);
+  --bb-bento-tile-specular: rgba(255, 255, 255, 0.045);
+  --bb-bento-divider: rgba(255, 255, 255, 0.06);
+  --bb-bento-shadow:
+    inset 0 1px 0 0 var(--bb-bento-tile-specular),
+    0 4px 16px -8px rgba(0, 0, 0, 0.5);
+  --bb-bento-shadow-hover:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.07),
+    0 14px 32px -14px rgba(0, 0, 0, 0.68);
+}
+
+.bb-bento-shell {
+  font-family: var(--bb-bento-font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.bb-bento-mono {
+  font-family: var(--font-mono);
+}
+
+/* Top Compass Bar (40px) */
+.bb-bento-compass {
+  height: var(--bb-bento-compass-height);
+  min-height: var(--bb-bento-compass-height);
+  font-family: var(--bb-bento-font-sans);
+  font-variant-numeric: tabular-nums;
+  border-bottom: 1px solid var(--bb-bento-divider);
+  background-color: color-mix(
+    in oklab,
+    var(--bb-bento-canvas) 88%,
+    transparent
+  );
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+/* Bento Grid Container */
+.bb-bento-grid-wrapper {
+  width: 100%;
+  max-width: 2400px;
+  margin: 0 auto;
+}
+
+.bb-bento-grid {
+  position: relative;
+  display: grid;
+  grid-auto-rows: clamp(124px, 14vh, 160px);
+  align-items: stretch;
+}
+
+.bb-bento-grid-cell-guide {
+  z-index: 0;
+  min-width: 0;
+  min-height: 0;
+  pointer-events: none;
+  border-radius: var(--bb-bento-tile-radius);
+  border: 1px dashed color-mix(in oklab, var(--bb-bento-tile-border) 75%, transparent);
+  background-color: color-mix(in oklab, var(--ink) 1.5%, transparent);
+}
+
+.bb-bento-grid-preview {
+  z-index: 5;
+  min-width: 0;
+  min-height: 0;
+  pointer-events: none;
+  border-radius: var(--bb-bento-tile-radius);
+  border: 1.5px dashed color-mix(in oklab, var(--primary) 65%, transparent);
+  background-color: color-mix(in oklab, var(--primary) 9%, transparent);
+  transition:
+    opacity 120ms var(--bb-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+/* Precision Graphite Tile */
+.bb-bento-tile {
+  container-type: inline-size;
+  container-name: bento-tile;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--bb-bento-tile-radius);
+  border: 1px solid var(--bb-bento-tile-border);
+  background-color: var(--bb-bento-tile-bg);
+  box-shadow: var(--bb-bento-shadow);
+  font-family: var(--bb-bento-font-sans);
+  font-variant-numeric: tabular-nums;
+  transition:
+    transform 180ms var(--bb-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    border-color 160ms var(--bb-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    background-color 160ms var(--bb-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    opacity 160ms var(--bb-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+.bb-bento-tile[data-dragging="true"] {
+  z-index: 30;
+  opacity: 0.92;
+  border-color: color-mix(in oklab, var(--primary) 55%, transparent);
+  transition:
+    border-color 160ms var(--bb-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    background-color 160ms var(--bb-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    opacity 160ms var(--bb-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+.bb-bento-tile[data-resizing="true"] {
+  z-index: 30;
+  border-color: color-mix(in oklab, var(--primary) 65%, transparent);
+}
+
+.bb-bento-resize-handle {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  z-index: 10;
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  width: 22px;
+  height: 22px;
+  padding: 4px;
+  border-radius: 6px;
+  cursor: nwse-resize;
+  touch-action: none;
+  color: var(--muted-foreground);
+  opacity: 0.72;
+  transition:
+    transform 140ms var(--bb-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    color 140ms var(--bb-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    background-color 140ms var(--bb-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    opacity 140ms var(--bb-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bb-bento-resize-handle:hover {
+    opacity: 1;
+    color: var(--primary);
+    background-color: var(--state-hover);
+  }
+}
+
+.bb-bento-resize-handle:active {
+  opacity: 1;
+  color: var(--primary);
+  transform: scale(0.95);
+}
+
+.bb-bento-tile[data-edit-mode="true"] {
+  border-style: dashed;
+  border-color: color-mix(in oklab, var(--primary) 35%, var(--bb-bento-tile-border));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bb-bento-tile:hover {
+    border-color: var(--bb-bento-tile-border-hover);
+    background-color: var(--bb-bento-tile-bg-hover);
+    box-shadow: var(--bb-bento-shadow-hover);
+  }
+}
+
+.bb-bento-tile-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px 8px;
+  min-height: 36px;
+  flex-shrink: 0;
+}
+
+.bb-bento-kicker {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+  line-height: 1.2;
+}
+
+.bb-bento-headline {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: var(--foreground);
+  line-height: 1.25;
+}
+
+.bb-bento-kpi {
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.bb-bento-tile-body {
+  display: flex;
+  flex: 1 1 0%;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0 14px 14px;
+}
+
+/* Tabular Row Separation inside Tiles */
+.bb-bento-row-list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1 1 0%;
+  overflow-y: auto;
+}
+
+.bb-bento-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 6px 8px;
+  margin: 0 -8px;
+  border-radius: var(--bb-bento-inner-radius);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--foreground);
+  text-align: left;
+  transition:
+    transform 140ms var(--bb-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    background-color 140ms var(--bb-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+.bb-bento-row + .bb-bento-row {
+  position: relative;
+}
+
+.bb-bento-row + .bb-bento-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 8px;
+  right: 8px;
+  height: 1px;
+  background-color: var(--bb-bento-divider);
+  pointer-events: none;
+}
+
+.bb-bento-row:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bb-bento-row:hover {
+    background-color: var(--state-hover);
+  }
+  .bb-bento-row:hover::before,
+  .bb-bento-row:hover + .bb-bento-row::before {
+    opacity: 0;
+  }
+}
+
+/* Tactile Pressables & Expand Affordance */
+.bb-bento-pressable {
+  transition:
+    transform 140ms var(--bb-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    background-color 140ms var(--bb-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    border-color 140ms var(--bb-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    opacity 140ms var(--bb-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+.bb-bento-pressable:active {
+  transform: scale(0.97);
+}
+
+/* Segmented Session Mode Switcher (Level 3 Compass) */
+.bb-bento-segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 28px;
+  padding: 2px;
+  border-radius: var(--bb-bento-inner-radius);
+  border: 1px solid var(--bb-bento-tile-border);
+  background-color: var(--bb-bento-tile-bg);
+}
+
+.bb-bento-segment {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+  transition:
+    transform 140ms var(--bb-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    background-color 140ms var(--bb-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    color 140ms var(--bb-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+.bb-bento-segment:active {
+  transform: scale(0.97);
+}
+
+.bb-bento-segment[data-active="true"] {
+  background-color: var(--surface-raised-solid, var(--surface-raised, var(--card)));
+  color: var(--foreground);
+  box-shadow: inset 0 1px 0 0 var(--bb-bento-tile-specular);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bb-bento-segment:not([data-active="true"]):hover {
+    color: var(--foreground);
+    background-color: var(--state-hover);
+  }
+}
+
+/* Compact Return-to-Chat Bar in Artifact Focus Mode */
+.bb-bento-artifact-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 12px;
+  font-family: var(--bb-bento-font-sans);
+  font-variant-numeric: tabular-nums;
+  border-top: 1px solid var(--bb-bento-divider);
+  background-color: color-mix(
+    in oklab,
+    var(--bb-bento-canvas) 92%,
+    transparent
+  );
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.bb-bento-expand-icon {
+  transition: transform 160ms var(--bb-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bb-bento-expand-btn:hover .bb-bento-expand-icon {
+    transform: translate(1.5px, -1.5px);
+  }
+}
+
+/* Origin-Aware Popover Motion (scale 0.96 -> 1) */
+@keyframes bb-bento-popover-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes bb-bento-popover-out {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+.bb-bento-popover {
+  font-family: var(--bb-bento-font-sans);
+  font-variant-numeric: tabular-nums;
+  transform-origin: var(--radix-popover-content-transform-origin, top right);
+  border-radius: var(--bb-bento-tile-radius);
+  border-color: var(--bb-bento-tile-border);
+}
+
+.bb-bento-popover[data-state="open"] {
+  animation: bb-bento-popover-in 160ms
+    var(--bb-ease-out, cubic-bezier(0.23, 1, 0.32, 1)) forwards;
+}
+
+.bb-bento-popover[data-state="closed"] {
+  animation: bb-bento-popover-out 130ms
+    var(--bb-ease-out, cubic-bezier(0.23, 1, 0.32, 1)) forwards;
+}
+
+/* Container-Driven Widget Density Adaptation */
+@container bento-tile (max-width: 280px) {
+  .bb-bento-tile-header {
+    padding: 10px 12px 6px;
+  }
+
+  .bb-bento-tile-body {
+    padding: 0 12px 12px;
+  }
+
+  .bb-bento-hide-narrow {
+    display: none;
+  }
+}
+
+.bb-bento-quick-grid {
+  display: grid;
+  align-items: start;
+  align-content: start;
+  gap: 6px;
+}
+
+@container bento-tile (min-width: 460px) {
+  .bb-bento-quick-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@container bento-tile (min-width: 241px) and (max-width: 459px) {
+  .bb-bento-quick-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container bento-tile (max-width: 240px) {
+  .bb-bento-quick-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bb-bento-tile,
+  .bb-bento-row,
+  .bb-bento-pressable,
+  .bb-bento-segment,
+  .bb-bento-expand-icon {
+    transition-property: opacity, background-color, border-color, color;
+    transform: none !important;
+  }
+
+  .bb-bento-popover[data-state="open"],
+  .bb-bento-popover[data-state="closed"] {
+    animation: none;
+  }
+}

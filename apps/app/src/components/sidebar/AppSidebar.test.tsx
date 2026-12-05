@@ -17,6 +17,7 @@ import {
   sidebarNavigationProviderAtom,
   useResolvedSidebarNavigation,
 } from "./sidebarNavigationProvider";
+import { bentoWorkspaceEnabledAtom } from "@/lib/bento/enabled-atom";
 
 vi.mock("@/components/commands/AppCommandProvider", () => ({
   useAppCommandHandler: () => {},
@@ -176,5 +177,30 @@ describe("AppSidebar", () => {
 
     const panel = document.querySelector<HTMLElement>('[data-sidebar="panel"]');
     expect(panel?.dataset.sidebarCompactIsland).toBeUndefined();
+  });
+
+  it("shows a return-to-Bento button inside the collapsed rail island in Classic mode", () => {
+    const store = createStore();
+    store.set(sidebarNavigationProviderAtom, "navigation/rail");
+    store.set(bentoWorkspaceEnabledAtom, false);
+
+    render(
+      <Provider store={store}>
+        <MemoryRouter initialEntries={["/projects/p1/threads/t1"]}>
+          <CompactViewportOverrideProvider isCompactViewport={false}>
+            <TooltipProvider>
+              <SidebarProvider defaultOpen={false} collapsedRailWidth="48px">
+                <Harness />
+              </SidebarProvider>
+            </TooltipProvider>
+          </CompactViewportOverrideProvider>
+        </MemoryRouter>
+      </Provider>,
+    );
+
+    const railReturnButton = screen.getByTestId("sidebar-rail-bento-return");
+    expect(railReturnButton).toBeDefined();
+    fireEvent.click(railReturnButton);
+    expect(store.get(bentoWorkspaceEnabledAtom)).toBe(true);
   });
 });

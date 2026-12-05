@@ -16,6 +16,7 @@ export interface NewThreadOptions {
   hostId?: string;
   split?: boolean;
   replace?: boolean;
+  compose?: boolean;
 }
 
 export interface OpenNewThreadArgs extends NewThreadOptions {
@@ -69,7 +70,11 @@ export function openNewThread({
     alreadyOpen = placed.alreadyOpen;
   }
   const state = newThreadRouteState(options);
-  void navigate(getRootComposeRoutePath(), {
+  const targetRoute =
+    options.compose === true
+      ? `${getRootComposeRoutePath()}?compose=1`
+      : getRootComposeRoutePath();
+  void navigate(targetRoute, {
     ...(options.replace === true || alreadyOpen ? { replace: true } : {}),
     ...(Object.keys(state).length > 0 ? { state } : {}),
   });

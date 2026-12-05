@@ -10,6 +10,7 @@ import { useAtomValue } from "jotai";
 import { Panel } from "react-resizable-panels";
 import { cn } from "@bb/shared-ui/lib/utils";
 import { preloadTerminalModules } from "@/components/thread/terminal/terminal-modules";
+import { useIsSidebarFramed } from "@/components/ui/sidebar.js";
 import { CHROME_ROW_HEIGHT_CLASS } from "@/lib/bb-desktop";
 import { CORE_PLUGIN_ID } from "@bb/domain";
 import type { ExperimentalThreadTabProps } from "@get-bb/plugin-sdk";
@@ -38,6 +39,7 @@ function ThreadSecondaryPanelInlinePlaceholder({
   resizablePanelId,
   children,
 }: ThreadSecondaryPanelInlinePlaceholderProps) {
+  const isFramed = useIsSidebarFramed();
   const minimumSize = useSecondaryPanelMinimum();
   const persistedWidthPercent = useAtomValue(
     useContext(SecondaryPanelWidthPercentAtomContext),
@@ -61,7 +63,7 @@ function ThreadSecondaryPanelInlinePlaceholder({
       className={cn(
         "min-w-0",
         `relative transition-[flex-grow,flex-basis] ${PANEL_COLLAPSE_TRANSITION_CLASS}`,
-        isOpen && !isConversationCollapsed && "border-l border-border-seam",
+        isFramed && isOpen && !isConversationCollapsed && "border-l border-border-seam",
       )}
       data-testid="thread-secondary-panel-placeholder"
     >

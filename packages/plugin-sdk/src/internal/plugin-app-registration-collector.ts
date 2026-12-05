@@ -18,6 +18,8 @@ import type {
   PluginEnvironmentProviderInputsRegistration,
   PluginMachineProviderInputsRegistration,
   PluginFileOpenerRegistration,
+  PluginBentoWidgetRegistration,
+  PluginBentoWidgetScope,
   PluginHomepageSectionRegistration,
   PluginCommandRegistration,
   ExperimentalComposerCommandRegistration,
@@ -374,8 +376,12 @@ function collectMessageActionSurfaces(
   return MESSAGE_ACTION_SURFACES.filter((surface) => value.includes(surface));
 }
 
+const BENTO_WIDGET_SCOPES: ReadonlySet<unknown> =
+  new Set<PluginBentoWidgetScope>(["office", "project", "session"]);
+
 export interface CollectedPluginAppRegistrations {
   homepageSections: PluginHomepageSectionRegistration[];
+  bentoWidgets: PluginBentoWidgetRegistration[];
   settingsSections: PluginSettingsSectionRegistration[];
   appOverlays: ExperimentalAppOverlayRegistration[];
   setupGuideSections: InternalDoNotUseSetupGuideSectionRegistration[];
@@ -515,6 +521,7 @@ export function collectPluginAppRegistrations(
   const sidebarFooterItems: CollectedSidebarFooterItem[] = [];
   const collected: CollectedPluginAppRegistrations = {
     homepageSections: [],
+    bentoWidgets: [],
     settingsSections: [],
     appOverlays: [],
     setupGuideSections: [],
@@ -569,6 +576,7 @@ export function collectPluginAppRegistrations(
   sidebarFooterItemsByRegistrationSet.set(collected, sidebarFooterItems);
   const seenIds = {
     homepageSection: new Set<string>(),
+    bentoWidget: new Set<string>(),
     settingsSection: new Set<string>(),
     appOverlay: new Set<string>(),
     setupGuideSection: new Set<string>(),
@@ -832,6 +840,97 @@ export function collectPluginAppRegistrations(
           id,
           title: requireNonEmptyString(kind, "title", registration.title),
           component: requireComponent(kind, registration.component),
+        });
+      },
+      bentoWidget(registration) {
+        const kind = "slots.bentoWidget";
+        const id = requireSlotId(kind, registration?.id);
+        requireUniqueId(kind, seenIds.bentoWidget, id);
+        const title = requireNonEmptyString(kind, "title", registration.title);
+        const icon =
+          registration.icon !== undefined
+            ? requireNonEmptyString(kind, "icon", registration.icon)
+            : undefined;
+        if (!Array.isArray(registration.scopes) || registration.scopes.length === 0) {
+          throw new Error(
+            `${kind}: "scopes" must be a non-empty array of "office", "project", or "session"`,
+          );
+        }
+        const scopes: PluginBentoWidgetScope[] = [];
+        for (const scope of registration.scopes) {
+          if (!BENTO_WIDGET_SCOPES.has(scope)) {
+            throw new Error(
+              `${kind}: invalid scope ${JSON.stringify(scope)}`,
+            );
+          }
+          if (!scopes.includes(scope as PluginBentoWidgetScope)) {
+            scopes.push(scope as PluginBentoWidgetScope);
+          }
+        }
+        let sizes: readonly (readonly [number, number])[] | undefined;
+        if (registration.sizes !== undefined) {
+          if (!Array.isArray(registration.sizes) || registration.sizes.length === 0) {
+            throw new Error(
+              `${kind}: "sizes" must be a non-empty array of [w, h] tuples when set`,
+            );
+          }
+          sizes = registration.sizes.map((pair) => {
+            if (
+              !Array.isArray(pair) ||
+              pair.length !== 2 ||
+              typeof pair[0] !== "number" ||
+              typeof pair[1] !== "number" ||
+              !Number.isFinite(pair[0]) ||
+              !Number.isFinite(pair[1]) ||
+              pair[0] < 1 ||
+              pair[1] < 1
+            ) {
+              throw new Error(
+                `${kind}: each size in "sizes" must be a [w, h] tuple of positive numbers`,
+              );
+            }
+            return [Math.floor(pair[0]), Math.floor(pair[1])] as const;
+          });
+        }
+        let minCols: number | undefined;
+        if (registration.minCols !== undefined) {
+          if (
+            typeof registration.minCols !== "number" ||
+            !Number.isFinite(registration.minCols) ||
+            registration.minCols < 1
+          ) {
+            throw new Error(`${kind}: "minCols" must be a positive number when set`);
+          }
+          minCols = Math.floor(registration.minCols);
+        }
+        let minRows: number | undefined;
+        if (registration.minRows !== undefined) {
+          if (
+            typeof registration.minRows !== "number" ||
+            !Number.isFinite(registration.minRows) ||
+            registration.minRows < 1
+          ) {
+            throw new Error(`${kind}: "minRows" must be a positive number when set`);
+          }
+          minRows = Math.floor(registration.minRows);
+        }
+        const openTarget =
+          registration.openTarget !== undefined
+            ? requireNonEmptyString(kind, "openTarget", registration.openTarget)
+            : undefined;
+        if (typeof registration.render !== "function") {
+          throw new Error(`${kind}: "render" must be a function`);
+        }
+        collected.bentoWidgets.push({
+          id,
+          title,
+          ...(icon !== undefined ? { icon } : {}),
+          scopes,
+          ...(sizes !== undefined ? { sizes } : {}),
+          ...(minCols !== undefined ? { minCols } : {}),
+          ...(minRows !== undefined ? { minRows } : {}),
+          ...(openTarget !== undefined ? { openTarget } : {}),
+          render: registration.render,
         });
       },
       settingsSection(registration) {

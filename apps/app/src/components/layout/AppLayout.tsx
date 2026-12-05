@@ -1,9 +1,9 @@
 import { useCorePageTitle } from "./core-page-title";
-import { type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useTranslation, type TranslatorFn } from "@bb/i18n/react";
-import { atom, useAtom, useAtomValue, useStore } from "jotai";
+import { atom, useAtom, useAtomValue, useSetAtom, useStore } from "jotai";
 import { atomWithStorage } from "jotai/utils";
 import {
   Link,
@@ -100,7 +100,11 @@ import {
   getLegacyProjectComposeRoutePath,
   getRootComposeRoutePath,
   getThreadLocationPath,
+  isPluginsRoutePath,
   isProjectlessProjectId,
+  isSkillsRoutePath,
+  LEGACY_PROJECT_COMPOSE_ROUTE_PATH,
+  PROJECTS_ROUTE_PATH,
   SETTINGS_ROUTE_PATH,
 } from "@/lib/route-paths";
 import { useQuickCreateProjectController } from "@/hooks/useQuickCreateProject";
@@ -134,6 +138,16 @@ import { BackToAppCommandHandler } from "./BackToAppCommandHandler";
 import { HistoryCommandHandlers } from "./HistoryCommandHandlers";
 import { isNonImeKey } from "@bb/shared-ui/lib/ime-keyboard";
 import { getSettingsTargetPath } from "@/components/settings/settings-sections";
+import { BentoCompassActiveContext } from "@/lib/bento/compass-context";
+import { bentoWorkspaceEnabledAtom } from "@/lib/bento/enabled-atom";
+import { lastBentoRouteAtom } from "@/lib/bento/stage-atoms";
+import { isBentoComposeLocation } from "@/lib/bento/compose-route";
+
+const LazyBentoTopCompass = lazy(() =>
+  import("@/components/bento/BentoTopCompass").then((module) => ({
+    default: module.BentoTopCompass,
+  })),
+);
 
 const SIDEBAR_WIDTH_KEY = "bb.sidebar.width";
 const SIDEBAR_OPEN_KEY = "bb.sidebar.open";
@@ -191,6 +205,7 @@ const sidebarOpenAtom = atomWithStorage<boolean>(
 
 interface SidebarStateBridgeProps {
   usesDesktopChrome: boolean;
+  isBentoOffice: boolean;
   children: ReactNode;
 }
 
@@ -199,6 +214,7 @@ type SidebarOpenChangeHandler = (open: boolean) => void;
 
 function SidebarStateBridge({
   usesDesktopChrome,
+  isBentoOffice,
   children,
 }: SidebarStateBridgeProps) {
   const [open, setOpen] = useAtom(sidebarOpenAtom);
@@ -225,6 +241,8 @@ function SidebarStateBridge({
       framed={usesDesktopChrome}
       data-testid="app-layout-root"
       data-app-shell=""
+      data-bento-office={isBentoOffice ? "true" : undefined}
+      data-bento-hide-sidebar={isBentoOffice ? "true" : undefined}
       open={open}
       onOpenChange={handleOpenChange}
     >
@@ -399,13 +417,18 @@ function AppHeader({
   resourceSection,
   usesProjectChromeStyle,
   usesDesktopChrome,
+  bentoEnabled,
+  onEnableBento,
   projectId,
   project,
   pluginPanel,
   pluginPanelChrome,
   pluginPanelSubPath,
   meta,
-}: AppHeaderProps) {
+}: AppHeaderProps & {
+  bentoEnabled: boolean;
+  onEnableBento: () => void;
+}) {
   const { t } = useTranslation();
   const pageTitle = usePageTitleValue();
   const headerBreadcrumbs = pluginPanelChrome
@@ -454,34 +477,64 @@ function AppHeader({
     </div>
   ) : null;
 
-  const actions = pluginPanel ? (
-    <PluginPanelHeaderActions
-      panel={pluginPanel}
-      subPath={pluginPanelSubPath ?? ""}
-    />
-  ) : usesProjectChromeStyle &&
-    projectId &&
-    !isProjectlessProjectId(projectId) ? (
+  const actions = (
     <>
-      <Link
-        to={getSettingsTargetPath({ projectId: projectId })}
-        className={cn(
-          HEADER_ICON_BUTTON_CLASS,
-          "inline-flex items-center justify-center transition-colors",
-          "text-muted-foreground hover:bg-state-hover hover:text-foreground",
-        )}
-        aria-label={t("layout.projSettings", "Project settings")}
-      >
-        <Icon name="Settings" />
-      </Link>
-      {project ? (
-        <ProjectActionsMenu
-          project={project}
-          triggerClassName={HEADER_ICON_BUTTON_CLASS}
+      {pluginPanel ? (
+        <PluginPanelHeaderActions
+          panel={pluginPanel}
+          subPath={pluginPanelSubPath ?? ""}
         />
+      ) : usesProjectChromeStyle &&
+        projectId &&
+        !isProjectlessProjectId(projectId) ? (
+        <>
+          <Link
+            to={getSettingsTargetPath({ projectId: projectId })}
+            className={cn(
+              HEADER_ICON_BUTTON_CLASS,
+              "inline-flex items-center justify-center transition-colors",
+              "text-muted-foreground hover:bg-state-hover hover:text-foreground",
+            )}
+            aria-label={t("layout.projSettings", "Project settings")}
+          >
+            <Icon name="Settings" />
+          </Link>
+          {project ? (
+            <ProjectActionsMenu
+              project={project}
+              triggerClassName={HEADER_ICON_BUTTON_CLASS}
+            />
+          ) : null}
+        </>
       ) : null}
+      {bentoEnabled ? (
+        <Link
+          to="/"
+          data-testid="header-bento-office-link"
+          className={cn(
+            "inline-flex h-7 items-center gap-1 rounded-md border border-border bg-surface-raised px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-state-hover hover:text-foreground",
+            usesDesktopChrome && MACOS_CHROME_CONTROL_NO_DRAG_CLASS,
+          )}
+        >
+          <Icon name="Home" className="size-3.5" aria-hidden="true" />
+          <span>Офис</span>
+        </Link>
+      ) : (
+        <button
+          type="button"
+          data-testid="header-enable-bento-button"
+          onClick={onEnableBento}
+          className={cn(
+            "inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-border bg-surface-raised px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-state-hover hover:text-foreground",
+            usesDesktopChrome && MACOS_CHROME_CONTROL_NO_DRAG_CLASS,
+          )}
+        >
+          <Icon name="GridView" className="size-3.5" aria-hidden="true" />
+          <span>Bento</span>
+        </button>
+      )}
     </>
-  ) : null;
+  );
 
   return <AppPageHeader center={center} actions={actions} />;
 }
@@ -518,8 +571,45 @@ function AppLayoutContent({ children }: AppLayoutProps) {
   );
   const location = useLocation();
   useRedirectRetiredPluginPaths();
+  const [bentoEnabled, setBentoEnabled] = useAtom(bentoWorkspaceEnabledAtom);
+  const setLastBentoRoute = useSetAtom(lastBentoRouteAtom);
   const { projectId, threadId, isThreadView, isArchivedView, isRootView } =
     useRouteState();
+  const isBentoComposeRoute =
+    bentoEnabled && isRootView && isBentoComposeLocation(location);
+  const isProjectsIndexRoute = location.pathname === PROJECTS_ROUTE_PATH;
+  const isProjectBentoRoute =
+    !isBentoComposeRoute &&
+    !isProjectsIndexRoute &&
+    matchPath(LEGACY_PROJECT_COMPOSE_ROUTE_PATH, location.pathname) !== null;
+  const isAnyPluginRoute =
+    isPluginsRoutePath(location.pathname) ||
+    matchPath("/plugins/:pluginId/*", location.pathname) !== null;
+  const isAnySkillsRoute = isSkillsRoutePath(location.pathname);
+  const isBentoCanvas =
+    bentoEnabled && ((isRootView && !isBentoComposeRoute) || isProjectBentoRoute);
+  const isBentoSidebarHidden =
+    bentoEnabled &&
+    (isBentoCanvas ||
+      isThreadView ||
+      isBentoComposeRoute ||
+      isProjectsIndexRoute ||
+      isAnyPluginRoute ||
+      isAnySkillsRoute);
+  const showBentoCompass =
+    bentoEnabled &&
+    (isBentoCanvas ||
+      isThreadView ||
+      isBentoComposeRoute ||
+      isProjectsIndexRoute ||
+      isAnyPluginRoute ||
+      isAnySkillsRoute);
+  useEffect(() => {
+    if (!bentoEnabled) return;
+    if (isBentoCanvas) {
+      setLastBentoRoute(location.pathname);
+    }
+  }, [bentoEnabled, isBentoCanvas, location.pathname, setLastBentoRoute]);
   const focusedPageTitle = useAtomValue(focusedPageTitleAtom);
   const navigate = useNavigate();
   const navPanelChrome = usePluginNavPanelChrome();
@@ -631,7 +721,8 @@ function AppLayoutContent({ children }: AppLayoutProps) {
   const startWidthRef = useRef(0);
   const liveWidthRef = useRef(0);
   const animationFrameRef = useRef<number | null>(null);
-  const showHeader = !isThreadView && !isRootView && pluginPanelRoute === null;
+  const showHeader =
+    !showBentoCompass && !isThreadView && !isRootView && pluginPanelRoute === null;
   const [desktopInfo] = useState(getBbDesktopInfo);
   const desktopWindowState = useDesktopWindowState();
   const usesDesktopChrome = shouldUseMacosDesktopChrome(desktopInfo);
@@ -858,7 +949,10 @@ function AppLayoutContent({ children }: AppLayoutProps) {
       <ProjectActionsProvider>
         <ThreadTitleMentionResourcesProvider {...titleMentionResources}>
           <ThreadActionsProvider>
-            <SidebarStateBridge usesDesktopChrome={usesDesktopChrome}>
+            <SidebarStateBridge
+              usesDesktopChrome={usesDesktopChrome}
+              isBentoOffice={isBentoSidebarHidden}
+            >
               {canonicalThreadRoutePath !== null ? (
                 <Navigate
                   to={{
@@ -882,39 +976,60 @@ function AppLayoutContent({ children }: AppLayoutProps) {
                 backToAppRoutePath={backToAppRoutePath}
               />
               <SidebarInset>
-                <div
-                  ref={setContentShell}
-                  data-testid="app-layout-content-shell"
-                  data-app-content-shell=""
-                  className="relative flex h-full min-h-0 min-w-0 w-full flex-col pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-(--bb-content-bottom-inset) pl-[env(safe-area-inset-left)] [--bb-content-bottom-inset:var(--bb-safe-area-bottom,env(safe-area-inset-bottom))]"
-                >
-                  {showHeader ? (
-                    <AppHeader
-                      resourceSection={
-                        resourceWorkspaceHeaderMeta
-                          ? resolveToolsSection(location.pathname)
-                          : null
-                      }
-                      usesDesktopChrome={usesDesktopChrome}
-                      usesProjectChromeStyle={isRootView || isArchivedView}
-                      projectId={projectId}
-                      project={project}
-                      pluginPanel={pluginPanel}
-                      pluginPanelChrome={pluginPanelChrome}
-                      pluginPanelSubPath={pluginPanelSubPath}
-                      meta={meta}
-                    />
-                  ) : null}
-                  <main className="flex min-h-0 flex-1 flex-col p-4 md:p-5">
-                    {children}
-                  </main>
-                </div>
+                <BentoCompassActiveContext.Provider value={showBentoCompass}>
+                  <div
+                    ref={setContentShell}
+                    data-testid="app-layout-content-shell"
+                    data-app-content-shell=""
+                    className="relative flex h-full min-h-0 min-w-0 w-full flex-col pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-(--bb-content-bottom-inset) pl-[env(safe-area-inset-left)] [--bb-content-bottom-inset:var(--bb-safe-area-bottom,env(safe-area-inset-bottom))]"
+                  >
+                    {showBentoCompass ? (
+                      <Suspense
+                        fallback={
+                          <div className="bb-bento-compass h-10 w-full shrink-0" />
+                        }
+                      >
+                        <LazyBentoTopCompass />
+                      </Suspense>
+                    ) : showHeader ? (
+                      <AppHeader
+                        resourceSection={
+                          resourceWorkspaceHeaderMeta
+                            ? resolveToolsSection(location.pathname)
+                            : null
+                        }
+                        usesDesktopChrome={usesDesktopChrome}
+                        usesProjectChromeStyle={isRootView || isArchivedView}
+                        bentoEnabled={bentoEnabled}
+                        onEnableBento={() => setBentoEnabled(true)}
+                        projectId={projectId}
+                        project={project}
+                        pluginPanel={pluginPanel}
+                        pluginPanelChrome={pluginPanelChrome}
+                        pluginPanelSubPath={pluginPanelSubPath}
+                        meta={meta}
+                      />
+                    ) : null}
+                    <main
+                      className={cn(
+                        "flex min-h-0 flex-1 flex-col",
+                        isBentoCanvas || isProjectsIndexRoute
+                          ? "p-0"
+                          : "p-4 md:p-5",
+                      )}
+                    >
+                      {children}
+                    </main>
+                  </div>
+                </BentoCompassActiveContext.Provider>
               </SidebarInset>
-              <SidebarTriggerOverlay
-                reserveMacosTrafficLights={reserveMacosTrafficLights}
-                usesDesktopChrome={usesDesktopChrome}
-                isCompactIslandHidden={routeSidebar !== null}
-              />
+              {!isBentoSidebarHidden ? (
+                <SidebarTriggerOverlay
+                  reserveMacosTrafficLights={reserveMacosTrafficLights}
+                  usesDesktopChrome={usesDesktopChrome}
+                  isCompactIslandHidden={routeSidebar !== null}
+                />
+              ) : null}
             </SidebarStateBridge>
             <PluginAppOverlays />
             <ThreadRowMetadataCollectors />

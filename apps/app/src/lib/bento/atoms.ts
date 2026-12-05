@@ -1,0 +1,80 @@
+import { atom } from "jotai";
+import { atomWithStorage } from "jotai/utils";
+import { bentoWorkspaceEnabledAtom } from "./enabled-atom";
+import {
+  DEFAULT_OFFICE_TIER_LAYOUTS,
+  OFFICE_SCOPE_KEY,
+} from "./office-catalog";
+import {
+  bentoFavoriteProjectIdsAtom,
+  bentoSessionStageAtom,
+  lastBentoRouteAtom,
+} from "./stage-atoms";
+import type {
+  BentoLayoutState,
+  BentoTier,
+  BentoTilePlacement,
+} from "./types";
+
+export {
+  bentoFavoriteProjectIdsAtom,
+  bentoSessionStageAtom,
+  bentoWorkspaceEnabledAtom,
+  lastBentoRouteAtom,
+};
+
+export const bentoEditModeAtom = atom<boolean>(false);
+
+export const bentoActiveTierAtom = atom<BentoTier>("md8");
+
+export const DEFAULT_BENTO_LAYOUTS: BentoLayoutState = {
+  [OFFICE_SCOPE_KEY]: DEFAULT_OFFICE_TIER_LAYOUTS,
+};
+
+export const bentoLayoutsAtom = atomWithStorage<BentoLayoutState>(
+  "bb.bento.layouts.v1",
+  DEFAULT_BENTO_LAYOUTS,
+  undefined,
+  { getOnInit: true },
+);
+
+export function updateScopeTierPlacements(
+  state: BentoLayoutState,
+  scopeKey: string,
+  tier: BentoTier,
+  placements: BentoTilePlacement[],
+): BentoLayoutState {
+  const existingScope = state[scopeKey] ?? {};
+  return {
+    ...state,
+    [scopeKey]: {
+      ...existingScope,
+      [tier]: placements.map((placement, index) => ({
+        ...placement,
+        order: index,
+      })),
+    },
+  };
+}
+
+export function resetOfficeLayouts(state: BentoLayoutState): BentoLayoutState {
+  return {
+    ...state,
+    [OFFICE_SCOPE_KEY]: DEFAULT_OFFICE_TIER_LAYOUTS,
+  };
+}
+
+export function resetScopeLayouts(
+  state: BentoLayoutState,
+  scopeKey: string,
+): BentoLayoutState {
+  if (scopeKey === OFFICE_SCOPE_KEY) {
+    return resetOfficeLayouts(state);
+  }
+  if (!(scopeKey in state)) {
+    return state;
+  }
+  const next = { ...state };
+  delete next[scopeKey];
+  return next;
+}

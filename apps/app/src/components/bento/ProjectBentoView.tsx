@@ -1,0 +1,539 @@
+import { useCallback, useMemo } from "react";
+import "./bento.css";
+import { useNavigate } from "react-router-dom";
+import { useAtom, useAtomValue } from "jotai";
+import type { ThreadListEntry } from "@bb/domain";
+import { Icon } from "@bb/shared-ui/icon";
+import "@bb/shared-ui/icon-extended";
+import { cn } from "@bb/shared-ui/lib/utils";
+import {
+  useAppCommandRunner,
+  useAppCommandShortcut,
+} from "@/components/commands/AppCommandProvider";
+import { desktopAttentionThreads } from "@/components/layout/faviconAttentionDot";
+import { PluginItemIcon } from "@/components/plugin/PluginIcon";
+import { getSettingsTargetPath } from "@/components/settings/settings-sections";
+import { ThreadStatusGlyph } from "@/components/thread/ThreadStatusGlyph";
+import { useSidebarNavigation } from "@/hooks/queries/sidebar-navigation-query";
+import { useOpenNewThread } from "@/hooks/useOpenNewThread";
+import { useThreadListEntryStatus } from "@/hooks/useThreadListEntryStatus";
+import {
+  bentoEditModeAtom,
+  bentoLayoutsAtom,
+  updateScopeTierPlacements,
+} from "@/lib/bento/atoms";
+import { usePluginBentoWidgets } from "@/lib/bento/plugin-widgets";
+import {
+  DEFAULT_PROJECT_PLACEMENTS_MD8,
+  DEFAULT_PROJECT_TIER_LAYOUTS,
+  getProjectScopeKey,
+  PROJECT_WIDGET_META_BY_ID,
+} from "@/lib/bento/project-catalog";
+import type {
+  BentoTier,
+  BentoTilePlacement,
+  BentoWidgetDefinition,
+} from "@/lib/bento/types";
+import { useRelativeTimeNow } from "@/lib/bento/useRelativeTimeNow";
+import { usePluginSlots } from "@/lib/plugin-slots";
+import { formatRelativeTime } from "@/lib/relative-time";
+import {
+  APP_ROOT_ROUTE_PATH,
+  getPluginPanelRoutePath,
+  getThreadLocationPath,
+  isProjectlessProjectId,
+  PLUGINS_ROUTE_PATH,
+  SETTINGS_ROUTE_PATH,
+} from "@/lib/route-paths";
+import { getThreadDisplayTitle } from "@/lib/thread-title";
+import { BentoGrid } from "./BentoGrid";
+
+function useProjectEntry(projectId: string) {
+  const { data, isLoading } = useSidebarNavigation();
+
+  return useMemo(() => {
+    if (!data) {
+      return { project: undefined, threads: [] as ThreadListEntry[], isLoading };
+    }
+    const matched = isProjectlessProjectId(projectId)
+      ? data.personalProject
+      : data.projects.find((candidate) => candidate.id === projectId);
+    const activeThreads = (matched?.threads ?? [])
+      .filter((thread) => thread.archivedAt == null)
+      .sort((left, right) => right.updatedAt - left.updatedAt);
+
+    return {
+      project: matched,
+      threads: activeThreads,
+      isLoading,
+    };
+  }, [data, isLoading, projectId]);
+}
+
+function ProjectSessionRow({
+  thread,
+  now,
+  onOpen,
+}: {
+  thread: ThreadListEntry;
+  now: number;
+  onOpen: (thread: ThreadListEntry) => void;
+}) {
+  const { indicator, rowStatus } = useThreadListEntryStatus(thread);
+
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={() => onOpen(thread)}
+        className="bb-bento-row w-full cursor-pointer justify-between"
+      >
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="flex size-4 shrink-0 items-center justify-center">
+            {indicator !== "none" || rowStatus !== null ? (
+              <ThreadStatusGlyph
+                indicator={indicator}
+                rowStatus={rowStatus}
+                size="compact"
+              />
+            ) : (
+              <Icon
+                name="MessageSquare"
+                className="size-3.5 text-muted-foreground"
+                aria-hidden="true"
+              />
+            )}
+          </span>
+          <span className="truncate text-[13px] font-medium text-foreground">
+            {getThreadDisplayTitle(thread)}
+          </span>
+        </div>
+        <span className="bb-bento-hide-narrow shrink-0 text-[11px] tabular-nums text-muted-foreground">
+          {formatRelativeTime({ timestamp: thread.updatedAt, now })}
+        </span>
+      </button>
+    </li>
+  );
+}
+
+function ProjectSessionsWidget({ projectId }: { projectId: string }) {
+  const navigate = useNavigate();
+  const openNewThread = useOpenNewThread();
+  const { project, threads, isLoading } = useProjectEntry(projectId);
+  const now = useRelativeTimeNow();
+  const isPersonal = isProjectlessProjectId(projectId);
+
+  const handleOpenThread = useCallback(
+    (thread: ThreadListEntry) => {
+      void navigate(
+        getThreadLocationPath({
+          projectId: thread.projectId,
+          threadId: thread.id,
+        }),
+      );
+    },
+    [navigate],
+  );
+
+  const handleNewThread = useCallback(() => {
+    openNewThread({
+      ...(isPersonal ? {} : { projectId }),
+      focusPrompt: true,
+    });
+  }, [isPersonal, openNewThread, projectId]);
+
+  if (isLoading && !project) {
+    return (
+      <div className="flex flex-1 items-center justify-center text-xs text-muted-foreground">
+        Загрузка сессий...
+      </div>
+    );
+  }
+
+  if (!project) {
+    return (
+      <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
+        <Icon
+          name="FolderX"
+          className="size-5 text-muted-foreground"
+          aria-hidden="true"
+        />
+        <p className="text-xs font-medium text-foreground">Проект не найден</p>
+        <button
+          type="button"
+          onClick={() => void navigate(APP_ROOT_ROUTE_PATH)}
+          className="bb-bento-pressable inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-border bg-background/50 px-2.5 text-xs font-medium text-foreground hover:bg-state-hover"
+        >
+          В Офис
+        </button>
+      </div>
+    );
+  }
+
+  if (threads.length === 0) {
+    return (
+      <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
+        <Icon
+          name="MessageSquarePlus"
+          className="size-5 text-muted-foreground"
+          aria-hidden="true"
+        />
+        <p className="text-xs font-medium text-foreground">
+          В проекте пока нет сессий
+        </p>
+        <button
+          type="button"
+          onClick={handleNewThread}
+          className="bb-bento-pressable inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-border bg-background/50 px-2.5 text-xs font-medium text-foreground hover:bg-state-hover"
+        >
+          <Icon name="Plus" className="size-3.5" aria-hidden="true" />
+          <span>Новый тред</span>
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-2">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-baseline gap-2">
+          <span className="bb-bento-kpi">{threads.length}</span>
+          <span className="text-xs text-muted-foreground">сессий</span>
+        </div>
+        <button
+          type="button"
+          onClick={handleNewThread}
+          className="bb-bento-pressable inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-border bg-background/50 px-2 text-xs font-medium text-foreground hover:bg-state-hover"
+        >
+          <Icon name="Plus" className="size-3.5" aria-hidden="true" />
+          <span>Новый тред</span>
+        </button>
+      </div>
+      <ul className="bb-bento-row-list px-1">
+        {threads.map((thread) => (
+          <ProjectSessionRow
+            key={thread.id}
+            thread={thread}
+            now={now}
+            onOpen={handleOpenThread}
+          />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function ProjectPulseWidget({ projectId }: { projectId: string }) {
+  const navigate = useNavigate();
+  const { threads } = useProjectEntry(projectId);
+  const now = useRelativeTimeNow();
+
+  const { items, pendingCount, unreadCount, totalCount } = useMemo(() => {
+    const threadById = new Map(threads.map((thread) => [thread.id, thread]));
+    const attention = desktopAttentionThreads(threads);
+    const collected: Array<{ thread: ThreadListEntry; kind: "pending" | "unread" }> = [];
+    for (const id of attention.pendingThreadIds) {
+      const thread = threadById.get(id);
+      if (thread) collected.push({ thread, kind: "pending" });
+    }
+    for (const id of attention.unreadThreadIds) {
+      const thread = threadById.get(id);
+      if (thread) collected.push({ thread, kind: "unread" });
+    }
+    return {
+      items: collected,
+      pendingCount: attention.pendingThreadIds.length,
+      unreadCount: attention.unreadThreadIds.length,
+      totalCount: collected.length,
+    };
+  }, [threads]);
+
+  if (totalCount === 0) {
+    return (
+      <div className="flex flex-1 flex-col justify-between gap-2">
+        <div className="flex items-baseline gap-2">
+          <span className="bb-bento-kpi">0</span>
+          <span className="text-xs text-muted-foreground">требуют ответа</span>
+        </div>
+        <div className="flex flex-1 items-center gap-2 rounded-lg border border-dashed border-border/70 px-3 py-2 text-xs text-muted-foreground">
+          <Icon name="CircleCheck" className="size-4 shrink-0" aria-hidden="true" />
+          <span>Все агенты проекта синхронизированы</span>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-2">
+      <div className="flex items-baseline justify-between gap-2">
+        <div className="flex items-baseline gap-2">
+          <span className="bb-bento-kpi">{totalCount}</span>
+          <span className="text-xs text-muted-foreground">в очереди</span>
+        </div>
+        <div className="bb-bento-hide-narrow flex items-center gap-2 text-[11px] tabular-nums text-muted-foreground">
+          <span>ждут: {pendingCount}</span>
+          <span>непрочит.: {unreadCount}</span>
+        </div>
+      </div>
+      <ul className="bb-bento-row-list px-1">
+        {items.map(({ thread, kind }) => (
+          <li key={thread.id}>
+            <button
+              type="button"
+              onClick={() =>
+                void navigate(
+                  getThreadLocationPath({
+                    projectId: thread.projectId,
+                    threadId: thread.id,
+                  }),
+                )
+              }
+              className="bb-bento-row w-full cursor-pointer justify-between"
+            >
+              <div className="flex min-w-0 items-center gap-2">
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "size-2 shrink-0 rounded-full",
+                    kind === "pending" ? "bg-primary" : "bg-success",
+                  )}
+                />
+                <div className="min-w-0">
+                  <div className="truncate text-[13px] font-medium text-foreground">
+                    {getThreadDisplayTitle(thread)}
+                  </div>
+                  <div className="truncate text-[11px] text-muted-foreground">
+                    {kind === "pending" ? "Ждёт ответа" : "Готов к просмотру"}
+                  </div>
+                </div>
+              </div>
+              <span className="bb-bento-hide-narrow shrink-0 text-[11px] tabular-nums text-muted-foreground">
+                {formatRelativeTime({
+                  timestamp: thread.latestAttentionAt ?? thread.updatedAt,
+                  now,
+                })}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function ProjectPluginsWidget() {
+  const navigate = useNavigate();
+  const { navPanels } = usePluginSlots();
+  const visiblePanels = useMemo(
+    () =>
+      navPanels.filter(
+        (panel) => panel.experimental_hideFromNavigation !== true,
+      ),
+    [navPanels],
+  );
+
+  if (visiblePanels.length === 0) {
+    return (
+      <div className="flex flex-1 items-center justify-between gap-2 text-xs text-muted-foreground">
+        <span>Нет подключённых панелей плагинов</span>
+        <button
+          type="button"
+          onClick={() => void navigate(PLUGINS_ROUTE_PATH)}
+          className="bb-bento-pressable inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-border bg-background/50 px-2 text-[11px] font-medium text-foreground hover:bg-state-hover"
+        >
+          Каталог
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-wrap content-start gap-1.5 overflow-y-auto">
+      {visiblePanels.map((panel) => {
+        const route = getPluginPanelRoutePath({
+          pluginId: panel.pluginId,
+          path: panel.path,
+        });
+        return (
+          <button
+            key={`${panel.pluginId}:${panel.id}`}
+            type="button"
+            onClick={() => void navigate(route)}
+            className="bb-bento-pressable inline-flex h-8 max-w-full cursor-pointer items-center gap-2 rounded-lg border border-border/80 bg-background/40 px-2.5 text-xs font-medium text-foreground hover:bg-state-hover"
+          >
+            <PluginItemIcon
+              pluginId={panel.pluginId}
+              icon={panel.icon}
+              className="size-3.5 text-muted-foreground"
+            />
+            <span className="truncate">{panel.title}</span>
+            <Icon
+              name="ArrowUpRight"
+              className="size-3 shrink-0 text-muted-foreground"
+              aria-hidden="true"
+            />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function ProjectQuickActionsWidget({ projectId }: { projectId: string }) {
+  const navigate = useNavigate();
+  const openNewThread = useOpenNewThread();
+  const runner = useAppCommandRunner();
+  const newThreadShortcut = useAppCommandShortcut("thread.new");
+  const paletteShortcut = useAppCommandShortcut("palette.open");
+  const settingsShortcut = useAppCommandShortcut("settings.open");
+  const isPersonal = isProjectlessProjectId(projectId);
+
+  const actions = [
+    {
+      id: "new-session",
+      label: "Новый тред",
+      icon: "MessageCirclePlus",
+      shortcut: newThreadShortcut?.label,
+      onClick: () =>
+        openNewThread({
+          ...(isPersonal ? {} : { projectId }),
+          focusPrompt: true,
+        }),
+    },
+    {
+      id: "palette",
+      label: "Команды",
+      icon: "Search",
+      shortcut: paletteShortcut?.label,
+      onClick: () => {
+        runner.dispatch("palette.open", null);
+      },
+    },
+    {
+      id: "settings",
+      label: "Настройки",
+      icon: "Settings",
+      shortcut: settingsShortcut?.label,
+      onClick: () => {
+        void navigate(
+          isPersonal
+            ? SETTINGS_ROUTE_PATH
+            : getSettingsTargetPath({ projectId }),
+        );
+      },
+    },
+    {
+      id: "office",
+      label: "В Офис",
+      icon: "Home",
+      shortcut: undefined,
+      onClick: () => {
+        void navigate(APP_ROOT_ROUTE_PATH);
+      },
+    },
+  ] as const;
+
+  return (
+    <div className="bb-bento-quick-grid min-h-0 flex-1">
+      {actions.map((action) => (
+        <button
+          key={action.id}
+          type="button"
+          onClick={action.onClick}
+          className="bb-bento-pressable flex h-[38px] min-w-0 cursor-pointer items-center justify-between gap-2 rounded-lg border border-border/75 bg-background/40 px-2.5 text-left text-xs font-medium text-foreground hover:bg-state-hover"
+        >
+          <span className="flex min-w-0 items-center gap-2">
+            <Icon
+              name={action.icon}
+              className="size-3.5 shrink-0 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <span className="truncate">{action.label}</span>
+          </span>
+          {action.shortcut ? (
+            <kbd className="bb-bento-hide-narrow shrink-0 rounded border border-border/70 bg-background/60 px-1 py-0.5 text-[10px] font-medium leading-none text-muted-foreground">
+              {action.shortcut}
+            </kbd>
+          ) : null}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function buildBuiltinProjectWidgetRegistry(
+  projectId: string,
+): Map<string, BentoWidgetDefinition> {
+  const map = new Map<string, BentoWidgetDefinition>();
+  const register = (
+    id: string,
+    render: BentoWidgetDefinition["render"],
+  ) => {
+    const meta = PROJECT_WIDGET_META_BY_ID.get(id);
+    if (!meta) return;
+    map.set(id, { ...meta, render });
+  };
+
+  register("project-sessions", () => (
+    <ProjectSessionsWidget projectId={projectId} />
+  ));
+  register("project-pulse", () => <ProjectPulseWidget projectId={projectId} />);
+  register("project-plugins", () => <ProjectPluginsWidget />);
+  register("project-quick-actions", () => (
+    <ProjectQuickActionsWidget projectId={projectId} />
+  ));
+  return map;
+}
+
+export function ProjectBentoView({ projectId }: { projectId: string }) {
+  const navigate = useNavigate();
+  const isEditMode = useAtomValue(bentoEditModeAtom);
+  const [layouts, setLayouts] = useAtom(bentoLayoutsAtom);
+  const scopeKey = getProjectScopeKey(projectId);
+  const pluginWidgets = usePluginBentoWidgets("project", { projectId });
+
+  const widgetsById = useMemo<ReadonlyMap<string, BentoWidgetDefinition>>(() => {
+    const map = buildBuiltinProjectWidgetRegistry(projectId);
+    for (const widget of pluginWidgets) {
+      map.set(widget.id, widget);
+    }
+    return map;
+  }, [pluginWidgets, projectId]);
+
+  const handleUpdateTierPlacements = useCallback(
+    (tier: BentoTier, nextPlacements: BentoTilePlacement[]) => {
+      setLayouts((current) =>
+        updateScopeTierPlacements(current, scopeKey, tier, nextPlacements),
+      );
+    },
+    [scopeKey, setLayouts],
+  );
+
+  const handleExpandWidget = useCallback(
+    (widget: BentoWidgetDefinition) => {
+      if (widget.openTarget) {
+        void navigate(widget.openTarget);
+      }
+    },
+    [navigate],
+  );
+
+  return (
+    <div
+      data-testid="project-bento-view"
+      data-project-id={projectId}
+      className="bb-bento-shell min-h-0 flex-1 overflow-y-auto px-4 py-4 md:px-6 md:py-5"
+    >
+      <BentoGrid
+        scope="project"
+        scopeKey={scopeKey}
+        tierLayouts={layouts[scopeKey] ?? DEFAULT_PROJECT_TIER_LAYOUTS}
+        defaultPlacements={DEFAULT_PROJECT_PLACEMENTS_MD8}
+        widgetsById={widgetsById}
+        isEditMode={isEditMode}
+        onUpdateTierPlacements={handleUpdateTierPlacements}
+        onExpandWidget={handleExpandWidget}
+      />
+    </div>
+  );
+}

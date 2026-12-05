@@ -63,6 +63,7 @@ import {
   type PluginComposerTextEffect,
   type PluginComposerThreadRowStatus,
   type PluginFileOpenerRegistration,
+  type PluginBentoWidgetRegistration,
   type PluginHomepageSectionRegistration,
   type PluginCommandRegistration,
   type ExperimentalComposerCommandRegistration,
@@ -2358,6 +2359,7 @@ export interface CapturedPluginApp {
   /** `app.composer.experimental_registerCommand` registrations, after the host's validation. */
   composerCommands: ExperimentalComposerCommandRegistration[];
   homepageSections: PluginHomepageSectionRegistration[];
+  bentoWidgets: PluginBentoWidgetRegistration[];
   settingsSections: PluginSettingsSectionRegistration[];
   appOverlays: ExperimentalAppOverlayRegistration[];
   setupGuideSections: InternalDoNotUseSetupGuideSectionRegistration[];

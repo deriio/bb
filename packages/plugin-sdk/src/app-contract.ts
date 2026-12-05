@@ -954,6 +954,31 @@ export interface PluginHomepageSectionRegistration {
   component: ComponentType<PluginHomepageSectionProps>;
 }
 
+export type PluginBentoWidgetScope = "office" | "project" | "session";
+
+export interface PluginBentoWidgetRenderProps {
+  scope: PluginBentoWidgetScope;
+  projectId?: string;
+  threadId?: string;
+  width: number;
+  height: number;
+}
+
+export interface PluginBentoWidgetRegistration {
+  /** Unique within the plugin; letters, digits, `-`, `_`. */
+  id: string;
+  title: string;
+  /** BB IconName; falls back to plugin branding when omitted. */
+  icon?: BbIconName;
+  scopes: ReadonlyArray<PluginBentoWidgetScope>;
+  sizes?: ReadonlyArray<readonly [number, number]>;
+  minCols?: number;
+  minRows?: number;
+  /** Optional plugin route (e.g. "/plugins/...") or panelPath. */
+  openTarget?: string;
+  render: (props: PluginBentoWidgetRenderProps) => ReactNode;
+}
+
 export interface PluginSettingsSectionRegistration {
   /** Render on Mobile settings instead of the plugin configuration page. */
   experimental_page?: "mobile";
@@ -4366,6 +4391,7 @@ export interface PluginMachineProviderInputsRegistration {
 
 export interface PluginAppSlots {
   homepageSection(registration: PluginHomepageSectionRegistration): void;
+  bentoWidget(registration: PluginBentoWidgetRegistration): void;
   settingsSection(registration: PluginSettingsSectionRegistration): void;
   /**
    * Render one app-wide overlay component (see

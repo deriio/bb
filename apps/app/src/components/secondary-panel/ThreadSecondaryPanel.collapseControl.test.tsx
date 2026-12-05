@@ -770,7 +770,7 @@ describe("ThreadSecondaryPanel hide control glyph", () => {
 });
 
 describe("ThreadSecondaryPanel resize boundary", () => {
-  it("keeps the panel seam visible while the clipped panel surface moves", () => {
+  it("keeps the floating panel resize handle transparent at rest with a centered pill indicator", () => {
     const view = renderPanel({
       isConversationCollapsed: false,
       onToggleConversationCollapse: noop,
@@ -779,11 +779,12 @@ describe("ThreadSecondaryPanel resize boundary", () => {
     const boundary = view.getByRole("separator", {
       name: "Resize thread and right panel",
     });
-    const seam = boundary.querySelector(
-      "span:not([data-panel-resize-hit-target])",
-    );
+    const pill = boundary.querySelector("[data-panel-resize-pill]");
     expect(boundary.tabIndex).toBe(-1);
-    expect(seam?.className).toContain("bg-border-seam");
+    expect(boundary.className).toContain("bg-transparent");
+    expect(pill).not.toBeNull();
+    expect(pill?.className).toContain("opacity-0");
+    expect(pill?.className).not.toContain("bg-border-seam");
   });
 });
 
