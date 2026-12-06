@@ -285,9 +285,6 @@ describe("BentoOrchestratorWidget", () => {
     const preview = screen.getByTestId("bento-orchestrator-preview");
     expect(preview.textContent).toContain("Готов координировать все проекты.");
 
-    fireEvent.click(preview);
-    expect(navigateMock).toHaveBeenCalledWith("/threads/thr_orch_office");
-
     fireEvent.change(screen.getByTestId("bento-orchestrator-input"), {
       target: { value: "Собери сводку за сегодня" },
     });

@@ -6,7 +6,6 @@ import {
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
-import { useNavigate } from "react-router-dom";
 import { useAtom } from "jotai";
 import { atomWithStorage } from "jotai/utils";
 import {
@@ -47,7 +46,7 @@ import { useThread } from "@/hooks/queries/thread-queries";
 import { useThreadCreationOptions } from "@/hooks/useThreadCreationOptions";
 import { bentoOrchestratorThreadsAtom } from "@/lib/bento/stage-atoms";
 import { getMutationErrorMessage } from "@/lib/mutation-errors";
-import { getThreadLocationPath, isProjectlessProjectId } from "@/lib/route-paths";
+import { isProjectlessProjectId } from "@/lib/route-paths";
 import { sdk } from "@/lib/sdk";
 import { getThreadDisplayTitle } from "@/lib/thread-title";
 import {
@@ -152,9 +151,7 @@ function buildOrchestratorContextPrefix(args: {
 export function BentoOrchestratorWidget({
   scope,
   projectId,
-  rows = 2,
 }: BentoOrchestratorWidgetProps) {
-  const navigate = useNavigate();
   const [orchestratorThreads, setOrchestratorThreads] = useAtom(
     bentoOrchestratorThreadsAtom,
   );
@@ -167,6 +164,7 @@ export function BentoOrchestratorWidget({
   const [isStripPaused, setIsStripPaused] = useState(false);
   const [modelPickerOpen, setModelPickerOpen] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
+  const chatScrollRef = useRef<HTMLDivElement | null>(null);
   const prefersReducedMotion = usePrefersReducedMotion();
 
   const effectiveProjectId =
@@ -588,17 +586,6 @@ export function BentoOrchestratorWidget({
     threadQuery.data?.status === "active" ||
     threadQuery.data?.status === "starting";
 
-  const handleOpenBoundThread = useCallback(() => {
-    if (!activeThreadId) return;
-    const threadProjectId = threadQuery.data?.projectId ?? effectiveProjectId;
-    void navigate(
-      getThreadLocationPath({
-        projectId: threadProjectId,
-        threadId: activeThreadId,
-      }),
-    );
-  }, [activeThreadId, effectiveProjectId, navigate, threadQuery.data?.projectId]);
-
   const handleSubmit = useCallback(async () => {
     const trimmed = prompt.trim();
     if (!trimmed || isSending) return;
@@ -730,10 +717,16 @@ export function BentoOrchestratorWidget({
     [handleSubmit],
   );
 
-  const visibleMessages = useMemo(() => {
-    const count = rows >= 3 ? 2 : 1;
-    return conversationMessages.slice(-count);
-  }, [conversationMessages, rows]);
+  const visibleMessages = useMemo(
+    () => conversationMessages.slice(-16),
+    [conversationMessages],
+  );
+
+  useEffect(() => {
+    const container = chatScrollRef.current;
+    if (!container) return;
+    container.scrollTop = container.scrollHeight;
+  }, [visibleMessages.length, isThreadRunning]);
 
   const currentHighlight = summaryHighlights[safeSummaryIndex];
   const emptyHint =
@@ -804,36 +797,40 @@ export function BentoOrchestratorWidget({
         ) : null}
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col justify-center gap-1 overflow-hidden">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
         {visibleMessages.length > 0 ? (
-          <button
-            type="button"
+          <div
+            ref={chatScrollRef}
             data-testid="bento-orchestrator-preview"
-            onClick={handleOpenBoundThread}
-            className="bb-bento-pressable flex min-h-0 w-full cursor-pointer flex-col gap-1 rounded-lg border border-border/55 bg-background/30 px-2.5 py-2 text-left hover:bg-state-hover"
+            className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto rounded-lg border border-border/55 bg-background/30 px-2.5 py-2 select-text"
           >
             {visibleMessages.map((message) => (
               <div
                 key={message.id}
-                className="flex min-w-0 items-baseline gap-1.5 text-[12px]"
+                className={cn(
+                  "flex min-w-0 flex-col gap-0.5 rounded-md px-2 py-1 text-[12px] leading-relaxed",
+                  message.role === "user"
+                    ? "ml-6 bg-secondary/75 text-foreground"
+                    : "mr-2 bg-surface-raised/60 text-foreground/95",
+                )}
               >
                 <span
                   className={cn(
-                    "shrink-0 text-[10.5px] font-semibold uppercase tracking-wide",
+                    "text-[10px] font-semibold uppercase tracking-wide",
                     message.role === "assistant"
                       ? "text-primary"
                       : "text-muted-foreground",
                   )}
                 >
-                  {message.role === "assistant" ? "ИИ" : "Вы"}
+                  {message.role === "assistant" ? "Оркестратор" : "Вы"}
                 </span>
-                <span className="min-w-0 flex-1 truncate text-foreground/90">
+                <span className="whitespace-pre-wrap break-words">
                   {message.text}
                 </span>
               </div>
             ))}
             {isThreadRunning ? (
-              <div className="flex items-center gap-1.5 text-[11px] text-primary">
+              <div className="flex items-center gap-1.5 px-1 text-[11px] text-primary">
                 <Icon
                   name="Spinner"
                   className="size-3 animate-spin"
@@ -842,7 +839,7 @@ export function BentoOrchestratorWidget({
                 <span>Оркестратор работает...</span>
               </div>
             ) : null}
-          </button>
+          </div>
         ) : activeThreadId && timelineQuery.isLoading ? (
           <div className="flex items-center gap-2 rounded-lg border border-dashed border-border/65 px-2.5 py-2 text-xs text-muted-foreground">
             <Icon
