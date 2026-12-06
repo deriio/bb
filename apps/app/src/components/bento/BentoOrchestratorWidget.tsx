@@ -8,6 +8,7 @@ import {
 } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAtom } from "jotai";
+import { atomWithStorage } from "jotai/utils";
 import {
   findLocalPathProjectSourceForHost,
   PERSONAL_PROJECT_ID,
@@ -20,6 +21,11 @@ import {
 import { Icon } from "@bb/shared-ui/icon";
 import "@bb/shared-ui/icon-extended";
 import { isNonImeKey } from "@bb/shared-ui/lib/ime-keyboard";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@bb/shared-ui/popover";
 import { cn } from "@bb/shared-ui/lib/utils";
 import { desktopAttentionThreads } from "@/components/layout/faviconAttentionDot";
 import {
@@ -42,6 +48,7 @@ import { useThreadCreationOptions } from "@/hooks/useThreadCreationOptions";
 import { bentoOrchestratorThreadsAtom } from "@/lib/bento/stage-atoms";
 import { getMutationErrorMessage } from "@/lib/mutation-errors";
 import { getThreadLocationPath, isProjectlessProjectId } from "@/lib/route-paths";
+import { sdk } from "@/lib/sdk";
 import { getThreadDisplayTitle } from "@/lib/thread-title";
 import {
   buildReuseThreadOptions,
@@ -50,6 +57,26 @@ import {
 import { resolveRootComposeThreadEnvironment } from "@/views/root-compose-thread-environment";
 
 const SUMMARY_ROTATION_INTERVAL_MS = 4_500;
+
+export interface BentoOrchestratorModelPreference {
+  providerId?: string;
+  model?: string;
+}
+
+export const bentoOrchestratorModelsAtom = atomWithStorage<
+  Record<string, BentoOrchestratorModelPreference>
+>("bb.bento.orchestratorModels.v1", {}, undefined, { getOnInit: true });
+
+async function syncBoundThreadModel(
+  threadId: string,
+  model: string,
+): Promise<void> {
+  try {
+    await sdk.threads.update({ threadId, model });
+  } catch {
+    return;
+  }
+}
 
 export interface BentoOrchestratorWidgetProps {
   scope: "office" | "project";
@@ -131,16 +158,23 @@ export function BentoOrchestratorWidget({
   const [orchestratorThreads, setOrchestratorThreads] = useAtom(
     bentoOrchestratorThreadsAtom,
   );
+  const [orchestratorModels, setOrchestratorModels] = useAtom(
+    bentoOrchestratorModelsAtom,
+  );
   const [prompt, setPrompt] = useState("");
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [summaryIndex, setSummaryIndex] = useState(0);
   const [isStripPaused, setIsStripPaused] = useState(false);
+  const [modelPickerOpen, setModelPickerOpen] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const prefersReducedMotion = usePrefersReducedMotion();
 
   const effectiveProjectId =
     scope === "project" && projectId ? projectId : PERSONAL_PROJECT_ID;
   const isProjectless = isProjectlessProjectId(effectiveProjectId);
+  const modelScopeKey =
+    scope === "office" ? "office" : `project:${effectiveProjectId}`;
+  const savedModelPref = orchestratorModels[modelScopeKey];
 
   const boundThreadId =
     scope === "office"
@@ -402,13 +436,72 @@ export function BentoOrchestratorWidget({
     catalogProjectId: isProjectless ? undefined : effectiveProjectId,
     resetKey: `orchestrator:${scope}:${effectiveProjectId}`,
     resolveProviderRouting,
-    initialProviderId: projectDefaults?.providerId,
-    preferReadyProviderWhenUnset: projectDefaults == null,
-    initialModel: projectDefaults?.model,
+    initialProviderId: savedModelPref?.providerId ?? projectDefaults?.providerId,
+    preferReadyProviderWhenUnset:
+      savedModelPref?.providerId == null && projectDefaults == null,
+    initialModel: savedModelPref?.model ?? projectDefaults?.model,
     initialServiceTier: projectDefaults?.serviceTier,
     initialReasoningLevel: projectDefaults?.reasoningLevel,
     initialPermissionMode: projectDefaults?.permissionMode,
   });
+
+  const allModelOptions = useMemo(
+    () => [
+      ...(creationOptions.modelOptions ?? []),
+      ...(creationOptions.moreModelOptions ?? []),
+    ],
+    [creationOptions.modelOptions, creationOptions.moreModelOptions],
+  );
+  const activeModelDisplayLabel =
+    creationOptions.activeModel?.label ||
+    allModelOptions.find((option) => option.value === creationOptions.selectedModel)
+      ?.label ||
+    creationOptions.selectedModel ||
+    "Модель";
+
+  const handleSelectProvider = useCallback(
+    (nextProviderId: string) => {
+      creationOptions.setSelectedProviderId(nextProviderId);
+      setOrchestratorModels((current) => ({
+        ...current,
+        [modelScopeKey]: {
+          providerId: nextProviderId,
+          model: undefined,
+        },
+      }));
+    },
+    [creationOptions, modelScopeKey, setOrchestratorModels],
+  );
+
+  const handleSelectModel = useCallback(
+    (nextModel: string) => {
+      creationOptions.setSelectedModel(nextModel);
+      setOrchestratorModels((current) => ({
+        ...current,
+        [modelScopeKey]: {
+          providerId: creationOptions.selectedProviderId || undefined,
+          model: nextModel,
+        },
+      }));
+      if (activeThreadId) {
+        void syncBoundThreadModel(activeThreadId, nextModel);
+      }
+      setModelPickerOpen(false);
+    },
+    [activeThreadId, creationOptions, modelScopeKey, setOrchestratorModels],
+  );
+
+  const handleResetBoundThread = useCallback(() => {
+    setOrchestratorThreads((current) => {
+      if (scope === "office") {
+        return { ...current, office: null };
+      }
+      const nextProjects = { ...current.projects };
+      delete nextProjects[projectId ?? effectiveProjectId];
+      return { ...current, projects: nextProjects };
+    });
+    setModelPickerOpen(false);
+  }, [effectiveProjectId, projectId, scope, setOrchestratorThreads]);
 
   const resolvedEnvironment = useMemo(() => {
     const effectiveValue = resolveRootComposeEffectiveEnvironmentValue({
@@ -809,6 +902,119 @@ export function BentoOrchestratorWidget({
             }
             className="max-h-20 min-h-[28px] flex-1 resize-none bg-transparent px-2 py-1 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none disabled:opacity-60"
           />
+          <Popover open={modelPickerOpen} onOpenChange={setModelPickerOpen}>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                data-testid="bento-orchestrator-model-trigger"
+                title={`Модель оркестратора: ${activeModelDisplayLabel}`}
+                className="bb-bento-pressable inline-flex h-7 max-w-[140px] shrink-0 cursor-pointer items-center gap-1 rounded-md border border-border/70 bg-surface-raised/80 px-2 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-state-hover hover:text-foreground"
+              >
+                <span className="truncate">{activeModelDisplayLabel}</span>
+                <Icon
+                  name="ChevronDown"
+                  className="size-3 shrink-0 opacity-70"
+                  aria-hidden="true"
+                />
+              </button>
+            </PopoverTrigger>
+            <PopoverContent
+              align="end"
+              sideOffset={6}
+              mobileTitle="Модель оркестратора"
+              className="bb-bento-popover w-72 p-2.5"
+            >
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2 px-0.5">
+                  <span className="bb-bento-kicker">Модель оркестратора</span>
+                  {activeThreadId ? (
+                    <button
+                      type="button"
+                      data-testid="bento-orchestrator-reset-thread"
+                      onClick={handleResetBoundThread}
+                      className="bb-bento-pressable inline-flex h-5 cursor-pointer items-center gap-1 rounded px-1.5 text-[10.5px] font-medium text-muted-foreground hover:bg-state-hover hover:text-foreground"
+                    >
+                      <Icon name="Plus" className="size-3" aria-hidden="true" />
+                      <span>Новый чат</span>
+                    </button>
+                  ) : null}
+                </div>
+
+                {(creationOptions.providerOptions?.length ?? 0) > 1 ? (
+                  <div className="flex flex-wrap gap-1">
+                    {creationOptions.providerOptions.map((providerOption) => {
+                      const isCurrent =
+                        providerOption.value ===
+                        creationOptions.selectedProviderId;
+                      return (
+                        <button
+                          key={providerOption.value}
+                          type="button"
+                          onClick={() =>
+                            handleSelectProvider(providerOption.value)
+                          }
+                          className={cn(
+                            "bb-bento-pressable h-6 cursor-pointer rounded-md border px-2 text-[11px] font-medium transition-colors",
+                            isCurrent
+                              ? "border-primary/45 bg-primary/15 text-primary"
+                              : "border-border/70 bg-background/50 text-muted-foreground hover:bg-state-hover hover:text-foreground",
+                          )}
+                        >
+                          {providerOption.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : null}
+
+                {creationOptions.isLoadingModels ? (
+                  <div className="flex items-center gap-1.5 px-2 py-3 text-xs text-muted-foreground">
+                    <Icon
+                      name="Spinner"
+                      className="size-3.5 animate-spin"
+                      aria-hidden="true"
+                    />
+                    <span>Загрузка моделей...</span>
+                  </div>
+                ) : allModelOptions.length === 0 ? (
+                  <p className="px-2 py-3 text-xs text-muted-foreground">
+                    Нет доступных моделей для выбранного провайдера
+                  </p>
+                ) : (
+                  <ul className="bb-bento-row-list max-h-56 px-0.5">
+                    {allModelOptions.map((option) => {
+                      const isSelected =
+                        option.value === creationOptions.selectedModel;
+                      return (
+                        <li key={option.value}>
+                          <button
+                            type="button"
+                            aria-pressed={isSelected}
+                            onClick={() => handleSelectModel(option.value)}
+                            className={cn(
+                              "bb-bento-row w-full cursor-pointer justify-between",
+                              isSelected && "bg-primary/12 text-primary",
+                            )}
+                          >
+                            <span className="truncate text-xs font-medium">
+                              {option.label}
+                            </span>
+                            {isSelected ? (
+                              <Icon
+                                name="Check"
+                                className="size-3.5 shrink-0 text-primary"
+                                aria-hidden="true"
+                              />
+                            ) : null}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            </PopoverContent>
+          </Popover>
           <button
             type="submit"
             disabled={isSending || prompt.trim().length === 0}
