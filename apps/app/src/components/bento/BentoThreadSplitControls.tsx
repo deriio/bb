@@ -23,6 +23,7 @@ import { splitLayoutAtom } from "@/lib/split-layout/atoms";
 import { openThread } from "@/lib/split-layout/openThread";
 import { getThreadDisplayTitle } from "@/lib/thread-title";
 import { createSinglePaneLayout } from "@/views/thread-detail/splitThreadNavigation";
+import { BentoThreadHandoffButton } from "./BentoThreadHandoffButton";
 
 export interface BentoThreadSplitControlsProps {
   projectId: string;
@@ -540,6 +541,8 @@ export function BentoThreadSplitControls({
           </div>
         </PopoverContent>
       </Popover>
+
+      <BentoThreadHandoffButton projectId={projectId} threadId={threadId} />
     </div>
   );
 }

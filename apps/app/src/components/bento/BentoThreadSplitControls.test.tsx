@@ -28,6 +28,10 @@ vi.mock("@/hooks/useOpenNewThread", () => ({
   useOpenNewThread: () => openNewThreadMock,
 }));
 
+vi.mock("./BentoThreadHandoffButton", () => ({
+  BentoThreadHandoffButton: () => <div data-testid="handoff-stub" />,
+}));
+
 vi.mock("@/hooks/queries/sidebar-navigation-query", () => ({
   useSidebarNavigation: () => ({
     data: {
