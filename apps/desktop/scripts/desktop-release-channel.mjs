@@ -69,5 +69,8 @@ export function createDesktopReleaseConfig(channel) {
 }
 
 export function createDesktopUpdateReleaseBaseUrl(releaseTag) {
+  if (releaseTag === "desktop-latest") {
+    return "https://github.com/deriio/bb/releases/latest/download/";
+  }
   return `https://github.com/get-bb/bb/releases/download/${releaseTag}/`;
 }
