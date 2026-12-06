@@ -80,7 +80,8 @@ describe("BentoThreadHandoffButton", () => {
     const fastCall = openNewThreadMock.mock.calls[0]?.[0];
     expect(fastCall.projectId).toBe("proj_alpha");
     expect(fastCall.initialPrompt).toContain("@thread:thr_active_1");
-    expect(fastCall.initialPrompt).toContain("Этап 1 завершён");
+    expect(fastCall.initialPrompt).toContain("Рефакторинг API");
+    expect(fastCall.initialPrompt).not.toContain("Перевести авторизацию");
 
     fireEvent.click(screen.getByTestId("bento-handoff-trigger"));
     fireEvent.click(screen.getByTestId("bento-handoff-smart"));

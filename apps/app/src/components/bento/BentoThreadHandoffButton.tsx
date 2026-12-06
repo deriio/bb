@@ -19,42 +19,20 @@ import { useOpenNewThread } from "@/hooks/useOpenNewThread";
 import { getThreadDisplayTitle } from "@/lib/thread-title";
 
 const HANDOFF_RECOMMEND_PERCENT = 25;
-const MAX_SNIPPET_CHARS = 900;
 
 export interface BentoThreadHandoffButtonProps {
   projectId: string;
   threadId: string;
 }
 
-function truncateText(raw: string, maxChars: number): string {
-  const cleaned = raw.trim();
-  if (cleaned.length <= maxChars) return cleaned;
-  return `${cleaned.slice(0, maxChars).trimEnd()}…`;
-}
-
 export function buildFastHandoffPrompt(args: {
   threadId: string;
   title: string;
-  firstUserText: string | null;
-  lastAssistantText: string | null;
 }): string {
-  const lines: string[] = [
-    `Продолжаем задачу из @thread:${args.threadId} («${args.title}») в чистой сессии.`,
-  ];
-  if (args.firstUserText) {
-    lines.push("", `Исходная цель: ${truncateText(args.firstUserText, 400)}`);
-  }
-  if (args.lastAssistantText) {
-    lines.push(
-      "",
-      `Последний итог:\n${truncateText(args.lastAssistantText, MAX_SNIPPET_CHARS)}`,
-    );
-  }
-  lines.push(
-    "",
-    `Подхвати контекст (при необходимости детали доступны в @thread:${args.threadId}) и продолжай следующий шаг:`,
-  );
-  return lines.join("\n");
+  return [
+    `Продолжаем работу из @thread:${args.threadId} («${args.title}») в чистой сессии.`,
+    `Подхвати краткий итог прошлой сессии (не повторяя уже выполненные команды и действия) и продолжай со следующего шага:`,
+  ].join("\n\n");
 }
 
 const SMART_HANDOFF_SUMMARY_REQUEST = [
@@ -95,24 +73,6 @@ export function BentoThreadHandoffButton({
   const isRecommended =
     contextPercent !== null && contextPercent >= HANDOFF_RECOMMEND_PERCENT;
 
-  const { firstUserText, lastAssistantText } = useMemo(() => {
-    const rows = timelineQuery.data?.rows ?? [];
-    let firstUser: string | null = null;
-    let lastAssistant: string | null = null;
-    for (const row of rows) {
-      if (row.kind !== "conversation") continue;
-      const text = row.text.trim();
-      if (!text) continue;
-      if (row.role === "user" && firstUser === null) {
-        firstUser = text;
-      }
-      if (row.role === "assistant") {
-        lastAssistant = text;
-      }
-    }
-    return { firstUserText: firstUser, lastAssistantText: lastAssistant };
-  }, [timelineQuery.data?.rows]);
-
   const threadTitle = threadQuery.data
     ? getThreadDisplayTitle(threadQuery.data)
     : "Сессия";
@@ -121,8 +81,6 @@ export function BentoThreadHandoffButton({
     const initialPrompt = buildFastHandoffPrompt({
       threadId,
       title: threadTitle,
-      firstUserText,
-      lastAssistantText,
     });
     setOpen(false);
     openNewThread({
@@ -130,14 +88,7 @@ export function BentoThreadHandoffButton({
       initialPrompt,
       focusPrompt: true,
     });
-  }, [
-    firstUserText,
-    lastAssistantText,
-    openNewThread,
-    projectId,
-    threadId,
-    threadTitle,
-  ]);
+  }, [openNewThread, projectId, threadId, threadTitle]);
 
   const handleSmartHandoffSummary = useCallback(() => {
     if (sendMessage.isPending) return;

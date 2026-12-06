@@ -300,10 +300,12 @@ export function ThemeBackdrop() {
   if (!config || config.wallpaperKind === "none") return null;
 
   const {
+    mode,
     background,
     sidebar,
     surface,
     surfaceOpacity,
+    backdropBlur,
     wallpaperKind,
     wallpaperUrl,
     wallpaperOpacity,
@@ -345,6 +347,17 @@ export function ThemeBackdrop() {
         body.bb-app-shell [data-secondary-panel-island] [data-sidebar-split-container],
         body.bb-app-shell [data-secondary-panel-island] section {
           background-color: transparent !important;
+        }
+        body.bb-app-shell [data-thread-chat-island] {
+          margin: 0.5rem;
+          height: calc(100% - 1rem) !important;
+          border-radius: calc(var(--radius, 0.75rem) + 0.125rem);
+          background-color: color-mix(in srgb, ${surface} ${Math.max(92, surfaceOpacity)}%, transparent) !important;
+          border: 1px solid color-mix(in oklab, var(--ink) ${mode === "dark" ? 9 : 14}%, transparent) !important;
+          backdrop-filter: blur(${backdropBlur}px) saturate(125%);
+          -webkit-backdrop-filter: blur(${backdropBlur}px) saturate(125%);
+          box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, ${mode === "dark" ? 0.06 : 0.35}), 0 12px 36px -14px rgba(0, 0, 0, 0.45);
+          overflow: hidden;
         }
       `}</style>
       <div
