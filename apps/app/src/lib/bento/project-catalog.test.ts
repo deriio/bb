@@ -34,6 +34,7 @@ describe("project-catalog & office md8 polish", () => {
       "project-plugins",
       "project-quick-actions",
       "project-media-cover",
+      "project-notes",
     ]);
 
     expect(

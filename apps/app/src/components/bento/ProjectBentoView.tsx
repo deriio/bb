@@ -49,6 +49,7 @@ import {
 import { getThreadDisplayTitle } from "@/lib/thread-title";
 import { BentoGrid } from "./BentoGrid";
 import { BentoMediaCoverWidget } from "./BentoMediaCoverWidget";
+import { BentoNotesWidget } from "./BentoNotesWidget";
 import { BentoOrchestratorWidget } from "./BentoOrchestratorWidget";
 
 function useProjectEntry(projectId: string) {
@@ -496,6 +497,9 @@ function buildBuiltinProjectWidgetRegistry(
       storageKey={`${scopeKey}:${tileId}`}
       isEditMode={isEditMode}
     />
+  ));
+  register("project-notes", ({ scopeKey }) => (
+    <BentoNotesWidget scopeKey={scopeKey} />
   ));
   return map;
 }

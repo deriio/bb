@@ -1,6 +1,7 @@
 import { definePluginApp } from "@get-bb/plugin-sdk/app";
 import { TasksAppShell } from "./shell/app-shell.js";
 import { useTasksBadge } from "./shell/badge.js";
+import { TasksBentoWidget } from "./shell/bento-widget.js";
 import { TasksNavigationPanel } from "./shell/navigation-panel.js";
 import { requestNewTask } from "./shell/new-task-requests.js";
 import { TaskDirectiveCard, TaskEmbedPanel } from "./views/embed/index.js";
@@ -13,6 +14,23 @@ export default definePluginApp((app) => {
     path: "tasks",
     component: TasksAppShell,
     experimental_useBadge: useTasksBadge,
+  });
+  app.slots.bentoWidget({
+    id: "tasks-overview",
+    title: "Задачи",
+    icon: "ListTodo",
+    scopes: ["office", "project"],
+    sizes: [
+      [4, 2],
+      [3, 2],
+      [4, 1],
+      [3, 1],
+      [4, 3],
+    ],
+    minCols: 2,
+    minRows: 1,
+    openTarget: "tasks",
+    render: TasksBentoWidget,
   });
   app.slots.experimental_tab({
     context: { kind: "nav-panel", panelId: "tasks" },

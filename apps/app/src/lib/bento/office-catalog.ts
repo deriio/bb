@@ -128,6 +128,23 @@ export const OFFICE_WIDGET_CATALOG: readonly BentoWidgetMeta[] = [
     minCols: 2,
     minRows: 1,
     frameless: true,
+    allowMultiple: true,
+  },
+  {
+    id: "office-notes",
+    title: "Заметки и фокус",
+    description: "Быстрый чеклист и заметки Офиса",
+    icon: "FileText",
+    scopes: ["office"],
+    sizes: [
+      [4, 2],
+      [3, 2],
+      [2, 2],
+      [4, 3],
+      [3, 3],
+    ],
+    minCols: 2,
+    minRows: 2,
   },
   {
     id: "office-error-demo",

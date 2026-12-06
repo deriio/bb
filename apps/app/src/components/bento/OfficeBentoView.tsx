@@ -46,6 +46,7 @@ import {
 import { getThreadDisplayTitle } from "@/lib/thread-title";
 import { BentoGrid } from "./BentoGrid";
 import { BentoMediaCoverWidget } from "./BentoMediaCoverWidget";
+import { BentoNotesWidget } from "./BentoNotesWidget";
 import { BentoOrchestratorWidget } from "./BentoOrchestratorWidget";
 import { useBentoAttentionItems } from "./BentoPulsePopover";
 import { ProjectFolderCard } from "./ProjectFolderCard";
@@ -556,6 +557,9 @@ function buildOfficeWidgetRegistry(): ReadonlyMap<string, BentoWidgetDefinition>
       storageKey={`${scopeKey}:${tileId}`}
       isEditMode={isEditMode}
     />
+  ));
+  register("office-notes", ({ scopeKey }) => (
+    <BentoNotesWidget scopeKey={scopeKey} />
   ));
   register("office-error-demo", () => <OfficeErrorDemoWidget />);
   return map;

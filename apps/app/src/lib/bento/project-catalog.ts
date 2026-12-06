@@ -117,6 +117,23 @@ export const PROJECT_WIDGET_CATALOG: readonly BentoWidgetMeta[] = [
     minCols: 2,
     minRows: 1,
     frameless: true,
+    allowMultiple: true,
+  },
+  {
+    id: "project-notes",
+    title: "Заметки проекта",
+    description: "Чеклист, идеи и ссылки внутри проекта",
+    icon: "FileText",
+    scopes: ["project"],
+    sizes: [
+      [4, 2],
+      [3, 2],
+      [2, 2],
+      [4, 3],
+      [3, 3],
+    ],
+    minCols: 2,
+    minRows: 2,
   },
 ];
 

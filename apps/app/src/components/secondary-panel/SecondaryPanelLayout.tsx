@@ -329,6 +329,9 @@ export function SecondaryPanelLayout({
       data-split-pane-id={
         secondaryPanelHost === null ? paneContext?.paneId : undefined
       }
+      data-thread-chat-island={
+        mainPanelId === "thread-detail-timeline-panel" ? "" : undefined
+      }
       inert={isMainCollapsed}
       className={cn(
         "flex min-h-0 min-w-0 flex-1 flex-col transition-opacity",

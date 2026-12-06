@@ -41,6 +41,7 @@ export interface BentoWidgetMeta {
   minRows?: number;
   openTarget?: string;
   frameless?: boolean;
+  allowMultiple?: boolean;
 }
 
 export interface BentoWidgetDefinition extends BentoWidgetMeta {

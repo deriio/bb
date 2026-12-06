@@ -368,7 +368,7 @@ export function BentoTopCompass() {
     const widget = activeCatalog.find((item) => item.id === widgetId);
     if (!widget) return;
 
-    if (activeWidgetIds.has(widgetId)) {
+    if (activeWidgetIds.has(widgetId) && !widget.allowMultiple) {
       const next = activePlacements.filter(
         (placement) => placement.widgetId !== widgetId,
       );
@@ -920,7 +920,13 @@ export function BentoTopCompass() {
                                   : "bg-secondary text-muted-foreground",
                               )}
                             >
-                              {active ? "На сетке" : "Добавить"}
+                              {widget.allowMultiple
+                                ? active
+                                  ? "+ Ещё"
+                                  : "Добавить"
+                                : active
+                                  ? "На сетке"
+                                  : "Добавить"}
                             </span>
                           </button>
                         </li>

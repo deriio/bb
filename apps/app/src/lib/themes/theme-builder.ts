@@ -504,6 +504,18 @@ body.bb-app-shell #root {
   border-color: color-mix(in oklab, var(--ink) ${glassBorderAlpha}%, transparent) !important;
 }
 
+[data-thread-chat-island] {
+  margin: 0.5rem;
+  height: calc(100% - 1rem) !important;
+  border-radius: calc(var(--radius, 0.75rem) + 0.125rem);
+  background-color: color-mix(in srgb, ${config.surface} ${Math.max(92, surfaceAlpha)}%, transparent) !important;
+  border: 1px solid color-mix(in oklab, var(--ink) ${glassBorderAlpha}%, transparent) !important;
+  backdrop-filter: blur(${config.backdropBlur}px) saturate(125%);
+  -webkit-backdrop-filter: blur(${config.backdropBlur}px) saturate(125%);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, ${glassSpecularAlpha}), 0 12px 36px -14px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+
 [data-header-pill] {
   background-color: color-mix(in srgb, ${config.surface} ${Math.min(92, surfaceAlpha + 8)}%, transparent) !important;
   border-color: color-mix(in oklab, var(--ink) ${glassBorderAlpha}%, transparent) !important;
