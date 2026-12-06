@@ -10,6 +10,22 @@ export function getProjectScopeKey(projectId: string): string {
 
 export const PROJECT_WIDGET_CATALOG: readonly BentoWidgetMeta[] = [
   {
+    id: "project-anchor",
+    title: "Якорь проекта",
+    description: "Цель, текущая фаза и быстрый доступ к .bb/plan.md и .bb/decisions.md",
+    icon: "Compass",
+    scopes: ["project"],
+    sizes: [
+      [4, 2],
+      [3, 2],
+      [5, 2],
+      [6, 2],
+      [4, 3],
+    ],
+    minCols: 3,
+    minRows: 2,
+  },
+  {
     id: "project-orchestrator",
     title: "Оркестратор проекта",
     description: "AI-оркестратор сессий и задач этого проекта",
@@ -145,57 +161,61 @@ export const PROJECT_MIN_COLS_BY_WIDGET_ID: ReadonlyMap<string, number> =
 
 export const DEFAULT_PROJECT_PLACEMENTS_MD8: readonly BentoTilePlacement[] = [
   { id: "tile-project-orchestrator", widgetId: "project-orchestrator", w: 4, h: 2, order: 0 },
-  { id: "tile-project-sessions", widgetId: "project-sessions", w: 4, h: 2, order: 1 },
-  { id: "tile-project-pulse", widgetId: "project-pulse", w: 4, h: 2, order: 2 },
-  { id: "tile-project-plugins", widgetId: "project-plugins", w: 4, h: 1, order: 3 },
+  { id: "tile-project-anchor", widgetId: "project-anchor", w: 4, h: 2, order: 1 },
+  { id: "tile-project-sessions", widgetId: "project-sessions", w: 4, h: 2, order: 2 },
+  { id: "tile-project-pulse", widgetId: "project-pulse", w: 4, h: 2, order: 3 },
+  { id: "tile-project-plugins", widgetId: "project-plugins", w: 4, h: 1, order: 4 },
   {
     id: "tile-project-quick-actions",
     widgetId: "project-quick-actions",
     w: 4,
     h: 1,
-    order: 4,
+    order: 5,
   },
 ];
 
 export const DEFAULT_PROJECT_PLACEMENTS_SM6: readonly BentoTilePlacement[] = [
   { id: "tile-project-orchestrator", widgetId: "project-orchestrator", w: 3, h: 2, order: 0 },
-  { id: "tile-project-sessions", widgetId: "project-sessions", w: 3, h: 2, order: 1 },
-  { id: "tile-project-pulse", widgetId: "project-pulse", w: 3, h: 2, order: 2 },
-  { id: "tile-project-plugins", widgetId: "project-plugins", w: 3, h: 1, order: 3 },
+  { id: "tile-project-anchor", widgetId: "project-anchor", w: 3, h: 2, order: 1 },
+  { id: "tile-project-sessions", widgetId: "project-sessions", w: 3, h: 2, order: 2 },
+  { id: "tile-project-pulse", widgetId: "project-pulse", w: 3, h: 2, order: 3 },
+  { id: "tile-project-plugins", widgetId: "project-plugins", w: 3, h: 1, order: 4 },
   {
     id: "tile-project-quick-actions",
     widgetId: "project-quick-actions",
     w: 3,
     h: 1,
-    order: 4,
+    order: 5,
   },
 ];
 
 export const DEFAULT_PROJECT_PLACEMENTS_LG10: readonly BentoTilePlacement[] = [
   { id: "tile-project-orchestrator", widgetId: "project-orchestrator", w: 4, h: 2, order: 0 },
-  { id: "tile-project-sessions", widgetId: "project-sessions", w: 3, h: 2, order: 1 },
-  { id: "tile-project-pulse", widgetId: "project-pulse", w: 3, h: 2, order: 2 },
-  { id: "tile-project-plugins", widgetId: "project-plugins", w: 6, h: 1, order: 3 },
+  { id: "tile-project-anchor", widgetId: "project-anchor", w: 3, h: 2, order: 1 },
+  { id: "tile-project-sessions", widgetId: "project-sessions", w: 3, h: 2, order: 2 },
+  { id: "tile-project-pulse", widgetId: "project-pulse", w: 4, h: 2, order: 3 },
+  { id: "tile-project-plugins", widgetId: "project-plugins", w: 6, h: 1, order: 4 },
   {
     id: "tile-project-quick-actions",
     widgetId: "project-quick-actions",
     w: 4,
     h: 1,
-    order: 4,
+    order: 5,
   },
 ];
 
 export const DEFAULT_PROJECT_PLACEMENTS_XL12: readonly BentoTilePlacement[] = [
   { id: "tile-project-orchestrator", widgetId: "project-orchestrator", w: 4, h: 2, order: 0 },
-  { id: "tile-project-sessions", widgetId: "project-sessions", w: 4, h: 2, order: 1 },
-  { id: "tile-project-pulse", widgetId: "project-pulse", w: 4, h: 2, order: 2 },
-  { id: "tile-project-plugins", widgetId: "project-plugins", w: 8, h: 1, order: 3 },
+  { id: "tile-project-anchor", widgetId: "project-anchor", w: 4, h: 2, order: 1 },
+  { id: "tile-project-sessions", widgetId: "project-sessions", w: 4, h: 2, order: 2 },
+  { id: "tile-project-pulse", widgetId: "project-pulse", w: 4, h: 2, order: 3 },
+  { id: "tile-project-plugins", widgetId: "project-plugins", w: 4, h: 2, order: 4 },
   {
     id: "tile-project-quick-actions",
     widgetId: "project-quick-actions",
     w: 4,
-    h: 1,
-    order: 4,
+    h: 2,
+    order: 5,
   },
 ];
 

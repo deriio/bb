@@ -1204,6 +1204,26 @@ export function registerTasksCli(
                 "File to attach, repeatable; read from the invoking machine, at most 25 MB each",
             },
             machine: MACHINE_OPTION,
+            "needs-me": {
+              type: "boolean",
+              default: false,
+              description:
+                "Place task in the 'Needs Me' column as a user blocker and notify this thread on completion",
+            },
+            secret: {
+              type: "string",
+              repeatable: true,
+              split: ",",
+              placeholder: "ENV_VAR",
+              description:
+                "Request one or more secret environment variables from the user directly in the task card",
+            },
+            env: {
+              type: "string",
+              placeholder: "path",
+              description:
+                "Dotenv file path for --secret (defaults to .env.local relative to cwd)",
+            },
             json: JSON_OPTION,
           },
           constraints: [
@@ -1255,6 +1275,18 @@ export function registerTasksCli(
               const parent = parentAddress
                 ? await resolveTask(domain, parentAddress)
                 : undefined;
+              const secretKeys = input.options.secret
+                .map((s) => s.trim())
+                .filter((s) => s.length > 0);
+              const isNeedsMe =
+                input.options["needs-me"] || secretKeys.length > 0;
+              const envPath =
+                secretKeys.length > 0
+                  ? resolveClientPath(
+                      ctx.cwd ?? process.cwd(),
+                      input.options.env ?? ".env.local",
+                    )
+                  : null;
               const created = tasksRpcContract.createTask.input.parse({
                 projectId: project.id,
                 title: input.options.title,
@@ -1266,9 +1298,21 @@ export function registerTasksCli(
                     input.options.description,
                     descriptionFile,
                   )) ?? "",
+                status: isNeedsMe ? "needs_me" : "backlog",
                 priority: input.options.priority,
                 dueDate: input.options.due ?? null,
                 parentTaskId: parent?.id ?? null,
+                requesterThreadId: isNeedsMe ? (ctx.threadId ?? null) : null,
+                secretRequest:
+                  secretKeys.length > 0 && envPath
+                    ? {
+                        envPath,
+                        keys: secretKeys.map((name) => ({
+                          name,
+                          description: null,
+                        })),
+                      }
+                    : null,
                 labelIds,
               });
               const task = unwrapTask(

@@ -2167,7 +2167,7 @@ describe("bb tasks CLI", () => {
     expect(listHelp).toContain("--limit <1-500>");
     expect(listHelp).toContain("default: 100");
     expect(listHelp).toContain(
-      "--status <backlog|todo|in_progress|in_review|done|canceled>",
+      "--status <backlog|todo|in_progress|in_review|done|canceled|needs_me>",
     );
 
     const createHelp = stdout(await harness.runCli(["create", "--help"]));

@@ -242,32 +242,123 @@ const MIGRATIONS = [
     ALTER TABLE presets DROP COLUMN service_tier;
     ALTER TABLE presets RENAME COLUMN service_tier_open TO service_tier;
   `,
+  `
+    CREATE TABLE tasks_v9 (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+      number INTEGER NOT NULL CHECK (number >= 1),
+      title TEXT NOT NULL,
+      description TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL CHECK (status IN ('backlog', 'todo', 'in_progress', 'in_review', 'done', 'canceled', 'needs_me')),
+      priority TEXT NOT NULL CHECK (priority IN ('urgent', 'high', 'medium', 'low', 'none')),
+      due_date TEXT,
+      parent_task_id TEXT REFERENCES tasks_v9(id) ON DELETE SET NULL,
+      requester_thread_id TEXT,
+      secret_env_path TEXT,
+      secret_keys_json TEXT,
+      position REAL NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      UNIQUE (project_id, number),
+      CHECK (parent_task_id IS NULL OR parent_task_id <> id),
+      CHECK (due_date IS NULL OR due_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+      CHECK (requester_thread_id IS NULL OR requester_thread_id GLOB 'thr_*')
+    );
+
+    INSERT INTO tasks_v9 (
+      id, project_id, number, title, description, status, priority, due_date,
+      parent_task_id, requester_thread_id, secret_env_path, secret_keys_json,
+      position, created_at, updated_at
+    )
+    SELECT
+      id, project_id, number, title, description, status, priority, due_date,
+      parent_task_id, NULL, NULL, NULL,
+      position, created_at, updated_at
+    FROM tasks;
+
+    DROP TABLE tasks;
+    ALTER TABLE tasks_v9 RENAME TO tasks;
+
+    CREATE INDEX idx_tasks_board ON tasks(project_id, status, position);
+    CREATE INDEX idx_tasks_parent ON tasks(parent_task_id, position);
+    CREATE INDEX idx_tasks_priority ON tasks(priority);
+    CREATE INDEX idx_tasks_manual_page ON tasks(project_id, status, position, id);
+    CREATE INDEX idx_tasks_priority_page ON tasks(
+      CASE priority
+        WHEN 'urgent' THEN 0
+        WHEN 'high' THEN 1
+        WHEN 'medium' THEN 2
+        WHEN 'low' THEN 3
+        WHEN 'none' THEN 4
+        ELSE 5
+      END,
+      CASE WHEN due_date IS NULL THEN 1 ELSE 0 END,
+      due_date,
+      project_id,
+      status,
+      position,
+      id
+    );
+    CREATE INDEX idx_tasks_due_page ON tasks(
+      CASE WHEN due_date IS NULL THEN 1 ELSE 0 END,
+      due_date,
+      CASE priority
+        WHEN 'urgent' THEN 0
+        WHEN 'high' THEN 1
+        WHEN 'medium' THEN 2
+        WHEN 'low' THEN 3
+        WHEN 'none' THEN 4
+        ELSE 5
+      END,
+      project_id,
+      status,
+      position,
+      id
+    );
+
+    CREATE TRIGGER task_list_revision_tasks_insert
+    AFTER INSERT ON tasks BEGIN
+      UPDATE task_list_revision SET revision = revision + 1 WHERE id = 1;
+    END;
+    CREATE TRIGGER task_list_revision_tasks_update
+    AFTER UPDATE ON tasks BEGIN
+      UPDATE task_list_revision SET revision = revision + 1 WHERE id = 1;
+    END;
+    CREATE TRIGGER task_list_revision_tasks_delete
+    AFTER DELETE ON tasks BEGIN
+      UPDATE task_list_revision SET revision = revision + 1 WHERE id = 1;
+    END;
+  `,
 ] as const;
 
 export function initializeTasksSchema(db: PluginDatabase): void {
-  db.pragma("foreign_keys = ON");
-  db.exec(`
+  db.pragma("foreign_keys = OFF");
+  try {
+    db.exec(`
     CREATE TABLE IF NOT EXISTS schema_version (
       version INTEGER PRIMARY KEY,
       applied_at TEXT NOT NULL
     )
   `);
 
-  const hasVersion = db.prepare<[number], { found: number }>(
-    "SELECT 1 AS found FROM schema_version WHERE version = ?",
-  );
-  const recordVersion = db.prepare<[number, string]>(
-    "INSERT INTO schema_version (version, applied_at) VALUES (?, ?)",
-  );
+    const hasVersion = db.prepare<[number], { found: number }>(
+      "SELECT 1 AS found FROM schema_version WHERE version = ?",
+    );
+    const recordVersion = db.prepare<[number, string]>(
+      "INSERT INTO schema_version (version, applied_at) VALUES (?, ?)",
+    );
 
-  const migrate = db.transaction(() => {
-    for (const [index, sql] of MIGRATIONS.entries()) {
-      const version = index + 1;
-      if (hasVersion.get(version)) continue;
-      db.exec(sql);
-      recordVersion.run(version, new Date().toISOString());
-    }
-  });
+    const migrate = db.transaction(() => {
+      for (const [index, sql] of MIGRATIONS.entries()) {
+        const version = index + 1;
+        if (hasVersion.get(version)) continue;
+        db.exec(sql);
+        recordVersion.run(version, new Date().toISOString());
+      }
+    });
 
-  migrate();
+    migrate();
+  } finally {
+    db.pragma("foreign_keys = ON");
+  }
 }

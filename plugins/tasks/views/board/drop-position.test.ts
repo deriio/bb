@@ -15,10 +15,12 @@ describe("visibleBoardStatuses", () => {
     in_review: [],
     done: [],
     canceled: Array.from({ length: canceled }, (_, index) => `c${index}`),
+    needs_me: [],
   });
 
   it("hides the Canceled column while it is empty", () => {
     expect(visibleBoardStatuses(columns(0))).toEqual([
+      "needs_me",
       "backlog",
       "todo",
       "in_progress",
@@ -29,6 +31,7 @@ describe("visibleBoardStatuses", () => {
 
   it("appends Canceled at the end once it holds cards", () => {
     expect(visibleBoardStatuses(columns(2))).toEqual([
+      "needs_me",
       "backlog",
       "todo",
       "in_progress",
@@ -119,6 +122,7 @@ describe("applyBoardMove", () => {
     in_review: [],
     done: [],
     canceled: [],
+    needs_me: [],
   });
 
   it("moves a card across columns and updates its status", () => {

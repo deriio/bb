@@ -42,6 +42,7 @@ function groupColumns(tasks: readonly Task[]): ColumnMap {
     in_review: [],
     done: [],
     canceled: [],
+    needs_me: [],
   };
   for (const task of tasks) columns[task.status].push(task);
   return columns;
@@ -84,6 +85,118 @@ interface TaskCardProps {
   cardRef?: (element: HTMLDivElement | null) => void;
   onPointerDown?: (event: ReactPointerEvent<HTMLDivElement>) => void;
   onClick?: () => void;
+  onCompleteNeedsMe?: (
+    taskId: string,
+    secretValues?: Record<string, string>,
+  ) => Promise<void>;
+}
+
+function NeedsMeCardActions({
+  task,
+  onComplete,
+}: {
+  task: Task;
+  onComplete: (
+    taskId: string,
+    secretValues?: Record<string, string>,
+  ) => Promise<void>;
+}) {
+  const [values, setValues] = useState<Record<string, string>>({});
+  const [revealed, setRevealed] = useState<Record<string, boolean>>({});
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const secretKeys = task.secretRequest?.keys ?? [];
+  const hasAllSecrets =
+    secretKeys.length === 0 ||
+    secretKeys.every((k) => (values[k.name] ?? "").trim().length > 0);
+
+  const handleSubmit = async (event: React.MouseEvent | React.FormEvent) => {
+    event.stopPropagation();
+    event.preventDefault();
+    if (submitting || !hasAllSecrets) return;
+    setSubmitting(true);
+    setError(null);
+    try {
+      await onComplete(
+        task.id,
+        secretKeys.length > 0 ? values : undefined,
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Ошибка сохранения");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div
+      className="mt-2 flex flex-col gap-1.5 border-t border-border/70 pt-2"
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => e.stopPropagation()}
+    >
+      {secretKeys.length > 0 ? (
+        <div className="flex flex-col gap-1.5">
+          <div className="text-[10px] text-muted-foreground">
+            В `.env`: {task.secretRequest?.envPath}
+          </div>
+          {secretKeys.map((key) => {
+            const isVisible = Boolean(revealed[key.name]);
+            return (
+              <div key={key.name} className="flex flex-col gap-0.5">
+                <span className="font-mono text-[10px] font-medium text-foreground">
+                  {key.name}
+                </span>
+                <div className="flex items-center gap-1">
+                  <input
+                    type={isVisible ? "text" : "password"}
+                    value={values[key.name] ?? ""}
+                    onChange={(e) =>
+                      setValues((prev) => ({
+                        ...prev,
+                        [key.name]: e.target.value,
+                      }))
+                    }
+                    placeholder="Вставьте значение…"
+                    className="h-6 min-w-0 flex-1 rounded border border-border bg-background px-1.5 font-mono text-[11px] outline-none focus:border-primary"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setRevealed((prev) => ({
+                        ...prev,
+                        [key.name]: !prev[key.name],
+                      }))
+                    }
+                    className="h-6 shrink-0 rounded border border-border px-1.5 text-[10px] text-muted-foreground hover:text-foreground"
+                  >
+                    {isVisible ? "Скр." : "Пок."}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
+      {error ? (
+        <div className="text-[10px] text-destructive">{error}</div>
+      ) : null}
+      <Button
+        type="button"
+        size="sm"
+        variant="default"
+        disabled={submitting || !hasAllSecrets}
+        onClick={handleSubmit}
+        className="h-6 w-full text-xs"
+      >
+        {submitting
+          ? "Отправка…"
+          : secretKeys.length > 0
+            ? "Сохранить в .env и продолжить"
+            : "Готово"}
+      </Button>
+    </div>
+  );
 }
 
 function TaskCard({
@@ -95,6 +208,7 @@ function TaskCard({
   cardRef,
   onPointerDown,
   onClick,
+  onCompleteNeedsMe,
 }: TaskCardProps) {
   const labels = task.labelIds
     .map((labelId) => labelsById.get(labelId))
@@ -149,6 +263,9 @@ function TaskCard({
           />
         ) : null}
       </div>
+      {!ghost && task.status === "needs_me" && onCompleteNeedsMe ? (
+        <NeedsMeCardActions task={task} onComplete={onCompleteNeedsMe} />
+      ) : null}
     </div>
   );
 }
@@ -371,6 +488,17 @@ export function BoardView({ projectId }: BoardViewProps) {
         .find((task) => task.id === drag.taskId)
     : undefined;
 
+  const handleCompleteNeedsMe = async (
+    taskId: string,
+    secretValues?: Record<string, string>,
+  ) => {
+    await rpc.completeNeedsMeTask({
+      taskId,
+      ...(secretValues ? { secretValues } : {}),
+    });
+    board.refresh();
+  };
+
   const renderColumn = (status: TaskStatus) => {
     const cards = columns[status];
     const isDragOver = drag !== null && drag.overStatus === status;
@@ -402,6 +530,7 @@ export function BoardView({ projectId }: BoardViewProps) {
           }}
           onPointerDown={(event) => handleCardPointerDown(event, task)}
           onClick={() => openTask(task)}
+          onCompleteNeedsMe={handleCompleteNeedsMe}
         />,
       );
     }

@@ -20,6 +20,7 @@ export const STATUS_LABELS: Record<TaskStatus, string> = {
   in_review: "In Review",
   done: "Done",
   canceled: "Canceled",
+  needs_me: "Нужно от меня",
 };
 
 export const PRIORITY_LABELS: Record<TaskPriority, string> = {

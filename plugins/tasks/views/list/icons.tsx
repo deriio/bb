@@ -8,6 +8,7 @@ const STATUS_COLOR_CLASS: Record<TaskStatus, string> = {
   in_review: "text-timeline-accent",
   done: "text-success",
   canceled: "text-subtle-foreground",
+  needs_me: "text-attention",
 };
 
 export function StatusIcon({
@@ -57,6 +58,18 @@ export function StatusIcon({
             fill="none"
             stroke="var(--background)"
             strokeWidth="1.5"
+            strokeLinecap="round"
+          />
+        </>
+      ) : null}
+      {status === "needs_me" ? (
+        <>
+          {ring(false)}
+          <path
+            d="M7 4.2 v3.2 M7 9.4 v0.7"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
             strokeLinecap="round"
           />
         </>

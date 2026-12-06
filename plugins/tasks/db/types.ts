@@ -6,6 +6,7 @@ import type {
   PresetServiceTier,
   TASK_THREAD_LIVE_STATUSES,
   TaskPriority,
+  TaskSecretRequest,
   TaskStatus,
 } from "../shared/contract.js";
 
@@ -46,6 +47,8 @@ export interface Task {
   priority: TaskPriority;
   dueDate: string | null;
   parentTaskId: string | null;
+  requesterThreadId: string | null;
+  secretRequest: TaskSecretRequest | null;
   position: number;
   createdAt: string;
   updatedAt: string;
@@ -160,6 +163,8 @@ export interface CreateTaskInput {
   priority?: TaskPriority;
   dueDate?: string | null;
   parentTaskId?: string | null;
+  requesterThreadId?: string | null;
+  secretRequest?: TaskSecretRequest | null;
 }
 
 export interface UpdateTaskInput {
@@ -169,6 +174,8 @@ export interface UpdateTaskInput {
   priority?: TaskPriority;
   dueDate?: string | null;
   parentTaskId?: string | null;
+  requesterThreadId?: string | null;
+  secretRequest?: TaskSecretRequest | null;
 }
 
 export interface MoveTaskToProjectResult {

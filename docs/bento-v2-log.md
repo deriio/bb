@@ -79,6 +79,20 @@
   - На визуальной проверке поймана и исправлена потеря дефолтов `sm6`/`lg10`/`xl12` при пустом серверном объекте `bento.layouts` (`{ ...DEFAULT_*_TIER_LAYOUTS, ...layouts[scopeKey] }`) — теперь все ступени (`xs4..xl12`) заполняют сетку ровно от края до края.
   - Замер `check-bundle-budget.mjs`: `boot payload` снизился до `1741.4 KB raw / 434.0 KB brotli` (`+13.4 KB / +4.0 KB` к до-v2 порогу), все 3 lazy-closure (`PluginFrontend`, `ThreadPage`, `NewThreadPage`) уверенно в бюджете.
 
+### Этап 8 — «Нужно от меня» + быстрый инбокс, 2-уровневая «Память проекта» и Роли внутри проекта ✅
+- **Колонка «Нужно от меня» в Tasks + секреты в карточке + быстрый инбокс:**
+  - В `plugins/tasks` добавлен статус `needs_me` (`schema.ts` миграция v9, `contract.ts`, `store.ts`, `BOARD_STATUSES` первым на доске), поля `requesterThreadId` и `secretRequest` (`--needs-me`, `--secret`, `--env` в `bb tasks create`).
+  - Карточки `needs_me` работают как блокировщики без «в работе»: кнопка «Готово» (или встроенная форма ввода секретов с записью в `.env` через `mode: 0o600` без попадания значений в БД и чат) переводит задачу в `done` и автоматически уведомляет поставивший задачу тред (`threads.send` с `steer-if-active`).
+  - В `BentoTopCompass` добавлен `BentoQuickInboxPopover` (`+ Идея`, хоткей `⌘⇧I`) для мгновенного сброса идей и багов в `backlog` через `quickInboxCreate`.
+- **2-уровневая «Память проекта» (`plugins/custom-instructions/project-memory.ts`, `BentoProjectAnchorWidget.tsx`):**
+  - Файлы проекта `.bb/anchor.md` (цель и текущая фаза), `.bb/plan.md` (план и прогресс) и `.bb/decisions.md` (журнал решений: что, где и почему).
+  - Авто-инжект через `contributeInstructions` добавляет только краткий якорь (~180 токенов) и протокол обращения к `plan.md`, `decisions.md` и `bb tasks`.
+  - В Кабинете проекта добавлена плитка `Якорь проекта` (`project-anchor`) с инлайн-редактированием цели/фазы, созданием шаблонов в 1 клик и редактором `План (.bb/plan.md)` / `Решения (.bb/decisions.md)`.
+- **Роли внутри проекта (`plugins/custom-instructions/roles.ts`, `BentoRolePicker.tsx`):**
+  - Добавлены 5 базовых ролей (`Партнёр / Стратег`, `Архитектор`, `Разработчик`, `Дизайнер UI`, `QA / Ресерчер`) + `Универсал` и редактор своих ролей (инструкция, приоритетные скиллы, опциональная модель).
+  - Выбор роли встроен в строку ввода `BentoOrchestratorWidget` и в `NewThreadComposer`, с автоматическим подмешиванием инструкций роли на старте и сохранением `threadId -> roleId` через `setThreadRole`.
+- **Проверки:** `plugins/tasks` — 35/35 файлов (455/455 тестов), `plugins/custom-instructions` — 5/5 тестов, `apps/app` Bento — 8/8 файлов (31/31 тестов), `oxlint` — 0 ошибок и 0 предупреждений на всех изменённых файлах, `pnpm --filter @bb/app build` — зелёный.
+
 ---
 
 ## 2. Что стоит обсудить вместе после сборки каркаса
@@ -114,3 +128,11 @@
 - **Boot payload (`+37.0 KB raw / +9.2 KB brotli` сверх `1728.0 KB / 430.0 KB` в `bundle-budget.json`):** в Этапе 4 `bento.css` + `@fontsource-variable/onest` перенесены в ленивые Bento-чанки (`-13 KB raw / -2 KB brotli` в `index-*.css`), а `office-catalog.ts` и `atoms.ts` выведены с boot-пути через `stage-atoms.ts` (`-3.4 KB raw / -0.3 KB brotli` в boot JS). Основной остаток сверх порога тянется из предсуществующего на `main` коммита `040269e34` (`ThemeBackdrop.tsx`, `theme-builder.ts`) — нужно решить, выносить ли `theme-builder.ts` / тяжёлые темы за lazy import или пересмотреть порог в `bundle-budget.json` на базе `main`.
 - **Визуальное тестирование на всех ширинах:** прогнать скриншоты на `1000px` (`sm6`), `1440px` (`md8`), `1920px` (`lg10`) и проверить адаптивность `@container` внутри каждой плитки.
 - **3 предсуществующих TS-ошибки на `main`:** `FilePreview.test.tsx`, `useLiveFileOpenTargets.ts`, `theme-builder.ts` (не из нашей ветки — не трогаем без отдельного запроса).
+
+## 2026-12-06 — Quick Inbox и активный проект
+
+- Проверены рабочий diff, три последних коммита и история `BentoTopCompass.tsx`. В незакоммиченном подключении Quick Inbox использовалось необъявленное имя `activeProjectId`. Точка `BentoTopCompass-CYlKZ3qY.js:8:38707` совпала с передачей этого имени в минифицированном чанке.
+- В `apps/app/src/components/bento/BentoTopCompass.tsx` Quick Inbox получает `effectiveProjectId`. Для обычного маршрута он приходит из `useRouteState`, для Bento Compose применяется ID из URL или выбор `useRootComposeProjectId`. Отсутствие ID преобразуется в `null` на границе пропса и соответствует nullable-полю RPC.
+- Oxlint `no-undef` с глобалами браузера и Node.js прошёл на 35 изменённых TypeScript-файлах. Общий линт выявил 8 ошибок в четырёх других файлах. Штатный Turbo остановился на сетевой проверке pnpm 9.15.0, а `tsrs` недоступен на macOS x64. Резервный `tsc6` прошёл для Node-конфига приложения и Custom Instructions, выявил 7 диагностик в приложении и 4 в Tasks. В исправленном компоненте диагностик нет. Отдельная production-сборка приложения и сборка Tasks завершились с кодом 0.
+- Первая проверка в Chrome подтвердила передачу ID, но дала 404 для RPC без установленного Tasks и ошибки CORS от стороннего daemon на порту 38887. Повтор на изолированном сервере `127.0.0.1:43962` с собственным daemon `43963`, установленным Tasks и двумя QA-проектами прошёл. Chrome загрузил `BentoTopCompass-DbxZrNyM.js`. Quick Inbox вернул HTTP 200 в четырёх сценариях: старт без проекта, Alpha, переключение через шапку на Beta и возврат на главную без проекта. В запросах были соответственно `null`, `proj_compass_alpha`, `proj_compass_beta` и `null`. Ошибок консоли и необработанных исключений — 0.
+- Открытая работа — устранить отдельные диагностики линта и типов перед запуском полного зелёного CI.

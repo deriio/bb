@@ -97,6 +97,12 @@ import {
   selectPrimaryHost,
   useHosts,
 } from "@/hooks/queries/host-queries";
+import {
+  BentoRolePicker,
+  DEFAULT_PROJECT_ROLES,
+  formatRoleAgentPrefix,
+  type BentoProjectRole,
+} from "@/components/bento/BentoRolePicker";
 import { useProjectDefaultExecutionOptions } from "@/hooks/queries/project-default-execution-options-query";
 import {
   stripProjectThreads,
@@ -1733,6 +1739,9 @@ export function NewThreadComposer({
   const [attachmentError, setAttachmentError] = useState<string | null>(null);
   const [isCopyingAttachments, setIsCopyingAttachments] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [selectedRole, setSelectedRole] = useState<BentoProjectRole>(
+    DEFAULT_PROJECT_ROLES[0]!,
+  );
   const isCopyingAttachmentsRef = useRef(false);
   const isSubmittingRef = useRef(false);
   const uploadPromptAttachment = useUploadPromptAttachment();
@@ -1965,6 +1974,18 @@ export function NewThreadComposer({
         ...executionInputSources,
         ...seededExecutionInputSources,
       };
+      const rolePrefix = formatRoleAgentPrefix(selectedRole);
+      const submissionInput = rolePrefix
+        ? [
+            {
+              type: "text" as const,
+              text: rolePrefix,
+              mentions: [],
+              visibility: "agent-only" as const,
+            },
+            ...input,
+          ]
+        : input;
       const request: NewThreadRequest = {
         projectId,
         providerId: selectedProviderId,
@@ -1980,7 +2001,7 @@ export function NewThreadComposer({
           sources,
         ),
         environment: submissionEnvironment,
-        input,
+        input: submissionInput,
         ...(sendAt === undefined ? {} : { sendAt }),
         ...(pluginSubmission === undefined ? {} : { pluginSubmission }),
       };
@@ -2008,6 +2029,7 @@ export function NewThreadComposer({
       submissionReadinessReason,
       submissionEnvironment,
       selectedProviderId,
+      selectedRole,
       selectedThreadModel,
       serviceTier,
       sessionOptionSelections,
@@ -2033,6 +2055,19 @@ export function NewThreadComposer({
     setSelectedModel,
     snapshotDraftBeforeOptionChange,
   );
+  const handleSelectRole = useCallback(
+    (role: BentoProjectRole) => {
+      setSelectedRole(role);
+      if (role.providerId) {
+        handleProviderChange(role.providerId);
+      }
+      if (role.modelId) {
+        handleModelChange(role.modelId);
+      }
+    },
+    [handleModelChange, handleProviderChange, setSelectedRole],
+  );
+
   const handleReasoningChange = useDraftPreservingOptionChange(
     reasoningLevel,
     setReasoningLevel,
@@ -2069,6 +2104,7 @@ export function NewThreadComposer({
       requestedProjectId: requestedCandidate,
       projectId,
       selectedProviderId,
+      selectedRole,
       selectedThreadModel,
       reasoningLevel,
       serviceTier,
@@ -2246,14 +2282,21 @@ export function NewThreadComposer({
               onChange: handlePermissionChange,
               supported: supportsPermissionModeSelection,
             },
-            sessionOptionsControl:
-              placedSessionOptions.footer.length === 0 ? null : (
-                <SessionOptionsMenu
-                  options={placedSessionOptions.footer}
-                  choices={NO_SESSION_OPTION_CHOICES}
-                  onChange={setSessionOption}
+            sessionOptionsControl: (
+              <div className="flex items-center gap-1.5">
+                <BentoRolePicker
+                  selectedRoleId={selectedRole.id}
+                  onSelectRole={handleSelectRole}
                 />
-              ),
+                {placedSessionOptions.footer.length > 0 ? (
+                  <SessionOptionsMenu
+                    options={placedSessionOptions.footer}
+                    choices={NO_SESSION_OPTION_CHOICES}
+                    onChange={setSessionOption}
+                  />
+                ) : null}
+              </div>
+            ),
             environmentProviderInputsSlot,
             machineProviderInputsSlot: machineProviderInputs.control,
             banner:
@@ -2440,6 +2483,8 @@ export function NewThreadComposer({
       serviceTierOptions,
       pickerSessionOptionSections,
       placedSessionOptions.footer,
+      selectedRole.id,
+      handleSelectRole,
       setSessionOption,
     ],
   );

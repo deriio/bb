@@ -29,6 +29,7 @@ export const TASK_STATUSES = [
   "in_review",
   "done",
   "canceled",
+  "needs_me",
 ] as const;
 
 export const TASK_PRIORITIES = [
@@ -121,6 +122,20 @@ const projectSchema = z
   })
   .strict();
 
+const taskSecretKeySchema = z
+  .object({
+    name: nonBlankStringSchema,
+    description: z.string().nullable(),
+  })
+  .strict();
+
+const taskSecretRequestSchema = z
+  .object({
+    envPath: nonBlankStringSchema,
+    keys: z.array(taskSecretKeySchema).min(1),
+  })
+  .strict();
+
 const taskSchema = z
   .object({
     id: idSchema,
@@ -133,6 +148,8 @@ const taskSchema = z
     priority: taskPrioritySchema,
     dueDate: dueDateSchema.nullable(),
     parentTaskId: idSchema.nullable(),
+    requesterThreadId: z.string().startsWith("thr_").nullable(),
+    secretRequest: taskSecretRequestSchema.nullable(),
     position: z.number(),
     createdAt: z.string(),
     updatedAt: z.string(),
@@ -307,6 +324,8 @@ const updateTaskInputSchema = z
     priority: taskPrioritySchema.optional(),
     dueDate: dueDateSchema.nullable().optional(),
     parentTaskId: idSchema.nullable().optional(),
+    requesterThreadId: z.string().startsWith("thr_").nullable().optional(),
+    secretRequest: taskSecretRequestSchema.nullable().optional(),
     labelIds: taskLabelsSchema.optional(),
     authorName: nonBlankStringSchema.default("You"),
   })
@@ -503,10 +522,44 @@ export const tasksRpcContract = defineRpcContract({
         priority: taskPrioritySchema.default("none"),
         dueDate: dueDateSchema.nullable().default(null),
         parentTaskId: idSchema.nullable().default(null),
+        requesterThreadId: z.string().startsWith("thr_").nullable().default(null),
+        secretRequest: taskSecretRequestSchema.nullable().default(null),
         labelIds: taskLabelsSchema.default([]),
       })
       .strict(),
     output: taskMutationResultSchema,
+  },
+  completeNeedsMeTask: {
+    input: z
+      .object({
+        taskId: idSchema,
+        secretValues: z.record(z.string(), z.string()).optional(),
+        authorName: nonBlankStringSchema.default("User"),
+      })
+      .strict(),
+    output: z
+      .object({
+        task: taskSchema,
+        notifiedThreadId: z.string().nullable(),
+        writtenEnvPath: z.string().nullable(),
+      })
+      .strict(),
+  },
+  quickInboxCreate: {
+    input: z
+      .object({
+        bbProjectId: z.string().nullable().optional(),
+        title: nonBlankStringSchema,
+        description: z.string().default(""),
+        priority: taskPrioritySchema.default("medium"),
+      })
+      .strict(),
+    output: z
+      .object({
+        task: taskSchema,
+        projectKey: z.string(),
+      })
+      .strict(),
   },
   getTask: {
     tags: (_input, output) => taskReadTags(output.task),
@@ -807,6 +860,8 @@ export type TasksRpcContract = typeof tasksRpcContract;
 export type Folder = z.infer<typeof folderSchema>;
 export type Project = z.infer<typeof projectSchema>;
 export type Task = z.infer<typeof taskSchema>;
+export type TaskSecretKey = z.infer<typeof taskSecretKeySchema>;
+export type TaskSecretRequest = z.infer<typeof taskSecretRequestSchema>;
 export type TaskStatus = (typeof TASK_STATUSES)[number];
 export type TaskPriority = (typeof TASK_PRIORITIES)[number];
 export type Label = z.infer<typeof labelSchema>;

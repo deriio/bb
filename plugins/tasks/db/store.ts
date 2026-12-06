@@ -85,6 +85,9 @@ interface TaskRow {
   priority: Task["priority"];
   due_date: string | null;
   parent_task_id: string | null;
+  requester_thread_id: string | null;
+  secret_env_path: string | null;
+  secret_keys_json: string | null;
   position: number;
   created_at: string;
   updated_at: string;
@@ -352,6 +355,41 @@ function projectFromRow(row: ProjectRow): Project {
   };
 }
 
+function parseSecretRequest(
+  envPath: string | null,
+  keysJson: string | null,
+): Task["secretRequest"] {
+  if (!envPath || !keysJson) return null;
+  try {
+    const parsed = JSON.parse(keysJson) as Array<{
+      name: string;
+      description?: string | null;
+    }>;
+    if (!Array.isArray(parsed) || parsed.length === 0) return null;
+    return {
+      envPath,
+      keys: parsed.map((item) => ({
+        name: String(item.name),
+        description: item.description ?? null,
+      })),
+    };
+  } catch {
+    return null;
+  }
+}
+
+function serializeSecretRequest(
+  secretRequest: Task["secretRequest"] | undefined,
+): { envPath: string | null; keysJson: string | null } {
+  if (!secretRequest || secretRequest.keys.length === 0) {
+    return { envPath: null, keysJson: null };
+  }
+  return {
+    envPath: secretRequest.envPath,
+    keysJson: JSON.stringify(secretRequest.keys),
+  };
+}
+
 function taskFromRow(row: TaskRow): Task {
   return {
     id: row.id,
@@ -364,6 +402,11 @@ function taskFromRow(row: TaskRow): Task {
     priority: row.priority,
     dueDate: row.due_date,
     parentTaskId: row.parent_task_id,
+    requesterThreadId: row.requester_thread_id ?? null,
+    secretRequest: parseSecretRequest(
+      row.secret_env_path ?? null,
+      row.secret_keys_json ?? null,
+    ),
     position: row.position,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -805,6 +848,7 @@ export function createTasksStore(db: PluginDatabase) {
         );
       }
 
+      const secret = serializeSecretRequest(input.secretRequest);
       db.prepare<
         [
           string,
@@ -816,6 +860,9 @@ export function createTasksStore(db: PluginDatabase) {
           Task["priority"],
           string | null,
           string | null,
+          string | null,
+          string | null,
+          string | null,
           number,
           string,
           string,
@@ -824,8 +871,9 @@ export function createTasksStore(db: PluginDatabase) {
         `
       INSERT INTO tasks (
         id, project_id, number, title, description, status, priority, due_date,
-        parent_task_id, position, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        parent_task_id, requester_thread_id, secret_env_path, secret_keys_json,
+        position, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `,
       ).run(
         id,
@@ -837,6 +885,9 @@ export function createTasksStore(db: PluginDatabase) {
         input.priority ?? "none",
         validateDueDate(input.dueDate ?? null),
         parentTaskId,
+        input.requesterThreadId ?? null,
+        secret.envPath,
+        secret.keysJson,
         position,
         createdAt,
         createdAt,
@@ -1111,12 +1162,24 @@ export function createTasksStore(db: PluginDatabase) {
             .get(current.projectId, status)?.position ?? POSITION_STEP;
       }
 
+      const nextRequesterThreadId =
+        input.requesterThreadId === undefined
+          ? current.requesterThreadId
+          : input.requesterThreadId;
+      const nextSecret =
+        input.secretRequest === undefined
+          ? serializeSecretRequest(current.secretRequest)
+          : serializeSecretRequest(input.secretRequest);
+
       db.prepare<
         [
           string,
           string,
           Task["status"],
           Task["priority"],
+          string | null,
+          string | null,
+          string | null,
           string | null,
           string | null,
           number,
@@ -1127,7 +1190,8 @@ export function createTasksStore(db: PluginDatabase) {
         `
         UPDATE tasks SET
           title = ?, description = ?, status = ?, priority = ?, due_date = ?,
-          parent_task_id = ?, position = ?, updated_at = ?
+          parent_task_id = ?, requester_thread_id = ?, secret_env_path = ?, secret_keys_json = ?,
+          position = ?, updated_at = ?
         WHERE id = ?
       `,
       ).run(
@@ -1141,6 +1205,9 @@ export function createTasksStore(db: PluginDatabase) {
           ? current.dueDate
           : validateDueDate(input.dueDate),
         parentTaskId,
+        nextRequesterThreadId,
+        nextSecret.envPath,
+        nextSecret.keysJson,
         position,
         nowIso(),
         id,

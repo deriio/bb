@@ -14,6 +14,7 @@ const STATUS_COLORS: Record<TaskStatus, string> = {
   in_review: "var(--timeline-accent)",
   done: "var(--success)",
   canceled: "var(--muted-foreground)",
+  needs_me: "var(--attention)",
 };
 
 export function StatusIcon({

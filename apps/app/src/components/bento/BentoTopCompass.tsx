@@ -89,6 +89,7 @@ import {
 } from "@/lib/route-paths";
 import { getThreadDisplayTitle } from "@/lib/thread-title";
 import { BentoPulsePopover } from "./BentoPulsePopover";
+import { BentoQuickInboxPopover } from "./BentoQuickInboxPopover";
 import { BentoThreadSplitControls } from "./BentoThreadSplitControls";
 
 function decodeParam(value: string): string {
@@ -958,6 +959,8 @@ export function BentoTopCompass() {
             </button>
           </>
         ) : null}
+
+        <BentoQuickInboxPopover activeProjectId={effectiveProjectId ?? null} />
 
         <button
           type="button"

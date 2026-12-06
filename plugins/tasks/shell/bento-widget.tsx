@@ -5,12 +5,14 @@ import {
 import { tasksRpcContract } from "../shared/contract.js";
 
 function statusDotColor(status: string): string {
+  if (status === "needs_me") return "var(--attention, #f59e0b)";
   if (status === "in_progress") return "var(--success, #22c55e)";
   if (status === "in_review") return "var(--primary, #c7ff2e)";
   return "var(--muted-foreground, #888)";
 }
 
 function statusLabel(status: string): string {
+  if (status === "needs_me") return "Нужно от меня";
   if (status === "in_progress") return "В работе";
   if (status === "in_review") return "Ревью";
   if (status === "todo") return "К выполнению";

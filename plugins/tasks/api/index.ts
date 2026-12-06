@@ -1,5 +1,11 @@
-import type { BbPluginApi, PluginRpcHandlers } from "@get-bb/plugin-sdk";
+import {
+  experimental_BbHttpError,
+  experimental_resolveHostPath as resolveHostPath,
+  type BbPluginApi,
+  type PluginRpcHandlers,
+} from "@get-bb/plugin-sdk";
 import { z } from "zod";
+import { reconcileDotenv } from "./dotenv";
 import {
   createTasksStore,
   type Attachment as StoredAttachment,
@@ -356,6 +362,104 @@ function writeSystemComments(
       body,
     });
   }
+}
+
+async function notifyNeedsMeDone(
+  bb: BbPluginApi,
+  task: Task,
+  secretInfo: { envPath: string; keys: string[] } | null,
+): Promise<string | null> {
+  if (!task.requesterThreadId) return null;
+  const prompt = secretInfo
+    ? `Пользователь выполнил задачу ${task.key} («${task.title}»): секреты ${secretInfo.keys.join(", ")} записаны в ${secretInfo.envPath}. Можно продолжать работу.`
+    : `Пользователь выполнил задачу ${task.key} («${task.title}»). Можно продолжать работу.`;
+  try {
+    await bb.sdk.threads.send({
+      threadId: task.requesterThreadId,
+      input: [{ type: "text", text: prompt, mentions: [] }],
+      mode: "steer-if-active",
+    });
+    return task.requesterThreadId;
+  } catch (error) {
+    bb.log.warn(
+      `failed to notify requester thread ${task.requesterThreadId} for ${task.key}: ${errorMessage(error)}`,
+    );
+    return null;
+  }
+}
+
+async function writeTaskSecretEnv(
+  bb: BbPluginApi,
+  _store: TasksApiStore,
+  task: StoredTask,
+  envPath: string,
+  values: Readonly<Record<string, string>>,
+): Promise<string> {
+  let hostId: string | null = null;
+  let rootPath: string | null = null;
+
+  if (task.requesterThreadId) {
+    try {
+      const thread = (await bb.sdk.threads.get({
+        threadId: task.requesterThreadId,
+        include: "host",
+      })) as {
+        host?: { id?: string } | null;
+        environment?: { path?: string | null } | null;
+      };
+      hostId = thread.host?.id ?? null;
+      rootPath = thread.environment?.path ?? null;
+    } catch {
+      hostId = null;
+    }
+  }
+
+  if (!hostId) {
+    const hostsResult = (await bb.sdk.hosts.list()) as {
+      hosts?: Array<{ id: string }>;
+    };
+    hostId = hostsResult.hosts?.[0]?.id ?? null;
+  }
+  if (!hostId) {
+    throw new Error("No host available to write secret dotenv file.");
+  }
+
+  const resolvedPath =
+    rootPath !== null
+      ? (resolveHostPath({ rootPath, path: envPath }) ?? envPath)
+      : envPath;
+
+  let currentContent = "";
+  let expectedSha256: string | null = null;
+  try {
+    const readResult = (await bb.sdk.files.read({
+      hostId,
+      path: resolvedPath,
+    })) as { content: string; contentEncoding: string; sha256: string };
+    if (readResult.contentEncoding === "utf8") {
+      currentContent = readResult.content;
+      expectedSha256 = readResult.sha256;
+    }
+  } catch (error) {
+    if (!(error instanceof experimental_BbHttpError && error.status === 404)) {
+      throw error;
+    }
+  }
+
+  const reconciled = reconcileDotenv(currentContent, values);
+  const writeResult = (await bb.sdk.files.write({
+    hostId,
+    path: resolvedPath,
+    content: reconciled.content,
+    contentEncoding: "utf8",
+    createParents: true,
+    expectedSha256,
+    mode: 0o600,
+  })) as { outcome: string };
+  if (writeResult.outcome !== "written") {
+    throw new Error(`Conflict while writing ${resolvedPath}`);
+  }
+  return resolvedPath;
 }
 
 function attachmentMetadata(attachment: StoredAttachment): AttachmentMetadata {
@@ -731,6 +835,8 @@ export function registerHandlers(
             priority: input.priority,
             dueDate: input.dueDate,
             parentTaskId: input.parentTaskId,
+            requesterThreadId: input.requesterThreadId,
+            secretRequest: input.secretRequest,
           });
           replaceTaskLabels(store, created.id, input.labelIds);
           return apiTask(store, created);
@@ -774,6 +880,8 @@ export function registerHandlers(
             priority: input.priority,
             dueDate: input.dueDate,
             parentTaskId: input.parentTaskId,
+            requesterThreadId: input.requesterThreadId,
+            secretRequest: input.secretRequest,
           });
           if (input.labelIds) {
             replaceTaskLabels(store, current.id, input.labelIds);
@@ -816,11 +924,96 @@ export function registerHandlers(
             ? [commentsTag(result.task.id)]
             : []),
         ]);
+        if (
+          current.status === "needs_me" &&
+          result.task.status === "done" &&
+          result.task.requesterThreadId
+        ) {
+          void notifyNeedsMeDone(bb, result.task, null);
+        }
         return { ok: true, task: result.task };
       } catch (error) {
         if (error instanceof TasksDomainFailure) return taskFailure(error);
         throw error;
       }
+    },
+    async completeNeedsMeTask(input) {
+      const current = store.tasks.getTask(input.taskId);
+      if (!current) throw new Error(`Task not found: ${input.taskId}`);
+
+      let writtenEnvPath: string | null = null;
+      const providedEntries = Object.entries(input.secretValues ?? {}).filter(
+        ([, val]) => val.trim().length > 0,
+      );
+      if (current.secretRequest && providedEntries.length > 0) {
+        const values = Object.fromEntries(providedEntries);
+        writtenEnvPath = await writeTaskSecretEnv(
+          bb,
+          store,
+          current,
+          current.secretRequest.envPath,
+          values,
+        );
+      }
+
+      const updated = store.transaction(() => {
+        const next = store.tasks.updateTask(current.id, { status: "done" });
+        const note = writtenEnvPath
+          ? `Secrets written to ${writtenEnvPath} (${providedEntries.map(([k]) => k).join(", ")}) and marked done by ${input.authorName}`
+          : `Completed by ${input.authorName}`;
+        writeSystemComments(store, current.id, input.authorName, [note]);
+        return apiTask(store, next);
+      });
+
+      invalidate(bb, [...taskChangedTags(updated), commentsTag(updated.id)]);
+      const notifiedThreadId = updated.requesterThreadId
+        ? await notifyNeedsMeDone(
+            bb,
+            updated,
+            writtenEnvPath
+              ? {
+                  envPath: writtenEnvPath,
+                  keys: providedEntries.map(([k]) => k),
+                }
+              : null,
+          )
+        : null;
+
+      return {
+        task: updated,
+        notifiedThreadId,
+        writtenEnvPath,
+      };
+    },
+    quickInboxCreate(input) {
+      const allProjects = store.tasks.listProjects();
+      let project = input.bbProjectId
+        ? allProjects.find((p) => p.linkedBbProjectId === input.bbProjectId)
+        : undefined;
+      if (!project) {
+        project = allProjects[0];
+      }
+      if (!project) {
+        project = store.tasks.createProject({
+          name: "Inbox",
+          prefix: "INB",
+          color: "#6b7280",
+          linkedBbProjectId: input.bbProjectId ?? null,
+        });
+      }
+      const created = store.tasks.createTask({
+        projectId: project.id,
+        title: input.title,
+        description: input.description,
+        status: "backlog",
+        priority: input.priority,
+      });
+      const task = apiTask(store, created);
+      invalidateTaskChanged(bb, task);
+      return {
+        task,
+        projectKey: project.prefix,
+      };
     },
     async deleteTask(input) {
       const task = store.tasks.getTask(input.taskId);

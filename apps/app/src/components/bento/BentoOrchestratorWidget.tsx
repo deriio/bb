@@ -45,6 +45,13 @@ import { useThreadTimeline } from "@/hooks/queries/thread-panel-queries";
 import { useThread } from "@/hooks/queries/thread-queries";
 import { useThreadCreationOptions } from "@/hooks/useThreadCreationOptions";
 import { bentoOrchestratorThreadsAtom } from "@/lib/bento/stage-atoms";
+import {
+  BentoRolePicker,
+  DEFAULT_PROJECT_ROLES,
+  formatRoleAgentPrefix,
+  type BentoProjectRole,
+} from "./BentoRolePicker";
+import { callPluginRpc } from "@/lib/plugin-sdk-hooks";
 import { getMutationErrorMessage } from "@/lib/mutation-errors";
 import { isProjectlessProjectId } from "@/lib/route-paths";
 import { sdk } from "@/lib/sdk";
@@ -157,6 +164,11 @@ export function BentoOrchestratorWidget({
   );
   const [orchestratorModels, setOrchestratorModels] = useAtom(
     bentoOrchestratorModelsAtom,
+  );
+  const [selectedRole, setSelectedRole] = useState<BentoProjectRole>(
+    () =>
+      DEFAULT_PROJECT_ROLES.find((role) => role.id === "partner") ??
+      DEFAULT_PROJECT_ROLES[0]!,
   );
   const [prompt, setPrompt] = useState("");
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -618,13 +630,17 @@ export function BentoOrchestratorWidget({
     }
 
     const projectName = currentProject?.name;
-    const contextPrefix = buildOrchestratorContextPrefix({
+    const basePrefix = buildOrchestratorContextPrefix({
       scope,
       projectId: effectiveProjectId,
       projectName,
       projectCount,
       sessionCount: scopeThreads.length,
     });
+    const rolePrefix = formatRoleAgentPrefix(selectedRole);
+    const contextPrefix = rolePrefix
+      ? `${basePrefix}\n\n${rolePrefix}`
+      : basePrefix;
     const resolvedModel =
       creationOptions.activeModel?.model || creationOptions.selectedModel;
     const createPayload = {
@@ -662,6 +678,10 @@ export function BentoOrchestratorWidget({
 
     try {
       const created = await createThread.mutateAsync(createPayload);
+      void callPluginRpc(fetch, "custom-instructions", "setThreadRole", {
+        threadId: created.id,
+        roleId: selectedRole.id,
+      }).catch(() => {});
       setOrchestratorThreads((current) => {
         if (scope === "office") {
           return { ...current, office: created.id };
@@ -703,6 +723,7 @@ export function BentoOrchestratorWidget({
     resolvedEnvironment,
     scope,
     scopeThreads.length,
+    selectedRole,
     sendMessage,
     setOrchestratorThreads,
   ]);
@@ -898,6 +919,25 @@ export function BentoOrchestratorWidget({
                   : "Поручить задачу оркестратору..."
             }
             className="max-h-20 min-h-[28px] flex-1 resize-none bg-transparent px-2 py-1 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none disabled:opacity-60"
+          />
+          <BentoRolePicker
+            compact
+            selectedRoleId={selectedRole.id}
+            onSelectRole={(role) => {
+              setSelectedRole(role);
+              if (role.modelId) {
+                handleSelectModel(role.modelId);
+              }
+              if (activeThreadId) {
+                void callPluginRpc(
+                  fetch,
+                  "custom-instructions",
+                  "setThreadRole",
+                  { threadId: activeThreadId, roleId: role.id },
+                ).catch(() => {});
+              }
+            }}
+            testId="bento-orchestrator-role-trigger"
           />
           <Popover open={modelPickerOpen} onOpenChange={setModelPickerOpen}>
             <PopoverTrigger asChild>

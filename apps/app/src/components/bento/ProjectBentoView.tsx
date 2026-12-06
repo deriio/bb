@@ -51,6 +51,7 @@ import { BentoGrid } from "./BentoGrid";
 import { BentoMediaCoverWidget } from "./BentoMediaCoverWidget";
 import { BentoNotesWidget } from "./BentoNotesWidget";
 import { BentoOrchestratorWidget } from "./BentoOrchestratorWidget";
+import { BentoProjectAnchorWidget } from "./BentoProjectAnchorWidget";
 
 function useProjectEntry(projectId: string) {
   const { data, isLoading } = useSidebarNavigation();
@@ -477,6 +478,9 @@ function buildBuiltinProjectWidgetRegistry(
     map.set(id, { ...meta, render });
   };
 
+  register("project-anchor", () => (
+    <BentoProjectAnchorWidget projectId={projectId} />
+  ));
   register("project-orchestrator", ({ h }) => (
     <BentoOrchestratorWidget
       scope="project"

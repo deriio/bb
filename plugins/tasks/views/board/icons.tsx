@@ -8,6 +8,7 @@ const STATUS_CLASS: Record<TaskStatus, string> = {
   in_review: "text-timeline-accent",
   done: "text-success",
   canceled: "text-muted-foreground",
+  needs_me: "text-attention",
 };
 
 function statusArtwork(status: TaskStatus) {
@@ -47,6 +48,26 @@ function statusArtwork(status: TaskStatus) {
             strokeWidth="1.6"
           />
           <path d="M7 7 L7 2.4 A4.6 4.6 0 0 1 11.2 9.5 Z" fill="currentColor" />
+        </>
+      );
+    case "needs_me":
+      return (
+        <>
+          <circle
+            cx="7"
+            cy="7"
+            r="5.4"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+          />
+          <path
+            d="M7 4.2 v3.2 M7 9.4 v0.7"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+          />
         </>
       );
     case "in_review":

@@ -1,6 +1,7 @@
 import { TASK_STATUSES, type TaskStatus } from "../../shared/contract.js";
 
 export const BOARD_STATUSES = [
+  "needs_me",
   "backlog",
   "todo",
   "in_progress",
@@ -60,6 +61,7 @@ export function applyBoardMove<T extends { id: string; status: TaskStatus }>(
     in_review: [],
     done: [],
     canceled: [],
+    needs_me: [],
   };
   for (const status of TASK_STATUSES) {
     next[status] = columns[status].filter((task) => {

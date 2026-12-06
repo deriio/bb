@@ -25,7 +25,7 @@ describe("statusForShortcut", () => {
 
   it("rejects out-of-range and non-digit keys", () => {
     expect(statusForShortcut("0")).toBeNull();
-    expect(statusForShortcut("7")).toBeNull();
+    expect(statusForShortcut("8")).toBeNull();
     expect(statusForShortcut("s")).toBeNull();
     expect(statusForShortcut("")).toBeNull();
   });

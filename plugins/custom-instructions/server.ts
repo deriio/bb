@@ -2,9 +2,24 @@ import {
   PluginCliError,
   cliCommand,
   defineCli,
+  defineRpcContract,
   type BbPluginApi,
 } from "@get-bb/plugin-sdk";
 import { z } from "zod";
+import {
+  buildAnchorMarkdown,
+  buildCompactAnchorInstructions,
+  initProjectMemoryTemplates,
+  loadProjectMemory,
+  saveProjectMemoryFile,
+  type ProjectMemoryData,
+} from "./project-memory.js";
+import {
+  UNIVERSAL_ROLE_ID,
+  formatRoleInstructions,
+  mergeRoles,
+  type ProjectRole,
+} from "./roles.js";
 
 export const MAX_CUSTOM_INSTRUCTIONS_LENGTH = 4096;
 const STORAGE_KEY = "customInstructions";
@@ -19,6 +34,103 @@ const JSON_OPTION = {
   type: "boolean",
   description: "Emit machine-readable JSON",
 } as const;
+
+const CUSTOM_ROLES_KV_KEY = "customRoles:v1";
+const THREAD_ROLES_KV_KEY = "threadRoles:v1";
+
+const projectRoleSchema = z
+  .object({
+    id: z.string().trim().min(1),
+    name: z.string().trim().min(1).max(60),
+    tagline: z.string().max(160).default(""),
+    icon: z.string().default("User"),
+    instructions: z.string().max(2000).default(""),
+    skills: z.array(z.string()).default([]),
+    providerId: z.string().nullable().default(null),
+    modelId: z.string().nullable().default(null),
+    builtin: z.boolean().default(false),
+  })
+  .strict();
+
+const projectMemoryOutputSchema = z
+  .object({
+    projectId: z.string(),
+    hasDirectory: z.boolean(),
+    rootPath: z.string().nullable(),
+    goal: z.string(),
+    phase: z.string(),
+    anchorContent: z.string(),
+    planContent: z.string(),
+    decisionsContent: z.string(),
+    filesPresent: z.object({
+      anchor: z.boolean(),
+      plan: z.boolean(),
+      decisions: z.boolean(),
+    }),
+  })
+  .strict();
+
+export const customInstructionsRpcContract = defineRpcContract({
+  getProjectMemory: {
+    input: z.object({ projectId: z.string().min(1) }).strict(),
+    output: projectMemoryOutputSchema,
+  },
+  saveProjectMemoryFile: {
+    input: z
+      .object({
+        projectId: z.string().min(1),
+        file: z.enum(["anchor", "plan", "decisions"]),
+        content: z.string(),
+      })
+      .strict(),
+    output: projectMemoryOutputSchema,
+  },
+  saveProjectAnchorFields: {
+    input: z
+      .object({
+        projectId: z.string().min(1),
+        goal: z.string(),
+        phase: z.string(),
+      })
+      .strict(),
+    output: projectMemoryOutputSchema,
+  },
+  initProjectMemoryTemplates: {
+    input: z
+      .object({
+        projectId: z.string().min(1),
+        goal: z.string().optional(),
+        phase: z.string().optional(),
+      })
+      .strict(),
+    output: projectMemoryOutputSchema,
+  },
+  listRoles: {
+    input: z.null(),
+    output: z.object({ roles: z.array(projectRoleSchema) }).strict(),
+  },
+  saveRole: {
+    input: z.object({ role: projectRoleSchema }).strict(),
+    output: z.object({ roles: z.array(projectRoleSchema) }).strict(),
+  },
+  deleteRole: {
+    input: z.object({ roleId: z.string().min(1) }).strict(),
+    output: z.object({ roles: z.array(projectRoleSchema) }).strict(),
+  },
+  setThreadRole: {
+    input: z
+      .object({
+        threadId: z.string().min(1),
+        roleId: z.string().min(1),
+      })
+      .strict(),
+    output: z.object({ threadId: z.string(), roleId: z.string() }).strict(),
+  },
+  getThreadRole: {
+    input: z.object({ threadId: z.string().min(1) }).strict(),
+    output: z.object({ roleId: z.string() }).strict(),
+  },
+});
 
 export default async function plugin(bb: BbPluginApi) {
   const settings = bb.settings.define({
@@ -43,13 +155,102 @@ export default async function plugin(bb: BbPluginApi) {
   }
   let customInstructions = current.instructions;
 
+  let customRoles =
+    (await bb.storage.kv.get<ProjectRole[]>(CUSTOM_ROLES_KV_KEY)) ?? [];
+  const threadRoles =
+    (await bb.storage.kv.get<Record<string, string>>(THREAD_ROLES_KV_KEY)) ??
+    {};
+  const projectMemoryCache = new Map<string, ProjectMemoryData>();
+
   settings.onChange((next) => {
     customInstructions = next.instructions;
   });
 
-  bb.agents.contributeInstructions(() =>
-    customInstructions.trim().length > 0 ? customInstructions : null,
-  );
+  bb.agents.contributeInstructions(({ threadId, projectId }) => {
+    const parts: string[] = [];
+    if (customInstructions.trim().length > 0) {
+      parts.push(customInstructions.trim());
+    }
+    const cachedMemory = projectMemoryCache.get(projectId);
+    if (cachedMemory) {
+      const anchorBlock = buildCompactAnchorInstructions(cachedMemory);
+      if (anchorBlock) parts.push(anchorBlock);
+    }
+    const roleId = threadRoles[threadId];
+    if (roleId && roleId !== UNIVERSAL_ROLE_ID) {
+      const role = mergeRoles(customRoles).find((r) => r.id === roleId);
+      if (role) {
+        const roleBlock = formatRoleInstructions(role);
+        if (roleBlock) parts.push(roleBlock);
+      }
+    }
+    return parts.length > 0 ? parts.join("\n\n") : null;
+  });
+
+  bb.rpc.register(customInstructionsRpcContract, {
+    async getProjectMemory(input) {
+      const data = await loadProjectMemory(bb, input.projectId);
+      projectMemoryCache.set(input.projectId, data);
+      return data;
+    },
+    async saveProjectMemoryFile(input) {
+      const data = await saveProjectMemoryFile(
+        bb,
+        input.projectId,
+        input.file,
+        input.content,
+      );
+      projectMemoryCache.set(input.projectId, data);
+      return data;
+    },
+    async saveProjectAnchorFields(input) {
+      const content = buildAnchorMarkdown(input.goal, input.phase);
+      const data = await saveProjectMemoryFile(
+        bb,
+        input.projectId,
+        "anchor",
+        content,
+      );
+      projectMemoryCache.set(input.projectId, data);
+      return data;
+    },
+    async initProjectMemoryTemplates(input) {
+      const data = await initProjectMemoryTemplates(bb, input.projectId, {
+        goal: input.goal,
+        phase: input.phase,
+      });
+      projectMemoryCache.set(input.projectId, data);
+      return data;
+    },
+    listRoles() {
+      return { roles: mergeRoles(customRoles) };
+    },
+    async saveRole(input) {
+      const role: ProjectRole = {
+        ...input.role,
+        builtin: false,
+      };
+      customRoles = [
+        ...customRoles.filter((item) => item.id !== role.id),
+        role,
+      ];
+      await bb.storage.kv.set(CUSTOM_ROLES_KV_KEY, customRoles);
+      return { roles: mergeRoles(customRoles) };
+    },
+    async deleteRole(input) {
+      customRoles = customRoles.filter((item) => item.id !== input.roleId);
+      await bb.storage.kv.set(CUSTOM_ROLES_KV_KEY, customRoles);
+      return { roles: mergeRoles(customRoles) };
+    },
+    async setThreadRole(input) {
+      threadRoles[input.threadId] = input.roleId;
+      await bb.storage.kv.set(THREAD_ROLES_KV_KEY, threadRoles);
+      return { threadId: input.threadId, roleId: input.roleId };
+    },
+    getThreadRole(input) {
+      return { roleId: threadRoles[input.threadId] ?? UNIVERSAL_ROLE_ID };
+    },
+  });
 
   bb.cli.register(
     defineCli({
