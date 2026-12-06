@@ -33,6 +33,7 @@ export interface ProjectFolderCardProps {
   hasRuntime?: boolean;
   isFavorite?: boolean;
   compact?: boolean;
+  editable?: boolean;
   onOpen: () => void;
   onToggleFavorite?: () => void;
 }
@@ -290,6 +291,7 @@ export function ProjectFolderCard({
   hasRuntime = false,
   isFavorite = false,
   compact = false,
+  editable = true,
   onOpen,
   onToggleFavorite,
 }: ProjectFolderCardProps) {
@@ -455,7 +457,7 @@ export function ProjectFolderCard({
           <span>{threadCount}</span>
         </div>
 
-        {onToggleFavorite ? (
+        {editable && onToggleFavorite ? (
           <button
             type="button"
             data-testid={`bento-project-star-${projectId}`}
@@ -480,18 +482,20 @@ export function ProjectFolderCard({
           </button>
         ) : null}
 
-        <div className="absolute right-1.5 bottom-1.5 z-10">
-          <ProjectFolderSkinPopover
-            projectId={projectId}
-            projectName={name}
-            skin={skin}
-            isFavorite={isFavorite}
-            open={popoverOpen}
-            onOpenChange={setPopoverOpen}
-            onUpdateSkin={handleUpdateSkin}
-            onToggleFavorite={onToggleFavorite}
-          />
-        </div>
+        {editable ? (
+          <div className="absolute right-1.5 bottom-1.5 z-10">
+            <ProjectFolderSkinPopover
+              projectId={projectId}
+              projectName={name}
+              skin={skin}
+              isFavorite={isFavorite}
+              open={popoverOpen}
+              onOpenChange={setPopoverOpen}
+              onUpdateSkin={handleUpdateSkin}
+              onToggleFavorite={onToggleFavorite}
+            />
+          </div>
+        ) : null}
       </div>
 
       <span

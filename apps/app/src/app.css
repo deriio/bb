@@ -894,6 +894,10 @@
   gap: 0.125rem;
 }
 
+[data-header-pill="actions"] [data-thread-header-workflow-actions]:empty {
+  display: none;
+}
+
 [data-header-pill="actions"] [data-thread-header-responsive-action] > div {
   gap: 0.125rem;
 }
@@ -910,6 +914,7 @@
   border-left: 1px solid color-mix(in oklab, var(--border-hairline) 65%, transparent);
 }
 
+[data-header-pill="actions"] [data-thread-header-workflow-actions]:empty + [data-thread-header-pane-actions],
 [data-header-pill="actions"] [data-thread-header-pane-actions]:first-child {
   margin-left: 0;
   padding-left: 0;

@@ -72,6 +72,48 @@ function readFileAsDataUrl(file: File): Promise<string> {
   });
 }
 
+const SAVED_VARIATIONS_STORAGE_KEY = "bb.themeBuilder.savedVariations.v1";
+
+interface SavedThemeVariation {
+  id: string;
+  name: string;
+  config: ThemeBuilderConfig;
+  savedAt: number;
+}
+
+function readSavedThemeVariations(): SavedThemeVariation[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(SAVED_VARIATIONS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (item): item is SavedThemeVariation =>
+        typeof item === "object" &&
+        item !== null &&
+        typeof item.id === "string" &&
+        typeof item.name === "string" &&
+        typeof item.config === "object" &&
+        item.config !== null,
+    );
+  } catch {
+    return [];
+  }
+}
+
+function writeSavedThemeVariations(items: SavedThemeVariation[]): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(
+      SAVED_VARIATIONS_STORAGE_KEY,
+      JSON.stringify(items),
+    );
+  } catch {
+    return;
+  }
+}
+
 function resolveInitialThemeName(themeId: string): string {
   if (!isBuiltInThemeId(themeId) && customThemeNameSchema.safeParse(themeId).success) {
     return themeId;
@@ -98,6 +140,48 @@ export function ThemeBuilderSection({
   const [isSaving, setIsSaving] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [savedVariations, setSavedVariations] = useState<SavedThemeVariation[]>(
+    () => readSavedThemeVariations(),
+  );
+
+  const persistVariation = (name: string, nextConfig: ThemeBuilderConfig) => {
+    const clean = name.trim() || "custom";
+    setSavedVariations((current) => {
+      const existing = current.find(
+        (item) => item.name.toLowerCase() === clean.toLowerCase(),
+      );
+      const next: SavedThemeVariation[] = existing
+        ? current.map((item) =>
+            item.id === existing.id
+              ? { ...item, name: clean, config: nextConfig, savedAt: Date.now() }
+              : item,
+          )
+        : [
+            {
+              id: `var-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+              name: clean,
+              config: nextConfig,
+              savedAt: Date.now(),
+            },
+            ...current,
+          ].slice(0, 24);
+      writeSavedThemeVariations(next);
+      return next;
+    });
+  };
+
+  const handleDeleteVariation = (variationId: string) => {
+    setSavedVariations((current) => {
+      const next = current.filter((item) => item.id !== variationId);
+      writeSavedThemeVariations(next);
+      return next;
+    });
+  };
+
+  const handleSelectVariation = (variation: SavedThemeVariation) => {
+    setThemeName(variation.name);
+    updateConfig(variation.config);
+  };
 
   // Sync from active appearance when user switches themes outside the builder.
   useEffect(() => {
@@ -156,6 +240,7 @@ export function ThemeBuilderSection({
       const css = generateThemeCss(config);
       await sdk.theme.saveCustom({ themeId: cleanName, css });
       await sdk.theme.set({ themeId: cleanName, faviconColor });
+      persistVariation(cleanName, config);
       applyAppThemeCss(css);
       setIsDirty(false);
       invalidateSystemConfig({ queryClient: appQueryClient });
@@ -270,6 +355,76 @@ export function ThemeBuilderSection({
             ))}
           </div>
         </div>
+
+        {savedVariations.length > 0 ? (
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-muted-foreground">
+                Сохранённые вариации
+              </span>
+              <span className="text-[11px] tabular-nums text-muted-foreground">
+                {savedVariations.length}
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {savedVariations.map((variation) => {
+                const isSelected =
+                  themeName.trim().toLowerCase() === variation.name.toLowerCase();
+                return (
+                  <div
+                    key={variation.id}
+                    className={`group relative flex flex-col items-start gap-1.5 rounded-lg border bg-surface-raised p-2.5 text-left transition-colors hover:border-primary/50 hover:bg-state-hover ${
+                      isSelected ? "border-primary/60" : "border-border"
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      disabled={disabled}
+                      onClick={() => handleSelectVariation(variation)}
+                      className="flex w-full cursor-pointer flex-col items-start gap-1.5 text-left disabled:opacity-50"
+                    >
+                      <div className="flex w-full items-center gap-1 pr-5">
+                        <span
+                          className="size-3.5 rounded-full border border-border/60"
+                          style={{ backgroundColor: variation.config.background }}
+                        />
+                        <span
+                          className="size-3.5 rounded-full border border-border/60"
+                          style={{ backgroundColor: variation.config.sidebar }}
+                        />
+                        <span
+                          className="size-3.5 rounded-full border border-border/60"
+                          style={{ backgroundColor: variation.config.surface }}
+                        />
+                        <span
+                          className="ml-auto size-3.5 rounded-full"
+                          style={{ backgroundColor: variation.config.accent }}
+                        />
+                      </div>
+                      <div className="w-full truncate text-xs font-medium text-foreground">
+                        {variation.name}
+                      </div>
+                      <div className="line-clamp-1 text-[11px] text-muted-foreground">
+                        {variation.config.wallpaperKind === "none"
+                          ? "Без обоев"
+                          : `Фон: ${variation.config.wallpaperKind}`}
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={disabled}
+                      aria-label={`Удалить вариацию ${variation.name}`}
+                      onClick={() => handleDeleteVariation(variation.id)}
+                      className="absolute top-1.5 right-1.5 inline-flex size-5 cursor-pointer items-center justify-center rounded text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:bg-surface-destructive hover:text-destructive-text focus-visible:opacity-100"
+                    >
+                      <Icon name="X" className="size-3" aria-hidden="true" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {COLOR_SLOTS.map((slot) => (
@@ -617,6 +772,19 @@ export function ThemeBuilderSection({
             onClick={handleSave}
           >
             {isSaving ? "Сохранение..." : "Применить и сохранить"}
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={disabled || isSaving}
+            onClick={() => {
+              const clean = themeName.trim() || `theme-${savedVariations.length + 1}`;
+              setThemeName(clean);
+              persistVariation(clean, config);
+            }}
+          >
+            Сохранить вариацию
           </Button>
           {isDirty && (
             <Button

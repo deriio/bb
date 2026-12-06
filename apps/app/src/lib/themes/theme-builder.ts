@@ -463,7 +463,16 @@ export function generateThemeCss(rawConfig: ThemeBuilderConfig): string {
 
   const metaComment = `${THEME_BUILDER_META_PREFIX} ${JSON.stringify(config)} ${THEME_BUILDER_META_SUFFIX}`;
 
-  const insetTintAlpha = Math.max(0, Math.round(surfaceAlpha * 0.45));
+  const isDark = config.mode === "dark";
+  const glassBorderAlpha = isDark ? 9 : 14;
+  const glassBorderHoverAlpha = isDark ? 15 : 20;
+  const glassSpecularAlpha = isDark ? 0.08 : 0.35;
+  const borderAlpha = isDark ? 9 : 14;
+  const borderHairlineAlpha = isDark ? 10 : 16;
+  const borderSeamAlpha = isDark ? 7 : 11;
+  const sidebarBorderAlpha = isDark ? 8 : 13;
+  const inputBorderAlpha = isDark ? 14 : 22;
+
   const wallpaperRules = hasWallpaper
     ? `
 html.bb-app-shell-root,
@@ -492,19 +501,19 @@ body.bb-app-shell #root {
   background-color: color-mix(in srgb, ${config.sidebar} ${surfaceAlpha}%, transparent) !important;
   backdrop-filter: blur(${config.backdropBlur}px);
   -webkit-backdrop-filter: blur(${config.backdropBlur}px);
-  border-color: color-mix(in oklab, var(--ink) 16%, transparent) !important;
+  border-color: color-mix(in oklab, var(--ink) ${glassBorderAlpha}%, transparent) !important;
 }
 
 [data-header-pill] {
   background-color: color-mix(in srgb, ${config.surface} ${Math.min(92, surfaceAlpha + 8)}%, transparent) !important;
-  border-color: color-mix(in oklab, var(--ink) 16%, transparent) !important;
+  border-color: color-mix(in oklab, var(--ink) ${glassBorderAlpha}%, transparent) !important;
   backdrop-filter: blur(${config.backdropBlur}px);
   -webkit-backdrop-filter: blur(${config.backdropBlur}px);
 }
 
 .bb-bento-compass {
   background-color: color-mix(in srgb, ${config.surface} ${Math.min(84, Math.max(54, surfaceAlpha - 4))}%, transparent) !important;
-  border-bottom-color: color-mix(in oklab, var(--ink) 12%, transparent) !important;
+  border-bottom-color: color-mix(in oklab, var(--ink) ${Math.max(6, glassBorderAlpha - 2)}%, transparent) !important;
   backdrop-filter: blur(${config.backdropBlur}px) saturate(135%);
   -webkit-backdrop-filter: blur(${config.backdropBlur}px) saturate(135%);
 }
@@ -512,14 +521,14 @@ body.bb-app-shell #root {
 .bb-bento-tile,
 .bb-bento-popover {
   background-color: color-mix(in srgb, ${config.surface} ${Math.min(86, Math.max(58, surfaceAlpha))}%, transparent) !important;
-  border-color: color-mix(in oklab, var(--ink) 14%, transparent) !important;
+  border-color: color-mix(in oklab, var(--ink) ${glassBorderAlpha}%, transparent) !important;
   backdrop-filter: blur(${config.backdropBlur}px) saturate(135%);
   -webkit-backdrop-filter: blur(${config.backdropBlur}px) saturate(135%);
-  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.14), 0 8px 28px -12px rgba(0, 0, 0, 0.32) !important;
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, ${glassSpecularAlpha}), 0 8px 28px -12px rgba(0, 0, 0, 0.32) !important;
 }
 
 .bb-bento-tile:hover {
-  border-color: color-mix(in oklab, var(--ink) 22%, transparent) !important;
+  border-color: color-mix(in oklab, var(--ink) ${glassBorderHoverAlpha}%, transparent) !important;
 }
 
 [data-sidebar="sidebar"],
@@ -545,7 +554,7 @@ body.bb-app-shell #root {
 
 [data-composer-box] [data-promptbox] {
   background-color: color-mix(in srgb, ${config.surface} ${Math.min(94, surfaceAlpha + 14)}%, transparent) !important;
-  border-color: color-mix(in oklab, var(--ink) 16%, transparent) !important;
+  border-color: color-mix(in oklab, var(--ink) ${glassBorderAlpha}%, transparent) !important;
   backdrop-filter: blur(${config.backdropBlur}px);
   -webkit-backdrop-filter: blur(${config.backdropBlur}px);
 }
@@ -567,7 +576,7 @@ body.bb-app-shell #root {
 [data-code-block] {
   backdrop-filter: blur(${config.backdropBlur}px);
   -webkit-backdrop-filter: blur(${config.backdropBlur}px);
-  border-color: color-mix(in oklab, var(--ink) 15%, transparent) !important;
+  border-color: color-mix(in oklab, var(--ink) ${glassBorderAlpha}%, transparent) !important;
 }
 `
     : "";
@@ -600,7 +609,7 @@ body.bb-app-shell #root {
   --sidebar-foreground: ${config.foreground};
   --sidebar-accent: color-mix(in oklab, ${config.accent} 14%, ${config.sidebar});
   --sidebar-accent-foreground: ${config.foreground};
-  --sidebar-border: color-mix(in oklch, var(--ink) 14%, ${config.sidebar});
+  --sidebar-border: color-mix(in oklch, var(--ink) ${sidebarBorderAlpha}%, ${config.sidebar});
   --sidebar-ring: ${config.accent};
   --surface-raised: color-mix(in oklab, ${config.surface} ${hasWallpaper ? Math.min(100, surfaceAlpha + 4) : 100}%, transparent);
   --surface-raised-solid: ${config.surface};
@@ -610,11 +619,11 @@ body.bb-app-shell #root {
   --surface-scrim: color-mix(in oklab, ${config.background} 90%, transparent);
   --surface-selected: color-mix(in oklab, ${config.accent} 14%, transparent);
   --surface-selected-border: color-mix(in oklab, ${config.accent} 38%, transparent);
-  --border: color-mix(in oklch, var(--ink) 15%, ${config.surface});
-  --border-hairline: color-mix(in oklch, var(--ink) 17%, ${config.surface});
-  --border-seam: color-mix(in oklch, var(--ink) 11%, ${config.background});
+  --border: color-mix(in oklch, var(--ink) ${borderAlpha}%, ${config.surface});
+  --border-hairline: color-mix(in oklch, var(--ink) ${borderHairlineAlpha}%, ${config.surface});
+  --border-seam: color-mix(in oklch, var(--ink) ${borderSeamAlpha}%, ${config.background});
   --border-seam-vertical: var(--border-seam);
-  --input: color-mix(in oklch, var(--ink) 26%, ${config.surface});
+  --input: color-mix(in oklch, var(--ink) ${inputBorderAlpha}%, ${config.surface});
   --state-hover: color-mix(in oklab, var(--ink) 11%, transparent);
   --state-active: color-mix(in oklab, var(--ink) 19%, transparent);
   --radius: ${config.radiusRem}rem;

@@ -306,7 +306,16 @@ export function BentoTileShell({
       aria-label={title}
       className="bb-bento-tile"
     >
-      <header className="bb-bento-tile-header">
+      <header
+        data-testid={isEditMode ? `bento-drag-handle-${widgetId}` : undefined}
+        aria-label={isEditMode ? `Переместить ${title}` : undefined}
+        onPointerDown={isEditMode ? onDragHandlePointerDown : undefined}
+        onKeyDown={isEditMode ? onDragHandleKeyDown : undefined}
+        className={cn(
+          "bb-bento-tile-header",
+          isEditMode && "touch-none cursor-grab active:cursor-grabbing",
+        )}
+      >
         <div className="flex min-w-0 items-center gap-2">
           {pluginId ? (
             <PluginItemIcon
@@ -324,7 +333,10 @@ export function BentoTileShell({
           <span className="bb-bento-kicker truncate">{title}</span>
           {headerMeta}
         </div>
-        <div className="flex shrink-0 items-center gap-1">
+        <div
+          className="flex shrink-0 items-center gap-1"
+          onPointerDown={isEditMode ? (event) => event.stopPropagation() : undefined}
+        >
           {isEditMode ? (
             <>
               {canChangeSize && availableSizes && onSelectSize ? (
@@ -415,19 +427,6 @@ export function BentoTileShell({
                   </PopoverContent>
                 </Popover>
               ) : null}
-              <button
-                type="button"
-                data-testid={`bento-drag-handle-${widgetId}`}
-                aria-label={`Переместить ${title}`}
-                onPointerDown={onDragHandlePointerDown}
-                onKeyDown={onDragHandleKeyDown}
-                className={cn(
-                  "bb-bento-pressable inline-flex size-6 touch-none items-center justify-center rounded-md text-muted-foreground hover:bg-state-hover hover:text-foreground",
-                  "cursor-grab active:cursor-grabbing",
-                )}
-              >
-                <Icon name="DragDropVertical" className="size-3.5" aria-hidden="true" />
-              </button>
               {onRemove ? (
                 <button
                   type="button"

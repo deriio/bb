@@ -53,7 +53,7 @@ function OfficeProjectsWidget() {
   const navigate = useNavigate();
   const openNewThread = useOpenNewThread();
   const { data, isLoading } = useSidebarNavigation();
-  const [favoriteIds, setFavoriteIds] = useAtom(bentoFavoriteProjectIdsAtom);
+  const favoriteIds = useAtomValue(bentoFavoriteProjectIdsAtom);
 
   const entries = useMemo(() => {
     if (!data) return [];
@@ -88,17 +88,6 @@ function OfficeProjectsWidget() {
   const totalThreads = useMemo(
     () => entries.reduce((sum, project) => sum + project.threads.length, 0),
     [entries],
-  );
-
-  const toggleFavorite = useCallback(
-    (projectId: string) => {
-      setFavoriteIds((current) =>
-        current.includes(projectId)
-          ? current.filter((id) => id !== projectId)
-          : [...current, projectId],
-      );
-    },
-    [setFavoriteIds],
   );
 
   if (isLoading && !data) {
@@ -162,10 +151,10 @@ function OfficeProjectsWidget() {
               hasRuntime={hasRuntime}
               isFavorite={favoriteSet.has(project.id)}
               compact
+              editable={false}
               onOpen={() => {
                 void navigate(getLegacyProjectComposeRoutePath(project.id));
               }}
-              onToggleFavorite={() => toggleFavorite(project.id)}
             />
           );
         })}
