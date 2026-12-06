@@ -138,7 +138,12 @@ export function BentoTopCompass() {
       isProjectsIndexRoute ||
       isAnyPluginRoute ||
       isAnySkillsRoute);
-  const effectiveProjectId = isBentoComposeRoute ? composeProjectId : projectId;
+  const composeSearchProjectId = isBentoComposeRoute
+    ? new URLSearchParams(location.search).get("projectId")?.trim() || null
+    : null;
+  const effectiveProjectId = isBentoComposeRoute
+    ? (composeSearchProjectId ?? composeProjectId)
+    : projectId;
 
   const [desktopInfo] = useState(getBbDesktopInfo);
   const desktopWindowState = useDesktopWindowState();

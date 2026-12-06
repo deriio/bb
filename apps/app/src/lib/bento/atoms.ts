@@ -7,8 +7,10 @@ import {
 } from "./office-catalog";
 import {
   bentoFavoriteProjectIdsAtom,
+  bentoOrchestratorThreadsAtom,
   bentoSessionStageAtom,
   lastBentoRouteAtom,
+  type BentoOrchestratorThreadsState,
 } from "./stage-atoms";
 import type {
   BentoLayoutState,
@@ -18,9 +20,11 @@ import type {
 
 export {
   bentoFavoriteProjectIdsAtom,
+  bentoOrchestratorThreadsAtom,
   bentoSessionStageAtom,
   bentoWorkspaceEnabledAtom,
   lastBentoRouteAtom,
+  type BentoOrchestratorThreadsState,
 };
 
 export const bentoEditModeAtom = atom<boolean>(false);

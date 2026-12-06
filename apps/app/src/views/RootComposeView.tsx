@@ -408,8 +408,61 @@ export function buildRootComposeTerminalSessions({
 
 export function RootComposeView() {
   const { navigateInPane } = usePaneContext();
+  const location = useLocation();
   const [rootComposeProjectId, setRootComposeProjectId] =
     useRootComposeProjectId();
+  const requestedRouteProjectId = useMemo(() => {
+    const fromSearch = new URLSearchParams(location.search)
+      .get("projectId")
+      ?.trim();
+    if (fromSearch) return fromSearch;
+    if (
+      typeof location.state === "object" &&
+      location.state !== null &&
+      "projectId" in location.state &&
+      typeof (location.state as { projectId?: unknown }).projectId === "string"
+    ) {
+      const fromState = (location.state as { projectId: string }).projectId.trim();
+      if (fromState) return fromState;
+    }
+    return null;
+  }, [location.search, location.state]);
+  const [overriddenRouteKey, setOverriddenRouteKey] = useState<string | null>(
+    null,
+  );
+  const routeOverrideKey =
+    requestedRouteProjectId !== null
+      ? `${location.key}:${requestedRouteProjectId}`
+      : null;
+  const isRouteProjectOverridden =
+    routeOverrideKey !== null && overriddenRouteKey === routeOverrideKey;
+  useEffect(() => {
+    if (
+      requestedRouteProjectId !== null &&
+      !isRouteProjectOverridden &&
+      requestedRouteProjectId !== rootComposeProjectId
+    ) {
+      setRootComposeProjectId(requestedRouteProjectId);
+    }
+  }, [
+    isRouteProjectOverridden,
+    requestedRouteProjectId,
+    rootComposeProjectId,
+    setRootComposeProjectId,
+  ]);
+  const handleProjectChange = useCallback(
+    (nextProjectId: string) => {
+      if (routeOverrideKey !== null) {
+        setOverriddenRouteKey(routeOverrideKey);
+      }
+      setRootComposeProjectId(nextProjectId);
+    },
+    [routeOverrideKey, setRootComposeProjectId],
+  );
+  const effectiveProjectId =
+    requestedRouteProjectId !== null && !isRouteProjectOverridden
+      ? requestedRouteProjectId
+      : rootComposeProjectId;
   const createThread = useCreateThread();
   const [placement, setPlacement] = useRootComposePlacement();
   const [lastCreatedThreadId, setLastCreatedThreadId] = useState<string | null>(
@@ -443,8 +496,8 @@ export function RootComposeView() {
 
   return (
     <NewThreadComposer
-      projectId={rootComposeProjectId}
-      onProjectChange={setRootComposeProjectId}
+      projectId={effectiveProjectId}
+      onProjectChange={handleProjectChange}
       draftStorage={{ kind: "new-thread" }}
       selectionScope="new-thread"
       preferReadyProviderWhenUnset
@@ -454,8 +507,8 @@ export function RootComposeView() {
         <RootComposeSurface
           composer={composer}
           lastCreatedThreadId={lastCreatedThreadId}
-          rootComposeProjectId={rootComposeProjectId}
-          setRootComposeProjectId={setRootComposeProjectId}
+          rootComposeProjectId={effectiveProjectId}
+          setRootComposeProjectId={handleProjectChange}
         />
       )}
     </NewThreadComposer>

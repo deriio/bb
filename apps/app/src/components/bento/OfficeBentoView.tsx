@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import "./bento.css";
 import { useNavigate } from "react-router-dom";
 import { useAtom, useAtomValue } from "jotai";
-import type { ThreadListEntry } from "@bb/domain";
+import { PERSONAL_PROJECT_ID, type ThreadListEntry } from "@bb/domain";
 import { Icon } from "@bb/shared-ui/icon";
 import "@bb/shared-ui/icon-extended";
 import { cn } from "@bb/shared-ui/lib/utils";
@@ -19,6 +19,7 @@ import {
   bentoEditModeAtom,
   bentoFavoriteProjectIdsAtom,
   bentoLayoutsAtom,
+  bentoOrchestratorThreadsAtom,
   updateScopeTierPlacements,
 } from "@/lib/bento/atoms";
 import {
@@ -43,13 +44,15 @@ import {
 } from "@/lib/route-paths";
 import { getThreadDisplayTitle } from "@/lib/thread-title";
 import { BentoGrid } from "./BentoGrid";
+import { BentoOrchestratorWidget } from "./BentoOrchestratorWidget";
 import { useBentoAttentionItems } from "./BentoPulsePopover";
+import { ProjectFolderCard } from "./ProjectFolderCard";
 
 function OfficeProjectsWidget() {
   const navigate = useNavigate();
   const openNewThread = useOpenNewThread();
   const { data, isLoading } = useSidebarNavigation();
-  const favoriteIds = useAtomValue(bentoFavoriteProjectIdsAtom);
+  const [favoriteIds, setFavoriteIds] = useAtom(bentoFavoriteProjectIdsAtom);
 
   const entries = useMemo(() => {
     if (!data) return [];
@@ -70,19 +73,31 @@ function OfficeProjectsWidget() {
     return standard;
   }, [data]);
 
+  const favoriteSet = useMemo(() => new Set(favoriteIds), [favoriteIds]);
+
   const visibleEntries = useMemo(() => {
     if (entries.length === 0) return [];
-    const favoriteSet = new Set(favoriteIds);
     const matchedFavorites = entries.filter((project) =>
       favoriteSet.has(project.id),
     );
     const source = matchedFavorites.length > 0 ? matchedFavorites : entries;
     return source.slice(0, 5);
-  }, [entries, favoriteIds]);
+  }, [entries, favoriteSet]);
 
   const totalThreads = useMemo(
     () => entries.reduce((sum, project) => sum + project.threads.length, 0),
     [entries],
+  );
+
+  const toggleFavorite = useCallback(
+    (projectId: string) => {
+      setFavoriteIds((current) =>
+        current.includes(projectId)
+          ? current.filter((id) => id !== projectId)
+          : [...current, projectId],
+      );
+    },
+    [setFavoriteIds],
   );
 
   if (isLoading && !data) {
@@ -124,48 +139,36 @@ function OfficeProjectsWidget() {
           {totalThreads} тредов
         </span>
       </div>
-      <ul className="bb-bento-row-list px-1">
+      <div className="bb-bento-office-folders-grid min-h-0 flex-1 overflow-y-auto pt-1 pb-1">
         {visibleEntries.map((project) => {
-          const hasPending = project.threads.some(
+          const activeThreads = project.threads.filter(
+            (thread) => thread.archivedAt == null,
+          );
+          const hasPending = activeThreads.some(
             (thread) => thread.hasPendingInteraction,
           );
-          const hasRuntime = project.threads.some(
+          const hasRuntime = activeThreads.some(
             (thread) =>
               thread.status === "active" || thread.status === "starting",
           );
           return (
-            <li key={project.id}>
-              <button
-                type="button"
-                onClick={() => {
-                  void navigate(getLegacyProjectComposeRoutePath(project.id));
-                }}
-                className="bb-bento-row w-full cursor-pointer justify-between"
-              >
-                <div className="flex min-w-0 items-center gap-2">
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      "size-2 shrink-0 rounded-full",
-                      hasPending
-                        ? "bg-primary"
-                        : hasRuntime
-                          ? "bg-success"
-                          : "bg-muted-foreground/35",
-                    )}
-                  />
-                  <span className="truncate text-[13px] font-medium text-foreground">
-                    {project.name}
-                  </span>
-                </div>
-                <span className="shrink-0 rounded-md bg-secondary/70 px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground">
-                  {project.threads.length}
-                </span>
-              </button>
-            </li>
+            <ProjectFolderCard
+              key={project.id}
+              projectId={project.id}
+              name={project.name}
+              threadCount={activeThreads.length}
+              hasPending={hasPending}
+              hasRuntime={hasRuntime}
+              isFavorite={favoriteSet.has(project.id)}
+              compact
+              onOpen={() => {
+                void navigate(getLegacyProjectComposeRoutePath(project.id));
+              }}
+              onToggleFavorite={() => toggleFavorite(project.id)}
+            />
           );
         })}
-      </ul>
+      </div>
       <div className="mt-auto flex shrink-0 items-center justify-end border-t border-border/40 pt-1.5">
         <button
           type="button"
@@ -549,6 +552,9 @@ function buildOfficeWidgetRegistry(): ReadonlyMap<string, BentoWidgetDefinition>
     map.set(id, { ...meta, render });
   };
 
+  register("office-orchestrator", ({ h }) => (
+    <BentoOrchestratorWidget scope="office" rows={h} />
+  ));
   register("office-projects", () => <OfficeProjectsWidget />);
   register("office-pulse", () => <OfficePulseWidget />);
   register("office-recent", () => <OfficeRecentWidget />);
@@ -562,8 +568,11 @@ const OFFICE_WIDGET_REGISTRY = buildOfficeWidgetRegistry();
 
 export function OfficeBentoView() {
   const navigate = useNavigate();
+  const openNewThread = useOpenNewThread();
   const isEditMode = useAtomValue(bentoEditModeAtom);
   const [layouts, setLayouts] = useAtom(bentoLayoutsAtom);
+  const orchestratorThreads = useAtomValue(bentoOrchestratorThreadsAtom);
+  const { data: sidebarData } = useSidebarNavigation();
   const pluginWidgets = usePluginBentoWidgets("office");
 
   const widgetsById = useMemo<ReadonlyMap<string, BentoWidgetDefinition>>(() => {
@@ -585,11 +594,32 @@ export function OfficeBentoView() {
 
   const handleExpandWidget = useCallback(
     (widget: BentoWidgetDefinition) => {
+      if (widget.id === "office-orchestrator") {
+        const boundThreadId = orchestratorThreads.office;
+        if (boundThreadId) {
+          const allThreads = sidebarData
+            ? [
+                ...sidebarData.projects.flatMap((project) => project.threads),
+                ...sidebarData.personalProject.threads,
+              ]
+            : [];
+          const matched = allThreads.find((t) => t.id === boundThreadId);
+          void navigate(
+            getThreadLocationPath({
+              projectId: matched?.projectId ?? PERSONAL_PROJECT_ID,
+              threadId: boundThreadId,
+            }),
+          );
+        } else {
+          openNewThread({ focusPrompt: true });
+        }
+        return;
+      }
       if (widget.openTarget) {
         void navigate(widget.openTarget);
       }
     },
-    [navigate],
+    [navigate, openNewThread, orchestratorThreads.office, sidebarData],
   );
 
   return (

@@ -7,11 +7,13 @@ import {
   openNewThread,
   type NewThreadOptions,
 } from "@/lib/split-layout/openNewThread";
+import { useRouteState } from "./useRouteState";
 
 export function useOpenNewThread(): (options?: NewThreadOptions) => void {
   const navigate = useNavigate();
   const store = useStore();
   const isCompact = useIsCompactViewport();
+  const { projectId: routeProjectId } = useRouteState();
   return useCallback(
     (options?: NewThreadOptions) =>
       openNewThread({
@@ -19,8 +21,11 @@ export function useOpenNewThread(): (options?: NewThreadOptions) => void {
         store,
         isCompact,
         compose: store.get(bentoWorkspaceEnabledAtom),
+        ...(options?.projectId === undefined && routeProjectId !== undefined
+          ? { projectId: routeProjectId }
+          : {}),
         ...options,
       }),
-    [isCompact, navigate, store],
+    [isCompact, navigate, routeProjectId, store],
   );
 }

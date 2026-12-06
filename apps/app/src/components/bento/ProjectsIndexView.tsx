@@ -5,13 +5,12 @@ import { useAtom } from "jotai";
 import type { ThreadListEntry } from "@bb/domain";
 import { Icon } from "@bb/shared-ui/icon";
 import "@bb/shared-ui/icon-extended";
-import { isNonImeKey } from "@bb/shared-ui/lib/ime-keyboard";
-import { cn } from "@bb/shared-ui/lib/utils";
 import { getSettingsTargetPath } from "@/components/settings/settings-sections";
 import { useSidebarNavigation } from "@/hooks/queries/sidebar-navigation-query";
 import { useQuickCreateProjectController } from "@/hooks/useQuickCreateProject";
 import { bentoFavoriteProjectIdsAtom } from "@/lib/bento/atoms";
 import { getLegacyProjectComposeRoutePath } from "@/lib/route-paths";
+import { ProjectFolderCard } from "./ProjectFolderCard";
 
 interface ProjectEntryItem {
   id: string;
@@ -176,7 +175,7 @@ export function ProjectsIndexView() {
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
             {filteredEntries.map((project) => {
               const isFavorite = favoriteSet.has(project.id);
               const activeThreads = project.threads.filter(
@@ -191,88 +190,19 @@ export function ProjectsIndexView() {
               );
 
               return (
-                <div
+                <ProjectFolderCard
                   key={project.id}
-                  data-testid={`bento-project-card-${project.id}`}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => {
+                  projectId={project.id}
+                  name={project.name}
+                  threadCount={activeThreads.length}
+                  hasPending={hasPending}
+                  hasRuntime={hasRuntime}
+                  isFavorite={isFavorite}
+                  onOpen={() => {
                     void navigate(getLegacyProjectComposeRoutePath(project.id));
                   }}
-                  onKeyDown={(event) => {
-                    if (
-                      isNonImeKey(event, "Enter") ||
-                      isNonImeKey(event, " ")
-                    ) {
-                      event.preventDefault();
-                      void navigate(
-                        getLegacyProjectComposeRoutePath(project.id),
-                      );
-                    }
-                  }}
-                  className="bb-bento-tile bb-bento-pressable group cursor-pointer justify-between p-4 text-left"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <span
-                        aria-hidden="true"
-                        data-testid={`bento-project-dot-${project.id}`}
-                        className={cn(
-                          "size-2.5 shrink-0 rounded-full",
-                          hasPending
-                            ? "bg-primary"
-                            : hasRuntime
-                              ? "bg-success"
-                              : "bg-muted-foreground/35",
-                        )}
-                      />
-                      <span className="truncate text-[15px] font-semibold tracking-tight text-foreground">
-                        {project.name}
-                      </span>
-                    </div>
-
-                    <button
-                      type="button"
-                      data-testid={`bento-project-star-${project.id}`}
-                      aria-pressed={isFavorite}
-                      aria-label={
-                        isFavorite
-                          ? `Убрать ${project.name} из избранного`
-                          : `Добавить ${project.name} в избранное`
-                      }
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        toggleFavorite(project.id);
-                      }}
-                      className={cn(
-                        "bb-bento-pressable inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md transition-colors",
-                        isFavorite
-                          ? "bg-primary/15 text-primary"
-                          : "text-muted-foreground hover:bg-state-hover hover:text-foreground",
-                      )}
-                    >
-                      <Icon
-                        name="Star"
-                        className="size-3.5"
-                        aria-hidden="true"
-                      />
-                    </button>
-                  </div>
-
-                  <div className="mt-4 flex items-center justify-between gap-2 border-t border-border/50 pt-2.5 text-xs text-muted-foreground">
-                    <span className="tabular-nums">
-                      {activeThreads.length} тредов
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground group-hover:text-foreground">
-                      <span>Открыть</span>
-                      <Icon
-                        name="ArrowRight"
-                        className="size-3"
-                        aria-hidden="true"
-                      />
-                    </span>
-                  </div>
-                </div>
+                  onToggleFavorite={() => toggleFavorite(project.id)}
+                />
               );
             })}
           </div>

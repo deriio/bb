@@ -1,0 +1,814 @@
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from "react";
+import { useNavigate } from "react-router-dom";
+import { useAtom } from "jotai";
+import {
+  findLocalPathProjectSourceForHost,
+  PERSONAL_PROJECT_ID,
+  type ThreadListEntry,
+} from "@bb/domain";
+import {
+  PERSONAL_WORKSPACE_ENVIRONMENT_PROVIDER_ID,
+  PROJECT_CHECKOUT_ENVIRONMENT_PROVIDER_ID,
+} from "@bb/client-core";
+import { Icon } from "@bb/shared-ui/icon";
+import "@bb/shared-ui/icon-extended";
+import { isNonImeKey } from "@bb/shared-ui/lib/ime-keyboard";
+import { cn } from "@bb/shared-ui/lib/utils";
+import { desktopAttentionThreads } from "@/components/layout/faviconAttentionDot";
+import {
+  encodeProviderValue,
+  parseEnvironmentValue,
+} from "@/components/pickers/environment-picker-value";
+import {
+  useCreateThread,
+  useSendThreadMessage,
+} from "@/hooks/mutations/thread-runtime-mutations";
+import { useSystemEnvironmentProviders } from "@/hooks/queries/environment-provider-queries";
+import { selectHosts, selectPrimaryHost, useHosts } from "@/hooks/queries/host-queries";
+import { useProjectDefaultExecutionOptions } from "@/hooks/queries/project-default-execution-options-query";
+import { stripProjectThreads } from "@/hooks/queries/project-queries";
+import { useSidebarNavigation } from "@/hooks/queries/sidebar-navigation-query";
+import { useSystemConfig } from "@/hooks/queries/system-queries";
+import { useThreadTimeline } from "@/hooks/queries/thread-panel-queries";
+import { useThread } from "@/hooks/queries/thread-queries";
+import { useThreadCreationOptions } from "@/hooks/useThreadCreationOptions";
+import { bentoOrchestratorThreadsAtom } from "@/lib/bento/stage-atoms";
+import { getMutationErrorMessage } from "@/lib/mutation-errors";
+import { getThreadLocationPath, isProjectlessProjectId } from "@/lib/route-paths";
+import { getThreadDisplayTitle } from "@/lib/thread-title";
+import {
+  buildReuseThreadOptions,
+  resolveRootComposeEffectiveEnvironmentValue,
+} from "@/views/root-compose-environment-selection";
+import { resolveRootComposeThreadEnvironment } from "@/views/root-compose-thread-environment";
+
+const SUMMARY_ROTATION_INTERVAL_MS = 4_500;
+
+export interface BentoOrchestratorWidgetProps {
+  scope: "office" | "project";
+  projectId?: string;
+  rows?: number;
+}
+
+interface OrchestratorMessagePreview {
+  id: string;
+  role: "user" | "assistant";
+  text: string;
+}
+
+interface SummaryHighlight {
+  id: string;
+  label: string;
+  tone: "default" | "accent" | "success";
+}
+
+function usePrefersReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+      return false;
+    }
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  });
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+      return;
+    }
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReduced(media.matches);
+    update();
+    media.addEventListener?.("change", update);
+    return () => media.removeEventListener?.("change", update);
+  }, []);
+
+  return reduced;
+}
+
+function cleanMessagePreviewText(raw: string): string {
+  const withoutRolePrefix = raw
+    .replace(/^\[Роль:[^\]]+\]\s*/u, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return withoutRolePrefix;
+}
+
+function buildOrchestratorContextPrefix(args: {
+  scope: "office" | "project";
+  projectId?: string;
+  projectName?: string;
+  projectCount: number;
+  sessionCount: number;
+}): string {
+  if (args.scope === "office") {
+    return `[Роль: Глава офиса — верхнеуровневый AI-оркестратор BB поверх всех проектов (${args.projectCount} проектов, ${args.sessionCount} сессий). Координируй задачи и при необходимости инспектируй/управляй тредами через \`bb thread\`.]`;
+  }
+  const label = args.projectName ?? args.projectId ?? "проект";
+  return `[Роль: Оркестратор проекта «${label}» (${args.projectId ?? PERSONAL_PROJECT_ID}, ${args.sessionCount} сессий). Видишь контекст проекта и можешь проверять или запускать дочерние задачи через \`bb thread\`.]`;
+}
+
+export function BentoOrchestratorWidget({
+  scope,
+  projectId,
+  rows = 2,
+}: BentoOrchestratorWidgetProps) {
+  const navigate = useNavigate();
+  const [orchestratorThreads, setOrchestratorThreads] = useAtom(
+    bentoOrchestratorThreadsAtom,
+  );
+  const [prompt, setPrompt] = useState("");
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [summaryIndex, setSummaryIndex] = useState(0);
+  const [isStripPaused, setIsStripPaused] = useState(false);
+  const inputRef = useRef<HTMLTextAreaElement | null>(null);
+  const prefersReducedMotion = usePrefersReducedMotion();
+
+  const effectiveProjectId =
+    scope === "project" && projectId ? projectId : PERSONAL_PROJECT_ID;
+  const isProjectless = isProjectlessProjectId(effectiveProjectId);
+
+  const boundThreadId =
+    scope === "office"
+      ? orchestratorThreads.office
+      : projectId
+        ? (orchestratorThreads.projects[projectId] ?? null)
+        : null;
+
+  const { data: sidebarData } = useSidebarNavigation();
+  const threadQuery = useThread(boundThreadId ?? "", {
+    enabled: Boolean(boundThreadId),
+  });
+  const timelineQuery = useThreadTimeline(boundThreadId ?? "", {
+    enabled: Boolean(boundThreadId),
+  });
+
+  const isBoundThreadValid =
+    Boolean(boundThreadId) &&
+    !threadQuery.isError &&
+    threadQuery.data?.deletedAt == null;
+  const activeThreadId = isBoundThreadValid ? boundThreadId : null;
+
+  const currentProject = useMemo(() => {
+    if (!sidebarData) return undefined;
+    if (isProjectless) {
+      return stripProjectThreads(sidebarData.personalProject);
+    }
+    const found = sidebarData.projects.find(
+      (candidate) => candidate.id === effectiveProjectId,
+    );
+    return found ? stripProjectThreads(found) : undefined;
+  }, [effectiveProjectId, isProjectless, sidebarData]);
+
+  const { scopeThreads, projectCount } = useMemo(() => {
+    if (!sidebarData) {
+      return {
+        scopeThreads: [] as ThreadListEntry[],
+        projectCount: 0,
+      };
+    }
+    if (scope === "office") {
+      const all = [
+        ...sidebarData.projects.flatMap((project) => project.threads),
+        ...sidebarData.personalProject.threads,
+      ].filter((thread) => thread.archivedAt == null && thread.deletedAt == null);
+      return {
+        scopeThreads: all,
+        projectCount: sidebarData.projects.length,
+      };
+    }
+    const matched = isProjectless
+      ? sidebarData.personalProject
+      : sidebarData.projects.find((candidate) => candidate.id === effectiveProjectId);
+    const projectThreads = (matched?.threads ?? []).filter(
+      (thread) => thread.archivedAt == null && thread.deletedAt == null,
+    );
+    return {
+      scopeThreads: projectThreads,
+      projectCount: sidebarData.projects.length,
+    };
+  }, [effectiveProjectId, isProjectless, scope, sidebarData]);
+
+  const attention = useMemo(
+    () => desktopAttentionThreads(scopeThreads),
+    [scopeThreads],
+  );
+  const activeRuntimeCount = useMemo(
+    () =>
+      scopeThreads.filter(
+        (thread) => thread.status === "active" || thread.status === "starting",
+      ).length,
+    [scopeThreads],
+  );
+
+  const conversationMessages = useMemo<OrchestratorMessagePreview[]>(() => {
+    const timelineRows = timelineQuery.data?.rows;
+    if (!timelineRows || timelineRows.length === 0) return [];
+    const collected: OrchestratorMessagePreview[] = [];
+    for (const row of timelineRows) {
+      if (row.kind !== "conversation") continue;
+      const cleaned = cleanMessagePreviewText(row.text);
+      if (!cleaned) continue;
+      collected.push({
+        id: row.id,
+        role: row.role,
+        text: cleaned,
+      });
+    }
+    return collected;
+  }, [timelineQuery.data?.rows]);
+
+  const latestAssistantMessage = useMemo(() => {
+    for (let index = conversationMessages.length - 1; index >= 0; index -= 1) {
+      if (conversationMessages[index]!.role === "assistant") {
+        return conversationMessages[index]!;
+      }
+    }
+    return null;
+  }, [conversationMessages]);
+
+  const summaryHighlights = useMemo<SummaryHighlight[]>(() => {
+    const items: SummaryHighlight[] = [];
+    const pendingCount = attention.pendingThreadIds.length;
+    const unreadCount = attention.unreadThreadIds.length;
+
+    if (pendingCount > 0) {
+      items.push({
+        id: "pending",
+        label: `Ждут ответа: ${pendingCount}${unreadCount > 0 ? ` · Непрочит.: ${unreadCount}` : ""}`,
+        tone: "accent",
+      });
+    } else if (unreadCount > 0) {
+      items.push({
+        id: "unread",
+        label: `Новые результаты: ${unreadCount} готово к просмотру`,
+        tone: "success",
+      });
+    } else {
+      items.push({
+        id: "calm",
+        label:
+          scope === "office"
+            ? "Офис спокоен · нет ожидающих подтверждения"
+            : "Проект спокоен · нет ожидающих сессий",
+        tone: "default",
+      });
+    }
+
+    items.push({
+      id: "activity",
+      label:
+        scope === "office"
+          ? `Проектов: ${projectCount} · В работе: ${activeRuntimeCount} из ${scopeThreads.length}`
+          : `Сессий проекта: ${scopeThreads.length} · Активных: ${activeRuntimeCount}`,
+      tone: activeRuntimeCount > 0 ? "success" : "default",
+    });
+
+    if (latestAssistantMessage) {
+      items.push({
+        id: "reply",
+        label: `Ответ: ${latestAssistantMessage.text}`,
+        tone: "default",
+      });
+    } else if (activeThreadId && threadQuery.data) {
+      items.push({
+        id: "thread",
+        label: `Оркестратор: ${getThreadDisplayTitle(threadQuery.data)}`,
+        tone: "default",
+      });
+    }
+
+    return items;
+  }, [
+    activeRuntimeCount,
+    activeThreadId,
+    attention.pendingThreadIds.length,
+    attention.unreadThreadIds.length,
+    latestAssistantMessage,
+    projectCount,
+    scope,
+    scopeThreads.length,
+    threadQuery.data,
+  ]);
+
+  const safeSummaryIndex =
+    summaryHighlights.length > 0 ? summaryIndex % summaryHighlights.length : 0;
+
+  useEffect(() => {
+    if (
+      summaryHighlights.length <= 1 ||
+      isStripPaused ||
+      prefersReducedMotion
+    ) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setSummaryIndex((current) => (current + 1) % summaryHighlights.length);
+    }, SUMMARY_ROTATION_INTERVAL_MS);
+    return () => window.clearInterval(timer);
+  }, [isStripPaused, prefersReducedMotion, summaryHighlights.length]);
+
+  const hostsQuery = useHosts();
+  const availableHosts = useMemo(
+    () => selectHosts(hostsQuery.data, "persistent"),
+    [hostsQuery.data],
+  );
+  const systemConfigQuery = useSystemConfig();
+  const primaryHostId =
+    selectPrimaryHost(
+      availableHosts,
+      systemConfigQuery.data?.primaryHostId ?? null,
+    )?.id ?? null;
+  const knownHostIds = useMemo(
+    () => new Set(availableHosts.map((host) => host.id)),
+    [availableHosts],
+  );
+  const { providers: registeredEnvironmentProviders } =
+    useSystemEnvironmentProviders();
+  const environmentProviders = useMemo(
+    () =>
+      registeredEnvironmentProviders?.filter((provider) =>
+        isProjectless
+          ? !provider.requires.projectCheckout && !provider.requires.gitRemote
+          : !provider.requires.projectless,
+      ),
+    [isProjectless, registeredEnvironmentProviders],
+  );
+  const projectSources = useMemo(
+    () => currentProject?.sources ?? [],
+    [currentProject?.sources],
+  );
+  const reuseThreadOptions = useMemo(
+    () => buildReuseThreadOptions(scopeThreads),
+    [scopeThreads],
+  );
+  const projectDefaultsQuery = useProjectDefaultExecutionOptions(
+    { projectId: effectiveProjectId },
+    {
+      enabled:
+        currentProject !== undefined &&
+        currentProject.defaultExecutionOptions === null,
+    },
+  );
+  const projectDefaults =
+    currentProject?.defaultExecutionOptions ?? projectDefaultsQuery.data ?? null;
+
+  const resolveProviderRouting = useCallback(
+    (environmentSelectionValue: string) => {
+      const effectiveValue = resolveRootComposeEffectiveEnvironmentValue({
+        environmentSelectionValue,
+        environmentProviders,
+        isProjectless,
+        knownHostIds,
+        primaryHostId,
+        projectSources,
+        reuseThreadOptions,
+        reuseThreadOptionsLoading: false,
+        selectedReuseEnvironment: null,
+      });
+      const parsed = parseEnvironmentValue(effectiveValue);
+      if (parsed?.type === "reuse" && parsed.environmentId !== null) {
+        return { environmentId: parsed.environmentId };
+      }
+      return primaryHostId !== null ? { hostId: primaryHostId } : {};
+    },
+    [
+      environmentProviders,
+      isProjectless,
+      knownHostIds,
+      primaryHostId,
+      projectSources,
+      reuseThreadOptions,
+    ],
+  );
+
+  const creationOptions = useThreadCreationOptions({
+    scope: "component-local",
+    preferenceProjectId: effectiveProjectId,
+    catalogProjectId: isProjectless ? undefined : effectiveProjectId,
+    resetKey: `orchestrator:${scope}:${effectiveProjectId}`,
+    resolveProviderRouting,
+    initialProviderId: projectDefaults?.providerId,
+    preferReadyProviderWhenUnset: projectDefaults == null,
+    initialModel: projectDefaults?.model,
+    initialServiceTier: projectDefaults?.serviceTier,
+    initialReasoningLevel: projectDefaults?.reasoningLevel,
+    initialPermissionMode: projectDefaults?.permissionMode,
+  });
+
+  const resolvedEnvironment = useMemo(() => {
+    const effectiveValue = resolveRootComposeEffectiveEnvironmentValue({
+      environmentSelectionValue: creationOptions.environmentSelectionValue,
+      environmentProviders,
+      isProjectless,
+      knownHostIds,
+      primaryHostId,
+      projectSources,
+      reuseThreadOptions,
+      reuseThreadOptionsLoading: false,
+      selectedReuseEnvironment: null,
+    });
+    const direct = resolveRootComposeThreadEnvironment({
+      environmentValue: effectiveValue,
+      projectId: effectiveProjectId,
+      environmentProviders,
+      providerHostId: primaryHostId,
+      providerInputs: {},
+    });
+    if (direct !== null) return direct;
+
+    if (
+      !isProjectless &&
+      primaryHostId !== null &&
+      findLocalPathProjectSourceForHost(projectSources, primaryHostId) !==
+        undefined &&
+      environmentProviders?.some(
+        (candidate) =>
+          candidate.id === PROJECT_CHECKOUT_ENVIRONMENT_PROVIDER_ID,
+      )
+    ) {
+      return {
+        type: "provider" as const,
+        environmentProviderId: PROJECT_CHECKOUT_ENVIRONMENT_PROVIDER_ID,
+        machine: { type: "existing" as const, hostId: primaryHostId },
+        inputs: {},
+      };
+    }
+
+    if (reuseThreadOptions.length > 0) {
+      return {
+        type: "reuse" as const,
+        environmentId: reuseThreadOptions[0]!.environmentId,
+      };
+    }
+
+    if (
+      isProjectless &&
+      primaryHostId !== null &&
+      environmentProviders?.some(
+        (candidate) =>
+          candidate.id === PERSONAL_WORKSPACE_ENVIRONMENT_PROVIDER_ID,
+      )
+    ) {
+      return resolveRootComposeThreadEnvironment({
+        environmentValue: encodeProviderValue(
+          PERSONAL_WORKSPACE_ENVIRONMENT_PROVIDER_ID,
+        ),
+        projectId: effectiveProjectId,
+        environmentProviders,
+        providerHostId: primaryHostId,
+        providerInputs: {},
+      });
+    }
+
+    return null;
+  }, [
+    creationOptions.environmentSelectionValue,
+    effectiveProjectId,
+    environmentProviders,
+    isProjectless,
+    knownHostIds,
+    primaryHostId,
+    projectSources,
+    reuseThreadOptions,
+  ]);
+
+  const createThread = useCreateThread();
+  const sendMessage = useSendThreadMessage();
+  const isSending = createThread.isPending || sendMessage.isPending;
+
+  const isThreadRunning =
+    threadQuery.data?.status === "active" ||
+    threadQuery.data?.status === "starting";
+
+  const handleOpenBoundThread = useCallback(() => {
+    if (!activeThreadId) return;
+    const threadProjectId = threadQuery.data?.projectId ?? effectiveProjectId;
+    void navigate(
+      getThreadLocationPath({
+        projectId: threadProjectId,
+        threadId: activeThreadId,
+      }),
+    );
+  }, [activeThreadId, effectiveProjectId, navigate, threadQuery.data?.projectId]);
+
+  const handleSubmit = useCallback(async () => {
+    const trimmed = prompt.trim();
+    if (!trimmed || isSending) return;
+    setSubmitError(null);
+
+    if (activeThreadId) {
+      try {
+        await sendMessage.mutateAsync({
+          id: activeThreadId,
+          input: [{ type: "text", text: trimmed, mentions: [] }],
+          mode: "auto",
+        });
+        setPrompt("");
+      } catch (error) {
+        setSubmitError(
+          getMutationErrorMessage({
+            error,
+            fallbackMessage: "Не удалось отправить сообщение оркестратору",
+          }),
+        );
+      }
+      return;
+    }
+
+    if (resolvedEnvironment === null) {
+      setSubmitError(
+        "Нет готовой среды запуска — откройте полный экран ↗ для выбора хоста",
+      );
+      return;
+    }
+
+    const projectName = currentProject?.name;
+    const contextPrefix = buildOrchestratorContextPrefix({
+      scope,
+      projectId: effectiveProjectId,
+      projectName,
+      projectCount,
+      sessionCount: scopeThreads.length,
+    });
+    const resolvedModel =
+      creationOptions.activeModel?.model || creationOptions.selectedModel;
+    const createPayload = {
+      projectId: effectiveProjectId,
+      title:
+        scope === "office"
+          ? "Глава офиса"
+          : `Оркестратор · ${projectName ?? effectiveProjectId}`,
+      ...(creationOptions.selectedProviderId
+        ? { providerId: creationOptions.selectedProviderId }
+        : {}),
+      ...(resolvedModel ? { model: resolvedModel } : {}),
+      reasoningLevel: creationOptions.reasoningLevel,
+      permissionMode: creationOptions.permissionMode,
+      ...(creationOptions.supportsServiceTier && creationOptions.serviceTier
+        ? { serviceTier: creationOptions.serviceTier }
+        : {}),
+      executionInputSources: creationOptions.executionInputSources,
+      environment: resolvedEnvironment,
+      input: [
+        {
+          type: "text" as const,
+          text: `${contextPrefix}\n\n${trimmed}`,
+          mentions: [],
+        },
+      ],
+    };
+    const scopeKey = projectId ?? effectiveProjectId;
+
+    try {
+      const created = await createThread.mutateAsync(createPayload);
+      setOrchestratorThreads((current) => {
+        if (scope === "office") {
+          return { ...current, office: created.id };
+        }
+        return {
+          ...current,
+          projects: {
+            ...current.projects,
+            [scopeKey]: created.id,
+          },
+        };
+      });
+      setPrompt("");
+    } catch (error) {
+      setSubmitError(
+        getMutationErrorMessage({
+          error,
+          fallbackMessage: "Не удалось отправить сообщение оркестратору",
+        }),
+      );
+    }
+  }, [
+    activeThreadId,
+    createThread,
+    creationOptions.activeModel,
+    creationOptions.executionInputSources,
+    creationOptions.permissionMode,
+    creationOptions.reasoningLevel,
+    creationOptions.selectedModel,
+    creationOptions.selectedProviderId,
+    creationOptions.serviceTier,
+    creationOptions.supportsServiceTier,
+    currentProject,
+    effectiveProjectId,
+    isSending,
+    projectCount,
+    projectId,
+    prompt,
+    resolvedEnvironment,
+    scope,
+    scopeThreads.length,
+    sendMessage,
+    setOrchestratorThreads,
+  ]);
+
+  const handleKeyDown = useCallback(
+    (event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
+      if (isNonImeKey(event, "Enter") && !event.shiftKey) {
+        event.preventDefault();
+        void handleSubmit();
+      }
+    },
+    [handleSubmit],
+  );
+
+  const visibleMessages = useMemo(() => {
+    const count = rows >= 3 ? 2 : 1;
+    return conversationMessages.slice(-count);
+  }, [conversationMessages, rows]);
+
+  const currentHighlight = summaryHighlights[safeSummaryIndex];
+  const emptyHint =
+    scope === "office"
+      ? "Глава офиса · управляет всеми проектами и сессиями"
+      : "Оркестратор проекта · видит сессии и запускает задачи";
+
+  return (
+    <div
+      data-testid={`bento-orchestrator-widget-${scope}`}
+      className="flex min-h-0 flex-1 flex-col justify-between gap-2"
+    >
+      <div
+        data-testid="bento-orchestrator-summary-strip"
+        onMouseEnter={() => setIsStripPaused(true)}
+        onMouseLeave={() => setIsStripPaused(false)}
+        onFocus={() => setIsStripPaused(true)}
+        onBlur={() => setIsStripPaused(false)}
+        className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-border/65 bg-background/45 px-2.5 py-1.5"
+      >
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <span
+            aria-hidden="true"
+            className={cn(
+              "size-1.5 shrink-0 rounded-full",
+              currentHighlight?.tone === "accent"
+                ? "bg-primary"
+                : currentHighlight?.tone === "success"
+                  ? "bg-success"
+                  : "bg-muted-foreground/50",
+            )}
+          />
+          <span
+            data-testid="bento-orchestrator-summary-text"
+            className="truncate text-[11.5px] font-medium text-foreground/90"
+          >
+            {currentHighlight?.label}
+          </span>
+        </div>
+
+        {summaryHighlights.length > 1 ? (
+          <div
+            className="flex shrink-0 items-center gap-1"
+            role="tablist"
+            aria-label="Сводки оркестратора"
+          >
+            {summaryHighlights.map((item, index) => {
+              const isActive = index === safeSummaryIndex;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  aria-label={`Сводка ${index + 1}`}
+                  data-testid={`bento-orchestrator-dot-${index}`}
+                  onClick={() => setSummaryIndex(index)}
+                  className={cn(
+                    "h-1.5 cursor-pointer rounded-full transition-all",
+                    isActive
+                      ? "w-3.5 bg-primary"
+                      : "w-1.5 bg-muted-foreground/35 hover:bg-muted-foreground/65",
+                  )}
+                />
+              );
+            })}
+          </div>
+        ) : null}
+      </div>
+
+      <div className="flex min-h-0 flex-1 flex-col justify-center gap-1 overflow-hidden">
+        {visibleMessages.length > 0 ? (
+          <button
+            type="button"
+            data-testid="bento-orchestrator-preview"
+            onClick={handleOpenBoundThread}
+            className="bb-bento-pressable flex min-h-0 w-full cursor-pointer flex-col gap-1 rounded-lg border border-border/55 bg-background/30 px-2.5 py-2 text-left hover:bg-state-hover"
+          >
+            {visibleMessages.map((message) => (
+              <div
+                key={message.id}
+                className="flex min-w-0 items-baseline gap-1.5 text-[12px]"
+              >
+                <span
+                  className={cn(
+                    "shrink-0 text-[10.5px] font-semibold uppercase tracking-wide",
+                    message.role === "assistant"
+                      ? "text-primary"
+                      : "text-muted-foreground",
+                  )}
+                >
+                  {message.role === "assistant" ? "ИИ" : "Вы"}
+                </span>
+                <span className="min-w-0 flex-1 truncate text-foreground/90">
+                  {message.text}
+                </span>
+              </div>
+            ))}
+            {isThreadRunning ? (
+              <div className="flex items-center gap-1.5 text-[11px] text-primary">
+                <Icon
+                  name="Spinner"
+                  className="size-3 animate-spin"
+                  aria-hidden="true"
+                />
+                <span>Оркестратор работает...</span>
+              </div>
+            ) : null}
+          </button>
+        ) : activeThreadId && timelineQuery.isLoading ? (
+          <div className="flex items-center gap-2 rounded-lg border border-dashed border-border/65 px-2.5 py-2 text-xs text-muted-foreground">
+            <Icon
+              name="Spinner"
+              className="size-3.5 animate-spin"
+              aria-hidden="true"
+            />
+            <span>Загрузка диалога оркестратора...</span>
+          </div>
+        ) : (
+          <div
+            data-testid="bento-orchestrator-empty-hint"
+            className="flex items-center gap-2 rounded-lg border border-dashed border-border/65 px-2.5 py-2 text-xs text-muted-foreground"
+          >
+            <Icon name="Bot" className="size-3.5 shrink-0" aria-hidden="true" />
+            <span className="truncate">{emptyHint}</span>
+          </div>
+        )}
+      </div>
+
+      <div className="flex shrink-0 flex-col gap-1">
+        {submitError ? (
+          <p
+            role="alert"
+            data-testid="bento-orchestrator-error"
+            className="truncate text-[11px] text-destructive-text"
+          >
+            {submitError}
+          </p>
+        ) : null}
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            void handleSubmit();
+          }}
+          className="flex items-end gap-1.5 rounded-lg border border-border/80 bg-background/60 p-1 focus-within:border-primary/50"
+        >
+          <textarea
+            ref={inputRef}
+            rows={1}
+            value={prompt}
+            onChange={(event) => setPrompt(event.target.value)}
+            onKeyDown={handleKeyDown}
+            disabled={isSending}
+            data-testid="bento-orchestrator-input"
+            aria-label={
+              scope === "office"
+                ? "Сообщение главе офиса"
+                : "Сообщение оркестратору проекта"
+            }
+            placeholder={
+              activeThreadId
+                ? "Ответить оркестратору..."
+                : scope === "office"
+                  ? "Поручить задачу главе офиса..."
+                  : "Поручить задачу оркестратору..."
+            }
+            className="max-h-20 min-h-[28px] flex-1 resize-none bg-transparent px-2 py-1 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none disabled:opacity-60"
+          />
+          <button
+            type="submit"
+            disabled={isSending || prompt.trim().length === 0}
+            data-testid="bento-orchestrator-send"
+            aria-label="Отправить оркестратору"
+            className="bb-bento-pressable inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md bg-primary text-primary-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <Icon
+              name={isSending ? "Spinner" : "Sent"}
+              className={cn("size-3.5", isSending && "animate-spin")}
+              aria-hidden="true"
+            />
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}

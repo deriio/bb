@@ -482,12 +482,57 @@
   }
 }
 
+/* Tactile macOS Project Folder Cards */
+.bb-bento-folder-visual {
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.36));
+  transition:
+    transform 160ms var(--bb-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    filter 160ms var(--bb-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bb-bento-folder-card:hover .bb-bento-folder-visual {
+    transform: translateY(-2px);
+    filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.45));
+  }
+}
+
+.bb-bento-folder-card:active .bb-bento-folder-visual {
+  transform: scale(0.97);
+}
+
+.bb-bento-folder-card:focus-visible .bb-bento-folder-visual {
+  outline: 2px solid color-mix(in oklab, var(--primary) 75%, transparent);
+  outline-offset: 4px;
+  border-radius: 10px;
+}
+
+.bb-bento-office-folders-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 10px;
+}
+
+@container bento-tile (min-width: 300px) {
+  .bb-bento-office-folders-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container bento-tile (min-width: 440px) {
+  .bb-bento-office-folders-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .bb-bento-tile,
   .bb-bento-row,
   .bb-bento-pressable,
   .bb-bento-segment,
-  .bb-bento-expand-icon {
+  .bb-bento-expand-icon,
+  .bb-bento-folder-visual {
     transition-property: opacity, background-color, border-color, color;
     transform: none !important;
   }

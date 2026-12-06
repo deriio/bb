@@ -5,6 +5,7 @@ import { createStore, Provider } from "jotai";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { bentoFavoriteProjectIdsAtom } from "@/lib/bento/atoms";
+import { bentoProjectFolderSkinsAtom } from "@/lib/bento/project-folder-skins";
 import { ProjectsIndexView } from "./ProjectsIndexView";
 
 const navigateMock = vi.hoisted(() => vi.fn());
@@ -104,6 +105,15 @@ describe("ProjectsIndexView", () => {
 
     fireEvent.click(screen.getByTestId("bento-project-star-proj_beta"));
     expect(store.get(bentoFavoriteProjectIdsAtom)).toEqual(["proj_beta"]);
+    expect(navigateMock).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId("bento-project-skin-trigger-proj_alpha"));
+    fireEvent.click(screen.getByTestId("bento-folder-preset-burgundy"));
+    fireEvent.click(screen.getByTestId("bento-folder-emblem-Code"));
+    expect(store.get(bentoProjectFolderSkinsAtom).proj_alpha).toEqual({
+      presetId: "burgundy",
+      emblemIcon: "Code",
+    });
     expect(navigateMock).not.toHaveBeenCalled();
 
     fireEvent.change(screen.getByTestId("bento-projects-search"), {

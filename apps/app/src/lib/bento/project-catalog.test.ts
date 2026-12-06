@@ -28,6 +28,7 @@ describe("project-catalog & office md8 polish", () => {
   it("defines default project scope key and per-tier layouts", () => {
     expect(getProjectScopeKey("proj_123")).toBe("project:proj_123");
     expect(PROJECT_WIDGET_CATALOG.map((widget) => widget.id)).toEqual([
+      "project-orchestrator",
       "project-sessions",
       "project-pulse",
       "project-plugins",
@@ -37,17 +38,20 @@ describe("project-catalog & office md8 polish", () => {
     expect(
       DEFAULT_PROJECT_PLACEMENTS_MD8.map((p) => [p.widgetId, p.w, p.h]),
     ).toEqual([
+      ["project-orchestrator", 4, 2],
       ["project-sessions", 4, 2],
       ["project-pulse", 4, 2],
       ["project-plugins", 4, 1],
       ["project-quick-actions", 4, 1],
     ]);
-    expect(DEFAULT_PROJECT_PLACEMENTS_SM6.map((p) => p.w)).toEqual([3, 3, 3, 3]);
+    expect(DEFAULT_PROJECT_PLACEMENTS_SM6.map((p) => p.w)).toEqual([
+      3, 3, 3, 3, 3,
+    ]);
     expect(DEFAULT_PROJECT_PLACEMENTS_LG10.map((p) => p.w)).toEqual([
-      5, 5, 6, 4,
+      4, 3, 3, 6, 4,
     ]);
     expect(DEFAULT_PROJECT_PLACEMENTS_XL12.map((p) => p.w)).toEqual([
-      6, 6, 8, 4,
+      4, 4, 4, 8, 4,
     ]);
   });
 
@@ -60,7 +64,7 @@ describe("project-catalog & office md8 polish", () => {
         DEFAULT_PROJECT_PLACEMENTS_MD8,
         PROJECT_MIN_COLS_BY_WIDGET_ID,
       ).map((p) => p.w),
-    ).toEqual([5, 5, 6, 4]);
+    ).toEqual([4, 3, 3, 6, 4]);
 
     const customized = updateScopeTierPlacements(
       DEFAULT_BENTO_LAYOUTS,

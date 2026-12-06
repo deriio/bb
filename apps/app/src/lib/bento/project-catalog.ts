@@ -10,6 +10,23 @@ export function getProjectScopeKey(projectId: string): string {
 
 export const PROJECT_WIDGET_CATALOG: readonly BentoWidgetMeta[] = [
   {
+    id: "project-orchestrator",
+    title: "Оркестратор проекта",
+    description: "AI-оркестратор сессий и задач этого проекта",
+    icon: "Bot",
+    scopes: ["project"],
+    sizes: [
+      [4, 2],
+      [3, 2],
+      [5, 2],
+      [6, 2],
+      [4, 3],
+    ],
+    minCols: 3,
+    minRows: 2,
+    openTarget: "/?compose=1",
+  },
+  {
     id: "project-sessions",
     title: "Сессии проекта",
     description: "Активные треды проекта, статусы и быстрый запуск",
@@ -90,54 +107,58 @@ export const PROJECT_MIN_COLS_BY_WIDGET_ID: ReadonlyMap<string, number> =
   new Map(PROJECT_WIDGET_CATALOG.map((widget) => [widget.id, widget.minCols]));
 
 export const DEFAULT_PROJECT_PLACEMENTS_MD8: readonly BentoTilePlacement[] = [
-  { id: "tile-project-sessions", widgetId: "project-sessions", w: 4, h: 2, order: 0 },
-  { id: "tile-project-pulse", widgetId: "project-pulse", w: 4, h: 2, order: 1 },
-  { id: "tile-project-plugins", widgetId: "project-plugins", w: 4, h: 1, order: 2 },
+  { id: "tile-project-orchestrator", widgetId: "project-orchestrator", w: 4, h: 2, order: 0 },
+  { id: "tile-project-sessions", widgetId: "project-sessions", w: 4, h: 2, order: 1 },
+  { id: "tile-project-pulse", widgetId: "project-pulse", w: 4, h: 2, order: 2 },
+  { id: "tile-project-plugins", widgetId: "project-plugins", w: 4, h: 1, order: 3 },
   {
     id: "tile-project-quick-actions",
     widgetId: "project-quick-actions",
     w: 4,
     h: 1,
-    order: 3,
+    order: 4,
   },
 ];
 
 export const DEFAULT_PROJECT_PLACEMENTS_SM6: readonly BentoTilePlacement[] = [
-  { id: "tile-project-sessions", widgetId: "project-sessions", w: 3, h: 2, order: 0 },
-  { id: "tile-project-pulse", widgetId: "project-pulse", w: 3, h: 2, order: 1 },
-  { id: "tile-project-plugins", widgetId: "project-plugins", w: 3, h: 1, order: 2 },
+  { id: "tile-project-orchestrator", widgetId: "project-orchestrator", w: 3, h: 2, order: 0 },
+  { id: "tile-project-sessions", widgetId: "project-sessions", w: 3, h: 2, order: 1 },
+  { id: "tile-project-pulse", widgetId: "project-pulse", w: 3, h: 2, order: 2 },
+  { id: "tile-project-plugins", widgetId: "project-plugins", w: 3, h: 1, order: 3 },
   {
     id: "tile-project-quick-actions",
     widgetId: "project-quick-actions",
     w: 3,
     h: 1,
-    order: 3,
+    order: 4,
   },
 ];
 
 export const DEFAULT_PROJECT_PLACEMENTS_LG10: readonly BentoTilePlacement[] = [
-  { id: "tile-project-sessions", widgetId: "project-sessions", w: 5, h: 2, order: 0 },
-  { id: "tile-project-pulse", widgetId: "project-pulse", w: 5, h: 2, order: 1 },
-  { id: "tile-project-plugins", widgetId: "project-plugins", w: 6, h: 1, order: 2 },
+  { id: "tile-project-orchestrator", widgetId: "project-orchestrator", w: 4, h: 2, order: 0 },
+  { id: "tile-project-sessions", widgetId: "project-sessions", w: 3, h: 2, order: 1 },
+  { id: "tile-project-pulse", widgetId: "project-pulse", w: 3, h: 2, order: 2 },
+  { id: "tile-project-plugins", widgetId: "project-plugins", w: 6, h: 1, order: 3 },
   {
     id: "tile-project-quick-actions",
     widgetId: "project-quick-actions",
     w: 4,
     h: 1,
-    order: 3,
+    order: 4,
   },
 ];
 
 export const DEFAULT_PROJECT_PLACEMENTS_XL12: readonly BentoTilePlacement[] = [
-  { id: "tile-project-sessions", widgetId: "project-sessions", w: 6, h: 2, order: 0 },
-  { id: "tile-project-pulse", widgetId: "project-pulse", w: 6, h: 2, order: 1 },
-  { id: "tile-project-plugins", widgetId: "project-plugins", w: 8, h: 1, order: 2 },
+  { id: "tile-project-orchestrator", widgetId: "project-orchestrator", w: 4, h: 2, order: 0 },
+  { id: "tile-project-sessions", widgetId: "project-sessions", w: 4, h: 2, order: 1 },
+  { id: "tile-project-pulse", widgetId: "project-pulse", w: 4, h: 2, order: 2 },
+  { id: "tile-project-plugins", widgetId: "project-plugins", w: 8, h: 1, order: 3 },
   {
     id: "tile-project-quick-actions",
     widgetId: "project-quick-actions",
     w: 4,
     h: 1,
-    order: 3,
+    order: 4,
   },
 ];
 

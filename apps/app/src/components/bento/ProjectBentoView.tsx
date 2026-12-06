@@ -20,6 +20,7 @@ import { useThreadListEntryStatus } from "@/hooks/useThreadListEntryStatus";
 import {
   bentoEditModeAtom,
   bentoLayoutsAtom,
+  bentoOrchestratorThreadsAtom,
   updateScopeTierPlacements,
 } from "@/lib/bento/atoms";
 import { usePluginBentoWidgets } from "@/lib/bento/plugin-widgets";
@@ -47,6 +48,7 @@ import {
 } from "@/lib/route-paths";
 import { getThreadDisplayTitle } from "@/lib/thread-title";
 import { BentoGrid } from "./BentoGrid";
+import { BentoOrchestratorWidget } from "./BentoOrchestratorWidget";
 
 function useProjectEntry(projectId: string) {
   const { data, isLoading } = useSidebarNavigation();
@@ -121,7 +123,6 @@ function ProjectSessionsWidget({ projectId }: { projectId: string }) {
   const openNewThread = useOpenNewThread();
   const { project, threads, isLoading } = useProjectEntry(projectId);
   const now = useRelativeTimeNow();
-  const isPersonal = isProjectlessProjectId(projectId);
 
   const handleOpenThread = useCallback(
     (thread: ThreadListEntry) => {
@@ -137,10 +138,10 @@ function ProjectSessionsWidget({ projectId }: { projectId: string }) {
 
   const handleNewThread = useCallback(() => {
     openNewThread({
-      ...(isPersonal ? {} : { projectId }),
+      projectId,
       focusPrompt: true,
     });
-  }, [isPersonal, openNewThread, projectId]);
+  }, [openNewThread, projectId]);
 
   if (isLoading && !project) {
     return (
@@ -396,7 +397,7 @@ function ProjectQuickActionsWidget({ projectId }: { projectId: string }) {
       shortcut: newThreadShortcut?.label,
       onClick: () =>
         openNewThread({
-          ...(isPersonal ? {} : { projectId }),
+          projectId,
           focusPrompt: true,
         }),
     },
@@ -474,6 +475,13 @@ function buildBuiltinProjectWidgetRegistry(
     map.set(id, { ...meta, render });
   };
 
+  register("project-orchestrator", ({ h }) => (
+    <BentoOrchestratorWidget
+      scope="project"
+      projectId={projectId}
+      rows={h}
+    />
+  ));
   register("project-sessions", () => (
     <ProjectSessionsWidget projectId={projectId} />
   ));
@@ -487,8 +495,10 @@ function buildBuiltinProjectWidgetRegistry(
 
 export function ProjectBentoView({ projectId }: { projectId: string }) {
   const navigate = useNavigate();
+  const openNewThread = useOpenNewThread();
   const isEditMode = useAtomValue(bentoEditModeAtom);
   const [layouts, setLayouts] = useAtom(bentoLayoutsAtom);
+  const orchestratorThreads = useAtomValue(bentoOrchestratorThreadsAtom);
   const scopeKey = getProjectScopeKey(projectId);
   const pluginWidgets = usePluginBentoWidgets("project", { projectId });
 
@@ -511,11 +521,25 @@ export function ProjectBentoView({ projectId }: { projectId: string }) {
 
   const handleExpandWidget = useCallback(
     (widget: BentoWidgetDefinition) => {
+      if (widget.id === "project-orchestrator") {
+        const boundThreadId = orchestratorThreads.projects[projectId];
+        if (boundThreadId) {
+          void navigate(
+            getThreadLocationPath({
+              projectId,
+              threadId: boundThreadId,
+            }),
+          );
+        } else {
+          openNewThread({ projectId, focusPrompt: true });
+        }
+        return;
+      }
       if (widget.openTarget) {
         void navigate(widget.openTarget);
       }
     },
-    [navigate],
+    [navigate, openNewThread, orchestratorThreads.projects, projectId],
   );
 
   return (

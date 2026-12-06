@@ -37,3 +37,64 @@ export const bentoFavoriteProjectIdsAtom = atomWithStorage<string[]>(
   undefined,
   { getOnInit: true },
 );
+
+export interface BentoOrchestratorThreadsState {
+  office: string | null;
+  projects: Record<string, string>;
+}
+
+export const DEFAULT_BENTO_ORCHESTRATOR_THREADS_STATE: BentoOrchestratorThreadsState =
+  {
+    office: null,
+    projects: {},
+  };
+
+export function normalizeBentoOrchestratorThreadsState(
+  raw: unknown,
+): BentoOrchestratorThreadsState {
+  if (typeof raw !== "object" || raw === null) {
+    return DEFAULT_BENTO_ORCHESTRATOR_THREADS_STATE;
+  }
+  const candidate = raw as { office?: unknown; projects?: unknown };
+  const office =
+    typeof candidate.office === "string" && candidate.office.trim().length > 0
+      ? candidate.office
+      : null;
+  const projects: Record<string, string> = {};
+  if (typeof candidate.projects === "object" && candidate.projects !== null) {
+    for (const [projectId, threadId] of Object.entries(candidate.projects)) {
+      if (
+        typeof projectId === "string" &&
+        projectId.length > 0 &&
+        typeof threadId === "string" &&
+        threadId.trim().length > 0
+      ) {
+        projects[projectId] = threadId;
+      }
+    }
+  }
+  return { office, projects };
+}
+
+const bentoOrchestratorThreadsStorage =
+  createLocalStorageSyncStorage<BentoOrchestratorThreadsState>({
+    parse: (storedValue, initialValue) => {
+      if (storedValue === null) {
+        return initialValue;
+      }
+      try {
+        return normalizeBentoOrchestratorThreadsState(JSON.parse(storedValue));
+      } catch {
+        return initialValue;
+      }
+    },
+    serialize: (value) => JSON.stringify(value),
+  });
+
+export const bentoOrchestratorThreadsAtom =
+  atomWithStorage<BentoOrchestratorThreadsState>(
+    "bb.bento.orchestratorThreads.v1",
+    DEFAULT_BENTO_ORCHESTRATOR_THREADS_STATE,
+    bentoOrchestratorThreadsStorage,
+    { getOnInit: true },
+  );

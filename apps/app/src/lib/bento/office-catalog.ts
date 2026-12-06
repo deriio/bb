@@ -4,6 +4,23 @@ export const OFFICE_SCOPE_KEY = "office";
 
 export const OFFICE_WIDGET_CATALOG: readonly BentoWidgetMeta[] = [
   {
+    id: "office-orchestrator",
+    title: "Глава офиса",
+    description: "AI-оркестратор поверх всех проектов и активных сессий",
+    icon: "Bot",
+    scopes: ["office"],
+    sizes: [
+      [4, 2],
+      [3, 2],
+      [5, 2],
+      [6, 2],
+      [4, 3],
+    ],
+    minCols: 3,
+    minRows: 2,
+    openTarget: "/?compose=1",
+  },
+  {
     id: "office-projects",
     title: "Проекты",
     description: "Активные проекты, количество тредов и быстрый переход",
@@ -115,58 +132,62 @@ export const OFFICE_MIN_COLS_BY_WIDGET_ID: ReadonlyMap<string, number> =
   new Map(OFFICE_WIDGET_CATALOG.map((widget) => [widget.id, widget.minCols]));
 
 export const DEFAULT_OFFICE_PLACEMENTS_MD8: readonly BentoTilePlacement[] = [
-  { id: "tile-office-projects", widgetId: "office-projects", w: 4, h: 2, order: 0 },
-  { id: "tile-office-pulse", widgetId: "office-pulse", w: 4, h: 2, order: 1 },
-  { id: "tile-office-recent", widgetId: "office-recent", w: 4, h: 2, order: 2 },
-  { id: "tile-office-plugins", widgetId: "office-plugins", w: 4, h: 1, order: 3 },
+  { id: "tile-office-orchestrator", widgetId: "office-orchestrator", w: 4, h: 2, order: 0 },
+  { id: "tile-office-projects", widgetId: "office-projects", w: 4, h: 2, order: 1 },
+  { id: "tile-office-pulse", widgetId: "office-pulse", w: 4, h: 2, order: 2 },
+  { id: "tile-office-recent", widgetId: "office-recent", w: 4, h: 2, order: 3 },
+  { id: "tile-office-plugins", widgetId: "office-plugins", w: 4, h: 1, order: 4 },
   {
     id: "tile-office-quick-actions",
     widgetId: "office-quick-actions",
     w: 4,
     h: 1,
-    order: 4,
+    order: 5,
   },
 ];
 
 export const DEFAULT_OFFICE_PLACEMENTS_SM6: readonly BentoTilePlacement[] = [
-  { id: "tile-office-projects", widgetId: "office-projects", w: 3, h: 2, order: 0 },
-  { id: "tile-office-pulse", widgetId: "office-pulse", w: 3, h: 2, order: 1 },
-  { id: "tile-office-recent", widgetId: "office-recent", w: 3, h: 2, order: 2 },
-  { id: "tile-office-plugins", widgetId: "office-plugins", w: 3, h: 1, order: 3 },
+  { id: "tile-office-orchestrator", widgetId: "office-orchestrator", w: 3, h: 2, order: 0 },
+  { id: "tile-office-projects", widgetId: "office-projects", w: 3, h: 2, order: 1 },
+  { id: "tile-office-pulse", widgetId: "office-pulse", w: 3, h: 2, order: 2 },
+  { id: "tile-office-recent", widgetId: "office-recent", w: 3, h: 2, order: 3 },
+  { id: "tile-office-plugins", widgetId: "office-plugins", w: 3, h: 1, order: 4 },
   {
     id: "tile-office-quick-actions",
     widgetId: "office-quick-actions",
     w: 3,
     h: 1,
-    order: 4,
+    order: 5,
   },
 ];
 
 export const DEFAULT_OFFICE_PLACEMENTS_LG10: readonly BentoTilePlacement[] = [
-  { id: "tile-office-projects", widgetId: "office-projects", w: 4, h: 2, order: 0 },
-  { id: "tile-office-pulse", widgetId: "office-pulse", w: 3, h: 2, order: 1 },
-  { id: "tile-office-recent", widgetId: "office-recent", w: 3, h: 2, order: 2 },
-  { id: "tile-office-plugins", widgetId: "office-plugins", w: 6, h: 1, order: 3 },
+  { id: "tile-office-orchestrator", widgetId: "office-orchestrator", w: 4, h: 2, order: 0 },
+  { id: "tile-office-projects", widgetId: "office-projects", w: 6, h: 2, order: 1 },
+  { id: "tile-office-pulse", widgetId: "office-pulse", w: 5, h: 2, order: 2 },
+  { id: "tile-office-recent", widgetId: "office-recent", w: 5, h: 2, order: 3 },
+  { id: "tile-office-plugins", widgetId: "office-plugins", w: 6, h: 1, order: 4 },
   {
     id: "tile-office-quick-actions",
     widgetId: "office-quick-actions",
     w: 4,
     h: 1,
-    order: 4,
+    order: 5,
   },
 ];
 
 export const DEFAULT_OFFICE_PLACEMENTS_XL12: readonly BentoTilePlacement[] = [
-  { id: "tile-office-projects", widgetId: "office-projects", w: 4, h: 2, order: 0 },
-  { id: "tile-office-pulse", widgetId: "office-pulse", w: 4, h: 2, order: 1 },
-  { id: "tile-office-recent", widgetId: "office-recent", w: 4, h: 2, order: 2 },
-  { id: "tile-office-plugins", widgetId: "office-plugins", w: 8, h: 1, order: 3 },
+  { id: "tile-office-orchestrator", widgetId: "office-orchestrator", w: 4, h: 2, order: 0 },
+  { id: "tile-office-projects", widgetId: "office-projects", w: 4, h: 2, order: 1 },
+  { id: "tile-office-pulse", widgetId: "office-pulse", w: 4, h: 2, order: 2 },
+  { id: "tile-office-recent", widgetId: "office-recent", w: 6, h: 2, order: 3 },
+  { id: "tile-office-plugins", widgetId: "office-plugins", w: 6, h: 1, order: 4 },
   {
     id: "tile-office-quick-actions",
     widgetId: "office-quick-actions",
-    w: 4,
+    w: 6,
     h: 1,
-    order: 4,
+    order: 5,
   },
 ];
 
