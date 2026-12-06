@@ -69,6 +69,16 @@
 - **Пресеты кабинета проекта (`project-presets.ts`, `project-presets.test.ts`, `atoms.ts`, `BentoTopCompass.tsx`):**
   - Добавлены 4 архетипа кабинета проекта: **`Код`**, **`Дело`**, **`Студия`**, **`Гибрид`** с автоматическим масштабированием 2D-сетки под любую ступень (`xs4..xl12`), сохранением выбора в `bentoProjectPresetsAtom` (`bb.bento.projectPresets.v1`) и 1-кликовым переключением в поповере `Виджет` в режиме `Сетка`.
 
+### Этап 7 — Серверная синхронизация `ui-preferences`, чистый Glass-слой и проверка всех ширин ✅
+- **Синхронизация раскладок и настроек Bento с сервером (`packages/domain/src/ui-preferences.ts`, `apps/app/src/lib/bento/stage-atoms.ts`, `apps/app/src/lib/bento/atoms.ts`):**
+  - Зарегистрированы 4 серверных ключа с Zod-схемами: `bento.layouts`, `bento.favoriteProjects`, `bento.projectPresets`, `bento.orchestratorThreads`.
+  - Атомы переведены на `createSyncedPreferenceAtom` с мгновенным локальным `lastKnown`-кэшем в `localStorage` (0ms first paint без мерцания + синхронизация между окнами и устройствами через `UiPreferencesSync`).
+- **Чистый Glass-слой поверх Bento-плиток (`apps/app/src/lib/themes/theme-builder.ts`, `apps/app/src/components/bento/bento.css`):**
+  - В режиме обоев/стекла `.bb-bento-tile`, `.bb-bento-compass` и `.bb-bento-popover` получают аккуратный frosted `backdrop-filter: blur(...) saturate(135%)`, полупрозрачную поверхность и 1px specular-кромку без неон-слопа; добавлена поддержка `@media (prefers-reduced-transparency: reduce)`.
+- **Адаптивность всех ширин (`1000px` / `1440px` / `1920px`) и фикс дефолтных ступеней (`OfficeBentoView.tsx`, `ProjectBentoView.tsx`):**
+  - На визуальной проверке поймана и исправлена потеря дефолтов `sm6`/`lg10`/`xl12` при пустом серверном объекте `bento.layouts` (`{ ...DEFAULT_*_TIER_LAYOUTS, ...layouts[scopeKey] }`) — теперь все ступени (`xs4..xl12`) заполняют сетку ровно от края до края.
+  - Замер `check-bundle-budget.mjs`: `boot payload` снизился до `1741.4 KB raw / 434.0 KB brotli` (`+13.4 KB / +4.0 KB` к до-v2 порогу), все 3 lazy-closure (`PluginFrontend`, `ThreadPage`, `NewThreadPage`) уверенно в бюджете.
+
 ---
 
 ## 2. Что стоит обсудить вместе после сборки каркаса
@@ -94,8 +104,8 @@
 - ✅ **Кастомные тактильные macOS-папки для проектов:** реализованы в Этапе 5 (`ProjectFolderCard.tsx` + `project-folder-skins.ts` — SVG-маска с язычком и передней створкой, 7 встроенных текстур, загрузка своего фото, 8 эмблем и подпись снизу; используется в Офисе и на `/projects`).
 - ✅ **Чаты-оркестраторы на уровне Офиса и на уровне Проекта:** базовая реализация готова в Этапе 5 (`BentoOrchestratorWidget.tsx` — встроенный виджет на сетке Офиса и Проекта с полем ввода, ротацией сводок и разворотом в полный чат по `↗`). Дальше при желании можно расширить до плагина/внешних каналов (Telegram / Mobile).
 - ✅ **Пресеты (Архетипы проектов):** реализованы в Этапе 6 (`Код`, `Дело`, `Студия`, `Гибрид` в `project-presets.ts` и поповере `Виджет` в режиме `Сетка`).
-- **Синхронизация раскладок с сервером:** сейчас раскладки лежат в `localStorage` (`bb.bento.layouts.v1`). Стоит решить, переносим ли их в серверные `ui-preferences` (Zod) для синхронизации между устройствами/браузерами.
-- **Стекло (Glass) и темы v1:** как красиво доработать режим Glass без «неон-слопа» поверх Bento-плиток, когда дойдём до этапа полировки тем.
+- ✅ **Синхронизация раскладок с сервером:** реализована в Этапе 7 (`bento.layouts`, `bento.favoriteProjects`, `bento.projectPresets`, `bento.orchestratorThreads` в `ui-preferences.ts` + `createSyncedPreferenceAtom` с `lastKnown`-кэшем).
+- ✅ **Стекло (Glass) и темы v1:** реализовано в Этапе 7 (`theme-builder.ts` + `bento.css` — чистый frosted Glass для плиток, компаса и поповеров с уважением `prefers-reduced-transparency`).
 
 ---
 

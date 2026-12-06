@@ -64,6 +64,16 @@
 .bb-bento-shell {
   font-family: var(--bb-bento-font-sans);
   font-variant-numeric: tabular-nums;
+  background-color: transparent;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .bb-bento-tile,
+  .bb-bento-compass,
+  .bb-bento-popover {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
 }
 
 .bb-bento-mono {

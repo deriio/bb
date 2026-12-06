@@ -1,5 +1,5 @@
 import { atom } from "jotai";
-import { atomWithStorage } from "jotai/utils";
+import { createSyncedPreferenceAtom } from "@/lib/ui-preferences/synced-preference-atom";
 import { bentoWorkspaceEnabledAtom } from "./enabled-atom";
 import {
   DEFAULT_OFFICE_TIER_LAYOUTS,
@@ -9,6 +9,7 @@ import {
   bentoFavoriteProjectIdsAtom,
   bentoOrchestratorThreadsAtom,
   bentoSessionStageAtom,
+  createLastKnownLocalStorageStore,
   lastBentoRouteAtom,
   type BentoOrchestratorThreadsState,
 } from "./stage-atoms";
@@ -36,16 +37,27 @@ export const DEFAULT_BENTO_LAYOUTS: BentoLayoutState = {
   [OFFICE_SCOPE_KEY]: DEFAULT_OFFICE_TIER_LAYOUTS,
 };
 
-export const bentoLayoutsAtom = atomWithStorage<BentoLayoutState>(
-  "bb.bento.layouts.v1",
-  DEFAULT_BENTO_LAYOUTS,
-  undefined,
-  { getOnInit: true },
+export const bentoLayoutsAtom = createSyncedPreferenceAtom(
+  "bento.layouts",
+  createLastKnownLocalStorageStore<BentoLayoutState>(
+    "bb.bento.layouts.v1",
+    (raw) =>
+      typeof raw === "object" && raw !== null && !Array.isArray(raw)
+        ? (raw as BentoLayoutState)
+        : null,
+  ),
 );
 
-export const bentoProjectPresetsAtom = atomWithStorage<
-  Record<string, ProjectPresetId>
->("bb.bento.projectPresets.v1", {}, undefined, { getOnInit: true });
+export const bentoProjectPresetsAtom = createSyncedPreferenceAtom(
+  "bento.projectPresets",
+  createLastKnownLocalStorageStore<Record<string, ProjectPresetId>>(
+    "bb.bento.projectPresets.v1",
+    (raw) =>
+      typeof raw === "object" && raw !== null && !Array.isArray(raw)
+        ? (raw as Record<string, ProjectPresetId>)
+        : null,
+  ),
+);
 
 export function updateScopeTierPlacements(
   state: BentoLayoutState,

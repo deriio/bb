@@ -24,6 +24,7 @@ import {
 } from "@/lib/bento/atoms";
 import {
   DEFAULT_OFFICE_PLACEMENTS_MD8,
+  DEFAULT_OFFICE_TIER_LAYOUTS,
   OFFICE_SCOPE_KEY,
   OFFICE_WIDGET_META_BY_ID,
 } from "@/lib/bento/office-catalog";
@@ -622,6 +623,14 @@ export function OfficeBentoView() {
     [navigate, openNewThread, orchestratorThreads.office, sidebarData],
   );
 
+  const officeTierLayouts = useMemo(
+    () => ({
+      ...DEFAULT_OFFICE_TIER_LAYOUTS,
+      ...layouts[OFFICE_SCOPE_KEY],
+    }),
+    [layouts],
+  );
+
   return (
     <div
       data-testid="office-bento-view"
@@ -630,7 +639,7 @@ export function OfficeBentoView() {
       <BentoGrid
         scope="office"
         scopeKey={OFFICE_SCOPE_KEY}
-        tierLayouts={layouts[OFFICE_SCOPE_KEY]}
+        tierLayouts={officeTierLayouts}
         defaultPlacements={DEFAULT_OFFICE_PLACEMENTS_MD8}
         widgetsById={widgetsById}
         isEditMode={isEditMode}

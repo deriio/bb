@@ -51,6 +51,45 @@ const sidebarHiddenGroupsSchema = z
   .max(UI_PREFERENCE_LIST_MAX_LENGTH)
   .transform((value) => [...new Set(value)]);
 
+const bentoTilePlacementSchema = z.object({
+  id: uiPreferenceStringSchema,
+  widgetId: uiPreferenceStringSchema,
+  w: z.number().int().min(1).max(12),
+  h: z.number().int().min(1).max(12),
+  order: z.number().int().min(0).max(500),
+  x: z.number().int().min(1).max(12).optional(),
+  y: z.number().int().min(1).max(200).optional(),
+});
+
+const bentoTierLayoutsSchema = z.object({
+  xs4: z.array(bentoTilePlacementSchema).max(64).optional(),
+  sm6: z.array(bentoTilePlacementSchema).max(64).optional(),
+  md8: z.array(bentoTilePlacementSchema).max(64).optional(),
+  lg10: z.array(bentoTilePlacementSchema).max(64).optional(),
+  xl12: z.array(bentoTilePlacementSchema).max(64).optional(),
+});
+
+const bentoLayoutsSchema = z
+  .record(uiPreferenceStringSchema, bentoTierLayoutsSchema)
+  .refine(
+    (value) => Object.keys(value).length <= UI_PREFERENCE_MAP_MAX_ENTRIES,
+    `At most ${UI_PREFERENCE_MAP_MAX_ENTRIES} entries`,
+  );
+
+const bentoProjectPresetSchema = z.enum(["code", "ops", "studio", "hybrid"]);
+
+const bentoProjectPresetsSchema = z
+  .record(uiPreferenceStringSchema, bentoProjectPresetSchema)
+  .refine(
+    (value) => Object.keys(value).length <= UI_PREFERENCE_MAP_MAX_ENTRIES,
+    `At most ${UI_PREFERENCE_MAP_MAX_ENTRIES} entries`,
+  );
+
+const bentoOrchestratorThreadsSchema = z.object({
+  office: uiPreferenceStringSchema.nullable(),
+  projects: pickMapSchema,
+});
+
 export const UI_PREFERENCE_KEYS = [
   "sidebar.organizationMode",
   "sidebar.threadGrouping.environment",
@@ -79,6 +118,10 @@ export const UI_PREFERENCE_KEYS = [
   "infoPanel.collapsedSections",
   "threadContextCard.pinned",
   "threadContextCard.collapsedSections",
+  "bento.layouts",
+  "bento.favoriteProjects",
+  "bento.projectPresets",
+  "bento.orchestratorThreads",
 ] as const;
 export type UiPreferenceKey = (typeof UI_PREFERENCE_KEYS)[number];
 const uiPreferenceKeySchema = z.enum(UI_PREFERENCE_KEYS);
@@ -244,6 +287,26 @@ export const uiPreferenceDefinitions = {
     ]),
     [],
     "Thread Info panel sections that are collapsed, as <pluginId>/<sectionId>: bb--core/childThreads, bb--core/forks and bb--core/threadStorage for bb's own, bb--git/commits and bb--git/uncommitted-changes for the Git plugin's. Legacy bare ids (childThreads, forks, threadStorage, commits, uncommittedChanges) resolve to those keys.",
+  ),
+  "bento.layouts": defineUiPreference(
+    bentoLayoutsSchema,
+    {},
+    "Per-scope and per-tier 2D Bento workspace tile layouts (office and project:<id>).",
+  ),
+  "bento.favoriteProjects": defineUiPreference(
+    uiPreferenceStringListSchema.transform((ids) => [...new Set(ids)]),
+    [],
+    "Project IDs pinned as favorites in the Bento Office Projects widget.",
+  ),
+  "bento.projectPresets": defineUiPreference(
+    bentoProjectPresetsSchema,
+    {},
+    "Selected Bento project workspace preset (code, ops, studio, hybrid) per project ID.",
+  ),
+  "bento.orchestratorThreads": defineUiPreference(
+    bentoOrchestratorThreadsSchema,
+    { office: null, projects: {} },
+    "Bound Bento orchestrator thread IDs for Office and per-project scopes.",
   ),
 } as const satisfies Record<UiPreferenceKey, UiPreferenceDefinition>;
 

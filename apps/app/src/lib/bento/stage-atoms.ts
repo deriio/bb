@@ -2,10 +2,40 @@ import { atom } from "jotai";
 import { atomWithStorage } from "jotai/utils";
 import { createLocalStorageSyncStorage } from "@/lib/browser-storage";
 import {
+  createSyncedPreferenceAtom,
+  type LastKnownPreferenceStore,
+} from "@/lib/ui-preferences/synced-preference-atom";
+import {
   DEFAULT_BENTO_SESSION_STAGE_STATE,
   normalizeBentoSessionStageState,
   type BentoSessionStageState,
 } from "./session-stage";
+
+export function createLastKnownLocalStorageStore<Value>(
+  storageKey: string,
+  parse: (raw: unknown) => Value | null,
+): LastKnownPreferenceStore<Value> {
+  return {
+    read: () => {
+      if (typeof window === "undefined") return null;
+      try {
+        const raw = window.localStorage.getItem(storageKey);
+        if (raw === null) return null;
+        return parse(JSON.parse(raw));
+      } catch {
+        return null;
+      }
+    },
+    write: (value) => {
+      if (typeof window === "undefined") return;
+      try {
+        window.localStorage.setItem(storageKey, JSON.stringify(value));
+      } catch {
+        return;
+      }
+    },
+  };
+}
 
 export const lastBentoRouteAtom = atom<string>("/");
 
@@ -31,11 +61,15 @@ export const bentoSessionStageAtom = atomWithStorage<BentoSessionStageState>(
   { getOnInit: true },
 );
 
-export const bentoFavoriteProjectIdsAtom = atomWithStorage<string[]>(
-  "bb.bento.favoriteProjects.v1",
-  [],
-  undefined,
-  { getOnInit: true },
+export const bentoFavoriteProjectIdsAtom = createSyncedPreferenceAtom(
+  "bento.favoriteProjects",
+  createLastKnownLocalStorageStore<string[]>(
+    "bb.bento.favoriteProjects.v1",
+    (raw) =>
+      Array.isArray(raw)
+        ? raw.filter((item): item is string => typeof item === "string")
+        : null,
+  ),
 );
 
 export interface BentoOrchestratorThreadsState {
@@ -76,25 +110,10 @@ export function normalizeBentoOrchestratorThreadsState(
   return { office, projects };
 }
 
-const bentoOrchestratorThreadsStorage =
-  createLocalStorageSyncStorage<BentoOrchestratorThreadsState>({
-    parse: (storedValue, initialValue) => {
-      if (storedValue === null) {
-        return initialValue;
-      }
-      try {
-        return normalizeBentoOrchestratorThreadsState(JSON.parse(storedValue));
-      } catch {
-        return initialValue;
-      }
-    },
-    serialize: (value) => JSON.stringify(value),
-  });
-
-export const bentoOrchestratorThreadsAtom =
-  atomWithStorage<BentoOrchestratorThreadsState>(
+export const bentoOrchestratorThreadsAtom = createSyncedPreferenceAtom(
+  "bento.orchestratorThreads",
+  createLastKnownLocalStorageStore<BentoOrchestratorThreadsState>(
     "bb.bento.orchestratorThreads.v1",
-    DEFAULT_BENTO_ORCHESTRATOR_THREADS_STATE,
-    bentoOrchestratorThreadsStorage,
-    { getOnInit: true },
-  );
+    (raw) => normalizeBentoOrchestratorThreadsState(raw),
+  ),
+);

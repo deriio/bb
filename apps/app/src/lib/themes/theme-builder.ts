@@ -502,6 +502,26 @@ body.bb-app-shell #root {
   -webkit-backdrop-filter: blur(${config.backdropBlur}px);
 }
 
+.bb-bento-compass {
+  background-color: color-mix(in srgb, ${config.surface} ${Math.min(84, Math.max(54, surfaceAlpha - 4))}%, transparent) !important;
+  border-bottom-color: color-mix(in oklab, var(--ink) 12%, transparent) !important;
+  backdrop-filter: blur(${config.backdropBlur}px) saturate(135%);
+  -webkit-backdrop-filter: blur(${config.backdropBlur}px) saturate(135%);
+}
+
+.bb-bento-tile,
+.bb-bento-popover {
+  background-color: color-mix(in srgb, ${config.surface} ${Math.min(86, Math.max(58, surfaceAlpha))}%, transparent) !important;
+  border-color: color-mix(in oklab, var(--ink) 14%, transparent) !important;
+  backdrop-filter: blur(${config.backdropBlur}px) saturate(135%);
+  -webkit-backdrop-filter: blur(${config.backdropBlur}px) saturate(135%);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.14), 0 8px 28px -12px rgba(0, 0, 0, 0.32) !important;
+}
+
+.bb-bento-tile:hover {
+  border-color: color-mix(in oklab, var(--ink) 22%, transparent) !important;
+}
+
 [data-sidebar="sidebar"],
 [data-sidebar="collapsible-body"],
 [data-sidebar="content"],

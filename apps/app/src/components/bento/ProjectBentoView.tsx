@@ -542,6 +542,14 @@ export function ProjectBentoView({ projectId }: { projectId: string }) {
     [navigate, openNewThread, orchestratorThreads.projects, projectId],
   );
 
+  const projectTierLayouts = useMemo(
+    () => ({
+      ...DEFAULT_PROJECT_TIER_LAYOUTS,
+      ...layouts[scopeKey],
+    }),
+    [layouts, scopeKey],
+  );
+
   return (
     <div
       data-testid="project-bento-view"
@@ -551,7 +559,7 @@ export function ProjectBentoView({ projectId }: { projectId: string }) {
       <BentoGrid
         scope="project"
         scopeKey={scopeKey}
-        tierLayouts={layouts[scopeKey] ?? DEFAULT_PROJECT_TIER_LAYOUTS}
+        tierLayouts={projectTierLayouts}
         defaultPlacements={DEFAULT_PROJECT_PLACEMENTS_MD8}
         widgetsById={widgetsById}
         isEditMode={isEditMode}
