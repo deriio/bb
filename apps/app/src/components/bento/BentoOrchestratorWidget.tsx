@@ -106,11 +106,20 @@ function buildOrchestratorContextPrefix(args: {
   projectCount: number;
   sessionCount: number;
 }): string {
+  const targetProjectId = args.projectId ?? PERSONAL_PROJECT_ID;
+  const cliCheatSheet = [
+    "Быстрая шпаргалка CLI (действуй сразу, не читай длинные SKILL.md и справки без необходимости):",
+    `- Создать дочернюю сессию: bb thread spawn --parent-self --project ${targetProjectId} [--provider <id>] [--model <id>] --prompt "..."`,
+    "- Список провайдеров/моделей (только если пользователь назвал конкретную модель): bb provider models",
+    "- Список тредов / написать в тред: bb thread list | bb thread tell <id> \"...\"",
+    "После запуска сессии верни короткий ответ со ссылкой @thread:<id>.",
+  ].join("\n");
+
   if (args.scope === "office") {
-    return `[Роль: Глава офиса — верхнеуровневый AI-оркестратор BB поверх всех проектов (${args.projectCount} проектов, ${args.sessionCount} сессий). Координируй задачи и при необходимости инспектируй/управляй тредами через \`bb thread\`.]`;
+    return `[Роль: Глава офиса — верхнеуровневый AI-оркестратор BB поверх всех проектов (${args.projectCount} проектов, ${args.sessionCount} сессий).]\n${cliCheatSheet}`;
   }
-  const label = args.projectName ?? args.projectId ?? "проект";
-  return `[Роль: Оркестратор проекта «${label}» (${args.projectId ?? PERSONAL_PROJECT_ID}, ${args.sessionCount} сессий). Видишь контекст проекта и можешь проверять или запускать дочерние задачи через \`bb thread\`.]`;
+  const label = args.projectName ?? targetProjectId;
+  return `[Роль: Оркестратор проекта «${label}» (${targetProjectId}, ${args.sessionCount} сессий).]\n${cliCheatSheet}`;
 }
 
 export function BentoOrchestratorWidget({
@@ -558,7 +567,13 @@ export function BentoOrchestratorWidget({
       input: [
         {
           type: "text" as const,
-          text: `${contextPrefix}\n\n${trimmed}`,
+          text: contextPrefix,
+          mentions: [],
+          visibility: "agent-only" as const,
+        },
+        {
+          type: "text" as const,
+          text: trimmed,
           mentions: [],
         },
       ],

@@ -227,8 +227,10 @@ describe("BentoOrchestratorWidget", () => {
 
     const request = createThreadMutateAsyncMock.mock.calls[0]?.[0];
     expect(request.projectId).toBe("proj_alpha");
+    expect(request.input[0].visibility).toBe("agent-only");
     expect(request.input[0].text).toContain("Оркестратор проекта");
-    expect(request.input[0].text).toContain("Проверь статус проекта");
+    expect(request.input[0].text).toContain("bb thread spawn --parent-self");
+    expect(request.input[1].text).toBe("Проверь статус проекта");
 
     await waitFor(() => {
       expect(store.get(bentoOrchestratorThreadsAtom).projects.proj_alpha).toBe(
