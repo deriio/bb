@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import "./bento.css";
 import { Link, matchPath, useLocation, useNavigate } from "react-router-dom";
 import { useAtom, useAtomValue } from "jotai";
+import { PERSONAL_PROJECT_ID } from "@bb/domain";
 import { Icon } from "@bb/shared-ui/icon";
 import "@bb/shared-ui/icon-extended";
 import { useIsCompactViewport } from "@bb/shared-ui/hooks/use-compact-viewport";
@@ -37,6 +38,7 @@ import {
   bentoActiveTierAtom,
   bentoEditModeAtom,
   bentoLayoutsAtom,
+  bentoProjectPresetsAtom,
   bentoSessionStageAtom,
   bentoWorkspaceEnabledAtom,
   resetScopeLayouts,
@@ -63,6 +65,11 @@ import {
   getProjectScopeKey,
   PROJECT_WIDGET_CATALOG,
 } from "@/lib/bento/project-catalog";
+import {
+  buildProjectPresetPlacements,
+  PROJECT_WORKSPACE_PRESETS,
+  type ProjectPresetId,
+} from "@/lib/bento/project-presets";
 import { setSessionMode } from "@/lib/bento/session-stage";
 import { useResolvedBentoSessionMode } from "@/lib/bento/useResolvedBentoSessionMode";
 import type { BentoWidgetMeta } from "@/lib/bento/types";
@@ -82,6 +89,7 @@ import {
 } from "@/lib/route-paths";
 import { getThreadDisplayTitle } from "@/lib/thread-title";
 import { BentoPulsePopover } from "./BentoPulsePopover";
+import { BentoThreadSplitControls } from "./BentoThreadSplitControls";
 
 function decodeParam(value: string): string {
   try {
@@ -101,6 +109,7 @@ export function BentoTopCompass() {
   const [bentoEnabled, setBentoEnabled] = useAtom(bentoWorkspaceEnabledAtom);
   const [isEditMode, setIsEditMode] = useAtom(bentoEditModeAtom);
   const [layouts, setLayouts] = useAtom(bentoLayoutsAtom);
+  const [projectPresets, setProjectPresets] = useAtom(bentoProjectPresetsAtom);
   const [sessionStage, setSessionStage] = useAtom(bentoSessionStageAtom);
   const activeTier = useAtomValue(bentoActiveTierAtom);
   const [composeProjectId] = useRootComposeProjectId();
@@ -397,6 +406,27 @@ export function BentoTopCompass() {
     setLayouts((current) =>
       updateScopeTierPlacements(current, activeScopeKey, activeTier, packed),
     );
+  };
+
+  const activeProjectPresetId: ProjectPresetId =
+    effectiveProjectId && projectPresets[effectiveProjectId]
+      ? projectPresets[effectiveProjectId]!
+      : "code";
+
+  const handleApplyProjectPreset = (presetId: ProjectPresetId) => {
+    if (!effectiveProjectId) return;
+    const placements = buildProjectPresetPlacements(
+      presetId,
+      activeTier,
+      activeCatalogById,
+    );
+    setLayouts((current) =>
+      updateScopeTierPlacements(current, activeScopeKey, activeTier, placements),
+    );
+    setProjectPresets((current) => ({
+      ...current,
+      [effectiveProjectId]: presetId,
+    }));
   };
 
   const needsCollapsedTriggerReserve =
@@ -711,48 +741,54 @@ export function BentoTopCompass() {
         )}
       >
         {bentoEnabled && isThreadView && threadId ? (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                type="button"
-                data-testid="bento-right-panel-toggle"
-                aria-label={
-                  isThreadPanelOpen ? "Скрыть панель" : "Показать панель"
-                }
-                aria-pressed={isThreadPanelOpen}
-                aria-expanded={isThreadPanelOpen}
-                data-active={isThreadPanelOpen ? "true" : undefined}
-                onPointerEnter={preloadThreadSecondaryPanel}
-                onFocus={preloadThreadSecondaryPanel}
-                onPointerDown={preloadThreadSecondaryPanel}
-                onClick={() => {
-                  setSessionStage((current) =>
-                    setSessionMode(
-                      current,
-                      threadId,
-                      isThreadPanelOpen ? "chat" : "split",
-                    ),
-                  );
-                }}
-                className={cn(
-                  "bb-bento-pressable inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border px-2 text-xs font-medium transition-colors",
-                  isThreadPanelOpen
-                    ? "border-border bg-surface-raised text-foreground"
-                    : "border-transparent text-muted-foreground hover:bg-state-hover hover:text-foreground",
-                )}
-              >
-                <Icon
-                  name={RIGHT_PANEL_TOGGLE_ICON_NAME}
-                  className="size-3.5 shrink-0"
-                  aria-hidden="true"
-                />
-                <span className="hidden sm:inline">Панель</span>
-              </button>
-            </TooltipTrigger>
-            <TooltipContent>
-              {isThreadPanelOpen ? "Скрыть панель" : "Показать панель"}
-            </TooltipContent>
-          </Tooltip>
+          <>
+            <BentoThreadSplitControls
+              projectId={effectiveProjectId ?? PERSONAL_PROJECT_ID}
+              threadId={threadId}
+            />
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  data-testid="bento-right-panel-toggle"
+                  aria-label={
+                    isThreadPanelOpen ? "Скрыть панель" : "Показать панель"
+                  }
+                  aria-pressed={isThreadPanelOpen}
+                  aria-expanded={isThreadPanelOpen}
+                  data-active={isThreadPanelOpen ? "true" : undefined}
+                  onPointerEnter={preloadThreadSecondaryPanel}
+                  onFocus={preloadThreadSecondaryPanel}
+                  onPointerDown={preloadThreadSecondaryPanel}
+                  onClick={() => {
+                    setSessionStage((current) =>
+                      setSessionMode(
+                        current,
+                        threadId,
+                        isThreadPanelOpen ? "chat" : "split",
+                      ),
+                    );
+                  }}
+                  className={cn(
+                    "bb-bento-pressable inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border px-2 text-xs font-medium transition-colors",
+                    isThreadPanelOpen
+                      ? "border-border bg-surface-raised text-foreground"
+                      : "border-transparent text-muted-foreground hover:bg-state-hover hover:text-foreground",
+                  )}
+                >
+                  <Icon
+                    name={RIGHT_PANEL_TOGGLE_ICON_NAME}
+                    className="size-3.5 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span className="hidden sm:inline">Панель</span>
+                </button>
+              </TooltipTrigger>
+              <TooltipContent>
+                {isThreadPanelOpen ? "Скрыть панель" : "Показать панель"}
+              </TooltipContent>
+            </Tooltip>
+          </>
         ) : null}
 
         <BentoPulsePopover />
@@ -790,6 +826,41 @@ export function BentoTopCompass() {
                   mobileTitle="Каталог виджетов"
                   className="bb-bento-popover w-80 p-3"
                 >
+                  {isProjectBentoRoute && effectiveProjectId ? (
+                    <div className="mb-3 border-b border-border/60 pb-2.5">
+                      <span className="bb-bento-kicker mb-1.5 block">
+                        Пресет кабинета
+                      </span>
+                      <div className="grid grid-cols-4 gap-1">
+                        {PROJECT_WORKSPACE_PRESETS.map((preset) => {
+                          const isSelected = activeProjectPresetId === preset.id;
+                          return (
+                            <button
+                              key={preset.id}
+                              type="button"
+                              data-testid={`bento-project-preset-${preset.id}`}
+                              aria-pressed={isSelected}
+                              title={preset.description}
+                              onClick={() => handleApplyProjectPreset(preset.id)}
+                              className={cn(
+                                "bb-bento-pressable flex cursor-pointer flex-col items-center gap-1 rounded-md border px-1.5 py-1.5 text-[11px] font-medium transition-colors",
+                                isSelected
+                                  ? "border-primary/45 bg-primary/12 text-primary"
+                                  : "border-border/60 bg-background/40 text-muted-foreground hover:bg-state-hover hover:text-foreground",
+                              )}
+                            >
+                              <Icon
+                                name={preset.icon}
+                                className="size-3.5 shrink-0"
+                                aria-hidden="true"
+                              />
+                              <span>{preset.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ) : null}
                   <div className="mb-2 flex items-center justify-between">
                     <span className="bb-bento-kicker">
                       {isProjectBentoRoute

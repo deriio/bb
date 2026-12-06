@@ -12,6 +12,7 @@ import {
   lastBentoRouteAtom,
   type BentoOrchestratorThreadsState,
 } from "./stage-atoms";
+import type { ProjectPresetId } from "./project-presets";
 import type {
   BentoLayoutState,
   BentoTier,
@@ -41,6 +42,10 @@ export const bentoLayoutsAtom = atomWithStorage<BentoLayoutState>(
   undefined,
   { getOnInit: true },
 );
+
+export const bentoProjectPresetsAtom = atomWithStorage<
+  Record<string, ProjectPresetId>
+>("bb.bento.projectPresets.v1", {}, undefined, { getOnInit: true });
 
 export function updateScopeTierPlacements(
   state: BentoLayoutState,
