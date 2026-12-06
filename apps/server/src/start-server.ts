@@ -38,6 +38,7 @@ import { PluginHostArtifactRegistry } from "./services/plugins/plugin-host-artif
 import { createProjectSkillIndexCache } from "./services/skills/skill-listing.js";
 import { createProviderLiveCommandsCache } from "./services/providers/provider-live-commands.js";
 import { createAiServiceRegistry } from "./services/ai/ai-service-registry.js";
+import { createWhisperApiRegistration } from "./services/ai/whisper-api-service.js";
 import { createAppUpdateService } from "./services/system/app-update.js";
 import {
   createCliCommandService,
@@ -276,6 +277,7 @@ export async function runServer(serverConfig: ServerConfig): Promise<void> {
   const aiServices = createAiServiceRegistry({
     onStatusChange: () => hub.notifySystem(["config-changed"]),
   });
+  aiServices.register(createWhisperApiRegistration(db));
   const pendingInteractions = new PendingInteractionLifecycle({
     config: runtimeConfig,
     db,

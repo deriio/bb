@@ -71,6 +71,11 @@ import {
   transcribeVoiceInput,
 } from "../services/ai/voice-transcription.js";
 import {
+  readWhisperApiPublicConfig,
+  writeWhisperApiConfig,
+  type WhisperApiProvider,
+} from "../services/ai/whisper-api-service.js";
+import {
   listSystemProviderInfos,
   resolveSystemExecutionOptions,
 } from "../services/system/execution-options.js";
@@ -802,6 +807,28 @@ export function registerSystemRoutes(
         signal: context.req.raw.signal,
       }),
     });
+  });
+
+  app.get("/api/system/voice/whisper-api", (context) =>
+    context.json(readWhisperApiPublicConfig(deps.db)),
+  );
+
+  app.put("/api/system/voice/whisper-api", async (context) => {
+    const raw = (await context.req.json().catch(() => ({}))) as {
+      provider?: WhisperApiProvider;
+      apiKey?: string;
+      baseUrl?: string;
+      model?: string;
+      language?: string;
+      clear?: boolean;
+    };
+    const updated = writeWhisperApiConfig(deps.db, raw);
+    await deps.aiServices.status({
+      pluginId: "bb--core",
+      serviceId: "whisper-api",
+    });
+    deps.hub.notifySystem(["config-changed"]);
+    return context.json(updated);
   });
 
   get(routes.version, async (context, query) =>

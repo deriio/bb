@@ -215,14 +215,15 @@ export interface BentoTileShellProps {
   isEditMode: boolean;
   isDragging?: boolean;
   isResizing?: boolean;
+  frameless?: boolean;
   dragTransform?: { x: number; y: number } | null;
   headerMeta?: ReactNode;
   onExpand?: () => void;
   expandLabel?: string;
   availableSizes?: readonly BentoWidgetSize[];
   onSelectSize?: (w: number, h: number) => void;
-  onDragHandlePointerDown?: (event: ReactPointerEvent<HTMLButtonElement>) => void;
-  onDragHandleKeyDown?: (event: ReactKeyboardEvent<HTMLButtonElement>) => void;
+  onDragHandlePointerDown?: (event: ReactPointerEvent<HTMLElement>) => void;
+  onDragHandleKeyDown?: (event: ReactKeyboardEvent<HTMLElement>) => void;
   onResizeHandlePointerDown?: (
     event: ReactPointerEvent<HTMLButtonElement>,
   ) => void;
@@ -246,6 +247,7 @@ export function BentoTileShell({
   isEditMode,
   isDragging = false,
   isResizing = false,
+  frameless = false,
   dragTransform = null,
   headerMeta,
   onExpand,
@@ -303,19 +305,22 @@ export function BentoTileShell({
       data-dragging={isDragging ? "true" : undefined}
       data-resizing={isResizing ? "true" : undefined}
       data-edit-mode={isEditMode ? "true" : undefined}
+      data-frameless={frameless ? "true" : undefined}
       aria-label={title}
       className="bb-bento-tile"
     >
-      <header
-        data-testid={isEditMode ? `bento-drag-handle-${widgetId}` : undefined}
-        aria-label={isEditMode ? `Переместить ${title}` : undefined}
-        onPointerDown={isEditMode ? onDragHandlePointerDown : undefined}
-        onKeyDown={isEditMode ? onDragHandleKeyDown : undefined}
-        className={cn(
-          "bb-bento-tile-header",
-          isEditMode && "touch-none cursor-grab active:cursor-grabbing",
-        )}
-      >
+      {!frameless || isEditMode ? (
+        <header
+          data-testid={isEditMode ? `bento-drag-handle-${widgetId}` : undefined}
+          aria-label={isEditMode ? `Переместить ${title}` : undefined}
+          onPointerDown={isEditMode ? onDragHandlePointerDown : undefined}
+          onKeyDown={isEditMode ? onDragHandleKeyDown : undefined}
+          className={cn(
+            "bb-bento-tile-header",
+            isEditMode && "touch-none cursor-grab active:cursor-grabbing",
+            frameless && isEditMode && "bb-bento-tile-header-floating",
+          )}
+        >
         <div className="flex min-w-0 items-center gap-2">
           {pluginId ? (
             <PluginItemIcon
@@ -454,8 +459,14 @@ export function BentoTileShell({
           ) : null}
         </div>
       </header>
+      ) : null}
 
-      <div className="bb-bento-tile-body">
+      <div
+        className={cn(
+          "bb-bento-tile-body",
+          frameless && "bb-bento-tile-body-frameless",
+        )}
+      >
         <BentoTileErrorBoundary
           key={errorResetKey}
           tileId={tileId}

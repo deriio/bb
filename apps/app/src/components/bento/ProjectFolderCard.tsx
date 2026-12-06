@@ -286,9 +286,6 @@ function ProjectFolderSkinPopover({
 export function ProjectFolderCard({
   projectId,
   name,
-  threadCount,
-  hasPending = false,
-  hasRuntime = false,
   isFavorite = false,
   compact = false,
   editable = true,
@@ -438,24 +435,6 @@ export function ProjectFolderCard({
             />
           </div>
         ) : null}
-
-        <div
-          data-testid={`bento-project-dot-${projectId}`}
-          className="pointer-events-none absolute top-[22%] right-1.5 z-10 inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/55 px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-white/95 backdrop-blur-sm"
-        >
-          <span
-            aria-hidden="true"
-            className={cn(
-              "size-1.5 rounded-full",
-              hasPending
-                ? "bg-primary"
-                : hasRuntime
-                  ? "bg-success"
-                  : "bg-white/40",
-            )}
-          />
-          <span>{threadCount}</span>
-        </div>
 
         {editable && onToggleFavorite ? (
           <button

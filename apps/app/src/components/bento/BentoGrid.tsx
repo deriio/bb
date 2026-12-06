@@ -325,7 +325,7 @@ export function BentoGrid({
   const beginMove = useCallback(
     (
       placement: HydratedBentoTilePlacement,
-      event: ReactPointerEvent<HTMLButtonElement>,
+      event: ReactPointerEvent<HTMLElement>,
     ) => {
       if (!isEditMode || event.button !== 0) return;
       event.preventDefault();
@@ -383,7 +383,7 @@ export function BentoGrid({
   const handleDragHandleKeyDown = useCallback(
     (
       placement: HydratedBentoTilePlacement,
-      event: ReactKeyboardEvent<HTMLButtonElement>,
+      event: ReactKeyboardEvent<HTMLElement>,
     ) => {
       if (!isEditMode) return;
       let dx = 0;
@@ -551,6 +551,7 @@ export function BentoGrid({
               isEditMode={isEditMode}
               isDragging={isMovingThis}
               isResizing={isResizingThis}
+              frameless={widget.frameless}
               dragTransform={
                 isMovingThis
                   ? {

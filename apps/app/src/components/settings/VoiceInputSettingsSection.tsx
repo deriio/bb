@@ -20,6 +20,7 @@ import {
 import { MicrophonePreferencesSplit } from "@/components/promptbox/MicrophonePreferencesSplit";
 import { MicrophonePreferencesPopoverContent } from "@/components/promptbox/MicrophonePreferencesPopoverContent";
 import { SETTINGS_DROPDOWN_TRIGGER_CLASS } from "./settings-dropdown";
+import { WhisperApiSettingsCard } from "./WhisperApiSettingsCard";
 
 interface VoiceInputSettingsSectionContentProps {
   devices: readonly AudioInputDeviceOption[];
@@ -210,6 +211,7 @@ export function VoiceInputSettingsSectionContent({
           />
         </Popover>
       </SettingsWithControl>
+      <WhisperApiSettingsCard />
     </SettingsSection>
   );
 }

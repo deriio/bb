@@ -61,6 +61,32 @@
     0 14px 32px -14px rgba(0, 0, 0, 0.68);
 }
 
+.bb-bento-tile[data-frameless="true"]:not([data-edit-mode="true"]) {
+  border-color: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.bb-bento-tile-header-floating {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 15;
+  background-color: rgba(12, 12, 14, 0.62);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom-color: rgba(255, 255, 255, 0.12);
+}
+
+.bb-bento-tile-body-frameless {
+  padding: 0 !important;
+  gap: 0 !important;
+  overflow: hidden !important;
+}
+
 .bb-bento-shell {
   font-family: var(--bb-bento-font-sans);
   font-variant-numeric: tabular-nums;

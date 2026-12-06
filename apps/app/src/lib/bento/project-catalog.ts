@@ -98,6 +98,26 @@ export const PROJECT_WIDGET_CATALOG: readonly BentoWidgetMeta[] = [
     minCols: 2,
     minRows: 1,
   },
+  {
+    id: "project-media-cover",
+    title: "Обложка / Медиа",
+    description: "Безрамочное фото, GIF или видео на всю плитку",
+    icon: "Image",
+    scopes: ["project"],
+    sizes: [
+      [8, 1],
+      [8, 2],
+      [6, 2],
+      [4, 2],
+      [4, 1],
+      [3, 2],
+      [2, 2],
+      [2, 1],
+    ],
+    minCols: 2,
+    minRows: 1,
+    frameless: true,
+  },
 ];
 
 export const PROJECT_WIDGET_META_BY_ID: ReadonlyMap<string, BentoWidgetMeta> =

@@ -48,6 +48,7 @@ import {
 } from "@/lib/route-paths";
 import { getThreadDisplayTitle } from "@/lib/thread-title";
 import { BentoGrid } from "./BentoGrid";
+import { BentoMediaCoverWidget } from "./BentoMediaCoverWidget";
 import { BentoOrchestratorWidget } from "./BentoOrchestratorWidget";
 
 function useProjectEntry(projectId: string) {
@@ -489,6 +490,12 @@ function buildBuiltinProjectWidgetRegistry(
   register("project-plugins", () => <ProjectPluginsWidget />);
   register("project-quick-actions", () => (
     <ProjectQuickActionsWidget projectId={projectId} />
+  ));
+  register("project-media-cover", ({ scopeKey, tileId, isEditMode }) => (
+    <BentoMediaCoverWidget
+      storageKey={`${scopeKey}:${tileId}`}
+      isEditMode={isEditMode}
+    />
   ));
   return map;
 }
