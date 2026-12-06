@@ -291,10 +291,11 @@ function BoardSkeleton() {
 }
 
 interface BoardViewProps {
-  projectId: string;
+  projectId: string | null;
+  defaultProjectId?: string | null;
 }
 
-export function BoardView({ projectId }: BoardViewProps) {
+export function BoardView({ projectId, defaultProjectId }: BoardViewProps) {
   const rpc = useTasksRpc();
   const navigation = useTasksNavigation();
   const board = useBoard(projectId);
@@ -537,7 +538,15 @@ export function BoardView({ projectId }: BoardViewProps) {
     if (indicatorBeforeTaskId === null) children.push(indicator);
 
     return (
-      <div key={status} className="flex max-h-full w-[230px] shrink-0 flex-col">
+      <div
+        key={status}
+        className={cn(
+          "flex max-h-full min-w-[220px] flex-1 shrink-0 flex-col rounded-lg border p-2",
+          status === "needs_me"
+            ? "border-attention/40 bg-attention/5"
+            : "border-border/60 bg-muted/20",
+        )}
+      >
         <div className="flex items-center gap-1.5 px-1 pb-2 text-sm font-semibold">
           <StatusIcon status={status} />
           <span>{STATUS_LABELS[status]}</span>
@@ -603,7 +612,7 @@ export function BoardView({ projectId }: BoardViewProps) {
         onOpenChange={(open) => {
           if (!open) setQuickAddStatus(null);
         }}
-        projectId={projectId}
+        projectId={projectId ?? defaultProjectId ?? board.data?.tasks[0]?.projectId ?? null}
         defaultStatus={quickAddStatus ?? undefined}
       />
     </div>

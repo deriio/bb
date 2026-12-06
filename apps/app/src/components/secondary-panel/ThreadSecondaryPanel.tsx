@@ -6,12 +6,13 @@ import {
   type RefObject,
   useCallback,
   useContext,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
-import { useAtomValue } from "jotai";
+import { useAtom, useAtomValue } from "jotai";
 import { useTranslation } from "@bb/i18n/react";
 import { CORE_PLUGIN_ID } from "@bb/domain";
 import { Icon } from "@bb/shared-ui/icon";
@@ -55,11 +56,18 @@ import type {
   SecondaryPanelTabReorderHandler,
 } from "./secondaryPanelTab";
 import { useSecondaryPanelResize } from "./useSecondaryPanelResize";
-import { threadSecondaryPanelResizingAtom } from "./threadSecondaryPanelAtoms";
+import {
+  MAX_SECONDARY_PANEL_ZOOM,
+  MIN_SECONDARY_PANEL_ZOOM,
+  secondaryPanelZoomAtom,
+  stepSecondaryPanelZoom,
+  threadSecondaryPanelResizingAtom,
+} from "./threadSecondaryPanelAtoms";
 import {
   CHROME_ROW_CLASS,
   getBbDesktopInfo,
   MACOS_CHROME_CONTROL_AXIS_CLASS,
+  MACOS_CHROME_CONTROL_NO_DRAG_CLASS,
   MACOS_COLLAPSED_TOP_LEFT_RESERVE_CLASS,
   MACOS_TITLE_BAR_COLLAPSED_SIDEBAR_RESERVE_CLASS,
   MACOS_TITLE_BAR_BAND_CLASS,
@@ -303,6 +311,71 @@ export function ThreadSecondaryPanel({
     renderAsDrawer,
   });
   const hasPanelExpandedRef = useRef(false);
+  const isPointerInsidePanelRef = useRef(false);
+  const [panelZoom, setPanelZoom] = useAtom(secondaryPanelZoomAtom);
+  const isActiveTabBrowser = activeRenderableTab?.tab.kind === "browser";
+
+  const handlePanelZoomCommand = useCallback(
+    (command: "in" | "out" | "reset"): "handled" | "browser" | "pass" => {
+      if (!isOpen) return "pass";
+      const panelEl = panelRef.current;
+      const activeEl = document.activeElement;
+      const isFocusedInside =
+        panelEl !== null && activeEl instanceof Node && panelEl.contains(activeEl);
+      const isTargetingPanel =
+        isFocusedInside ||
+        isPointerInsidePanelRef.current ||
+        isConversationCollapsed;
+      if (!isTargetingPanel) return "pass";
+      if (isActiveTabBrowser) return "browser";
+      setPanelZoom((current) => stepSecondaryPanelZoom(current, command));
+      return "handled";
+    },
+    [
+      isActiveTabBrowser,
+      isConversationCollapsed,
+      isOpen,
+      panelRef,
+      setPanelZoom,
+    ],
+  );
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const win = window as Window & {
+      __bbHandleSecondaryPanelZoom?: (
+        command: "in" | "out" | "reset",
+      ) => "handled" | "browser" | "pass";
+    };
+    win.__bbHandleSecondaryPanelZoom = handlePanelZoomCommand;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || !(event.metaKey || event.ctrlKey) || event.altKey) {
+        return;
+      }
+      let command: "in" | "out" | "reset" | null = null;
+      if (event.key === "+" || event.key === "=" || event.code === "Equal" || event.code === "NumpadAdd") {
+        command = "in";
+      } else if (event.key === "-" || event.key === "_" || event.code === "Minus" || event.code === "NumpadSubtract") {
+        command = "out";
+      } else if (event.key === "0" || event.code === "Digit0" || event.code === "Numpad0") {
+        command = "reset";
+      }
+      if (command === null) return;
+      if (handlePanelZoomCommand(command) === "handled") {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown, true);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown, true);
+      if (win.__bbHandleSecondaryPanelZoom === handlePanelZoomCommand) {
+        delete win.__bbHandleSecondaryPanelZoom;
+      }
+    };
+  }, [handlePanelZoomCommand, isOpen]);
   useLayoutEffect(() => {
     hasPanelExpandedRef.current = false;
   }, [splitPanelStateId]);
@@ -767,6 +840,70 @@ export function ThreadSecondaryPanel({
                 )}
                 onPointerDown={(event) => event.stopPropagation()}
               >
+                {!isBrowserSurfaceActive && !isSurfaceTerminalActive ? (
+                  <div
+                    data-testid="secondary-panel-zoom-controls"
+                    className={cn(
+                      "mr-0.5 inline-flex h-6 items-center rounded-md border border-border/60 bg-background/40 px-0.5 text-[11px] tabular-nums text-muted-foreground",
+                      usesDesktopChrome &&
+                        usesWindowChrome &&
+                        MACOS_CHROME_CONTROL_NO_DRAG_CLASS,
+                    )}
+                  >
+                    <button
+                      type="button"
+                      aria-label="Уменьшить масштаб панели"
+                      title="Уменьшить масштаб (⌘-)"
+                      disabled={panelZoom <= MIN_SECONDARY_PANEL_ZOOM}
+                      onClick={() =>
+                        setPanelZoom((current) =>
+                          stepSecondaryPanelZoom(current, "out"),
+                        )
+                      }
+                      className={cn(
+                        "inline-flex size-5 cursor-pointer items-center justify-center rounded hover:bg-state-hover hover:text-foreground disabled:cursor-default disabled:opacity-40",
+                        usesDesktopChrome &&
+                          usesWindowChrome &&
+                          MACOS_CHROME_CONTROL_NO_DRAG_CLASS,
+                      )}
+                    >
+                      <Icon name="Minus" className="size-3" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Сбросить масштаб панели"
+                      title="Сбросить масштаб (⌘0)"
+                      onClick={() => setPanelZoom(1)}
+                      className={cn(
+                        "inline-flex h-5 min-w-9 cursor-pointer items-center justify-center rounded px-1 font-medium hover:bg-state-hover hover:text-foreground",
+                        usesDesktopChrome &&
+                          usesWindowChrome &&
+                          MACOS_CHROME_CONTROL_NO_DRAG_CLASS,
+                      )}
+                    >
+                      {Math.round(panelZoom * 100)}%
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Увеличить масштаб панели"
+                      title="Увеличить масштаб (⌘+)"
+                      disabled={panelZoom >= MAX_SECONDARY_PANEL_ZOOM}
+                      onClick={() =>
+                        setPanelZoom((current) =>
+                          stepSecondaryPanelZoom(current, "in"),
+                        )
+                      }
+                      className={cn(
+                        "inline-flex size-5 cursor-pointer items-center justify-center rounded hover:bg-state-hover hover:text-foreground disabled:cursor-default disabled:opacity-40",
+                        usesDesktopChrome &&
+                          usesWindowChrome &&
+                          MACOS_CHROME_CONTROL_NO_DRAG_CLASS,
+                      )}
+                    >
+                      <Icon name="Plus" className="size-3" aria-hidden="true" />
+                    </button>
+                  </div>
+                ) : null}
                 {usesPaneArrangementControl || showOuterControls
                   ? renderConversationCollapseButton({
                       isFullScreen,
@@ -804,6 +941,11 @@ export function ThreadSecondaryPanel({
                     ? undefined
                     : ""
                 }
+                style={
+                  !isSurfaceTerminalActive && panelZoom !== 1
+                    ? ({ zoom: panelZoom } as CSSProperties)
+                    : undefined
+                }
               >
                 <FilePreviewScrollPositionContext.Provider
                   value={filePreviewScrollPosition}
@@ -825,6 +967,11 @@ export function ThreadSecondaryPanel({
                   fixedSurfaceContentFillsRegion
                     ? "flex min-h-0 flex-1 flex-col overflow-hidden"
                     : cn(PANEL_SCROLL_SLOT_CLASS, "p-4 pb-3")
+                }
+                style={
+                  panelZoom !== 1
+                    ? ({ zoom: panelZoom } as CSSProperties)
+                    : undefined
                 }
               >
                 {fixedSurfaceContent}
@@ -967,6 +1114,12 @@ export function ThreadSecondaryPanel({
       aria-hidden={!isOpen}
       inert={!isOpen}
       onFocusCapture={handlePanelFocusCapture}
+      onPointerEnter={() => {
+        isPointerInsidePanelRef.current = true;
+      }}
+      onPointerLeave={() => {
+        isPointerInsidePanelRef.current = false;
+      }}
       data-surface-tone="sidebar"
       data-secondary-panel-island={
         !renderAsDrawer && !isPanelInFrame ? "" : undefined

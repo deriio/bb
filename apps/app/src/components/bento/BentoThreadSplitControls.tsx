@@ -378,7 +378,6 @@ export function BentoThreadSplitControls({
                   className="size-3.5 shrink-0"
                   aria-hidden="true"
                 />
-                <span className="hidden sm:inline">Рядом</span>
                 {paneCount > 1 ? (
                   <span className="rounded bg-primary/20 px-1 text-[10px] font-semibold tabular-nums text-primary">
                     {paneCount}

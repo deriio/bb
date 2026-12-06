@@ -113,13 +113,7 @@
   font-family: var(--bb-bento-font-sans);
   font-variant-numeric: tabular-nums;
   border-bottom: 1px solid var(--bb-bento-divider);
-  background-color: color-mix(
-    in oklab,
-    var(--bb-bento-canvas) 88%,
-    transparent
-  );
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background-color: var(--bb-bento-canvas);
 }
 
 /* Bento Grid Container */
@@ -162,6 +156,7 @@
 .bb-bento-tile {
   container-type: inline-size;
   container-name: bento-tile;
+  contain: layout style;
   position: relative;
   z-index: 1;
   display: flex;
@@ -476,6 +471,18 @@
 .bb-bento-popover[data-state="closed"] {
   animation: bb-bento-popover-out 130ms
     var(--bb-ease-out, cubic-bezier(0.23, 1, 0.32, 1)) forwards;
+}
+
+.bb-bento-popover .bb-bento-row:focus,
+.bb-bento-popover .bb-bento-row:focus-visible,
+.bb-bento-popover button:focus,
+.bb-bento-popover button:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.bb-bento-popover .bb-bento-row:focus-visible {
+  background-color: var(--state-hover);
 }
 
 /* Container-Driven Widget Density Adaptation */

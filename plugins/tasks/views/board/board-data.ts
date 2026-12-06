@@ -66,11 +66,25 @@ export function boardData(
   };
 }
 
-export function useBoard(projectId: string) {
-  const tasks = useTasksQuery("listAllTasks", { projectId }, selectTasks);
-  const labels = useTasksQuery("listLabels", { projectId }, selectLabels);
-  const cards = useTasksQuery("listTaskCardMeta", { projectId }, selectCards);
-  const labelsSettled = labels.data !== undefined || labels.error !== null;
+export function useBoard(projectId: string | null) {
+  const tasks = useTasksQuery(
+    "listAllTasks",
+    projectId ? { projectId } : {},
+    selectTasks,
+  );
+  const labels = useTasksQuery(
+    "listLabels",
+    { projectId: projectId ?? "" },
+    selectLabels,
+    { enabled: projectId !== null },
+  );
+  const cards = useTasksQuery(
+    "listTaskCardMeta",
+    projectId ? { projectId } : {},
+    selectCards,
+  );
+  const labelsSettled =
+    projectId === null || labels.data !== undefined || labels.error !== null;
   const cardsSettled = cards.data !== undefined || cards.error !== null;
   const data = useMemo(
     () =>
@@ -84,7 +98,7 @@ export function useBoard(projectId: string) {
     error: tasks.error,
     refresh: () => {
       tasks.refresh();
-      labels.refresh();
+      if (projectId !== null) labels.refresh();
       cards.refresh();
     },
   };

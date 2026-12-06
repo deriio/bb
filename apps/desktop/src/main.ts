@@ -931,7 +931,38 @@ function refreshApplicationMenu(): void {
       }
     },
     zoomFocusedPage(command) {
-      zoomWebContents(electronWebContents.getFocusedWebContents(), command);
+      const focused = electronWebContents.getFocusedWebContents();
+      if (!focused || focused.isDestroyed()) {
+        return;
+      }
+      if (!applicationWindowWebContentsIds.has(focused.id)) {
+        zoomWebContents(focused, command);
+        return;
+      }
+      void focused
+        .executeJavaScript(
+          `typeof window.__bbHandleSecondaryPanelZoom === "function" ? window.__bbHandleSecondaryPanelZoom(${JSON.stringify(command)}) : "pass"`,
+          true,
+        )
+        .then((result) => {
+          if (focused.isDestroyed()) return;
+          if (result === "handled") return;
+          if (result === "browser") {
+            const browserWc =
+              desktopBrowserViewManager?.getVisibleTabWebContents(focused.id) ??
+              null;
+            if (browserWc && !browserWc.isDestroyed()) {
+              zoomWebContents(browserWc, command);
+              return;
+            }
+          }
+          zoomWebContents(focused, command);
+        })
+        .catch(() => {
+          if (!focused.isDestroyed()) {
+            zoomWebContents(focused, command);
+          }
+        });
     },
     reloadWindow(browserWindow, ignoreCache) {
       if (!(browserWindow instanceof BrowserWindow)) {

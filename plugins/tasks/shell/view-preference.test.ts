@@ -21,13 +21,13 @@ afterEach(() => {
 });
 
 describe("view preference storage", () => {
-  it("falls back to the list before anything is stored", () => {
-    expect(loadViewMode(PROJECT_A)).toBe("list");
+  it("falls back to the board before anything is stored", () => {
+    expect(loadViewMode(PROJECT_A)).toBe("board");
   });
 
   it("treats corrupt or partial documents as unset rather than throwing", () => {
     storage.setItem(VIEW_PREFERENCE_STORAGE_KEY, "{not json");
-    expect(loadViewMode(PROJECT_A)).toBe("list");
+    expect(loadViewMode(PROJECT_A)).toBe("board");
 
     storage.setItem(
       VIEW_PREFERENCE_STORAGE_KEY,
@@ -37,7 +37,7 @@ describe("view preference storage", () => {
         projects: { [PROJECT_A]: "gallery" },
       }),
     );
-    expect(loadViewMode(PROJECT_A)).toBe("list");
+    expect(loadViewMode(PROJECT_A)).toBe("board");
   });
 
   it("leaves a document written by a newer client untouched", () => {

@@ -45,13 +45,21 @@ function hasOpenOverlay(): boolean {
 function RouteOutlet({
   route,
   boardUsable,
+  allView,
+  defaultProjectId,
 }: {
   route: ResolvedTasksRoute;
   boardUsable: boolean;
+  allView: TaskViewMode;
+  defaultProjectId: string | null;
 }) {
   switch (route.kind) {
     case "all":
-      return <ListView key="all" projectId={null} />;
+      return allView === "board" && boardUsable ? (
+        <BoardView projectId={null} defaultProjectId={defaultProjectId} />
+      ) : (
+        <ListView key="all" projectId={null} />
+      );
     case "active":
       return <ListView key="active" projectId={null} activeOnly />;
     case "manage":
@@ -112,6 +120,13 @@ function TasksAppShellContent({ subPath }: PluginNavPanelProps) {
   const [newProjectOpen, setNewProjectOpen] = useState(false);
 
   const mainRef = useRef<HTMLElement>(null);
+  const [allView, setAllView] = useState<TaskViewMode>(() =>
+    loadViewMode("__all__"),
+  );
+  const handleChangeAllView = useCallback((nextView: TaskViewMode) => {
+    setAllView(nextView);
+    saveViewMode("__all__", nextView);
+  }, []);
   const [boardUsable, setBoardUsable] = useState(true);
   useEffect(() => {
     const main = mainRef.current;
@@ -160,6 +175,8 @@ function TasksAppShellContent({ subPath }: PluginNavPanelProps) {
       <main ref={mainRef} className="@container flex min-w-0 flex-1 flex-col">
         <TasksTopbar
           route={route}
+          allView={allView}
+          onChangeAllView={handleChangeAllView}
           projects={projects.data}
           pagerScope={
             lastBrowseRouteRef.current === null
@@ -189,7 +206,12 @@ function TasksAppShellContent({ subPath }: PluginNavPanelProps) {
               }
             />
           ) : (
-            <RouteOutlet route={route} boardUsable={boardUsable} />
+            <RouteOutlet
+              route={route}
+              boardUsable={boardUsable}
+              allView={allView}
+              defaultProjectId={newTaskProjectId}
+            />
           )}
         </div>
       </main>

@@ -311,10 +311,11 @@ export function ThreadDetailHeader({
 
   const actions = (
     <>
-      <div
-        className="flex items-center gap-1"
-        data-thread-header-workflow-actions=""
-      >
+      {!suppressesBentoDuplicateHeader ? (
+        <div
+          className="flex items-center gap-1"
+          data-thread-header-workflow-actions=""
+        >
         {pluginActions}
         {!usesResponsiveActionOverflow && workspaceOpenButton ? (
           <span className="inline-flex" data-thread-header-responsive-action="">
@@ -371,6 +372,7 @@ export function ThreadDetailHeader({
           </span>
         ) : null}
       </div>
+      ) : null}
       <div
         className="ml-1 flex items-center gap-0.5"
         data-thread-header-pane-actions=""
@@ -392,7 +394,7 @@ export function ThreadDetailHeader({
           </Button>
         ) : null}
         {suppressesBentoDuplicateHeader ? renderedActionsMenu : null}
-        {contextCardButton}
+        {!suppressesBentoDuplicateHeader ? contextCardButton : null}
         {mountRightPanelToggle ? (
           <Button
             type="button"

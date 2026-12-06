@@ -46,6 +46,19 @@ export const DEFAULT_DECISIONS_TEMPLATE = `# Журнал архитектурн
 > Формат записи: Дата · Что сделано · Где в коде · Почему выбрали это решение / какую ошибку обошли.
 `;
 
+function normalizeAnchorField(value: string): string {
+  const trimmed = value.trim();
+  if (
+    trimmed.length === 0 ||
+    /^не\s+(?:задана|указана)$/iu.test(trimmed) ||
+    trimmed === "-" ||
+    trimmed === "—"
+  ) {
+    return "";
+  }
+  return trimmed;
+}
+
 export function parseAnchorMarkdown(content: string): {
   goal: string;
   phase: string;
@@ -55,24 +68,24 @@ export function parseAnchorMarkdown(content: string): {
   for (const rawLine of content.split(/\r?\n/u)) {
     const line = rawLine.trim();
     const goalMatch =
-      /^(?:[-*]\s*)?(?:\*\*)?(?:Цель|Goal)(?:\*\*)?:\s*(.+)$/iu.exec(line);
+      /^(?:[-*]\s*)?(?:\*\*)?(?:Цель|Goal)(?:\*\*)?:\s*(.*)$/iu.exec(line);
     if (goalMatch && !goal) {
-      goal = goalMatch[1]?.trim() ?? "";
+      goal = normalizeAnchorField(goalMatch[1] ?? "");
       continue;
     }
     const phaseMatch =
-      /^(?:[-*]\s*)?(?:\*\*)?(?:Текущая фаза|Фаза|Phase|Current phase)(?:\*\*)?:\s*(.+)$/iu.exec(
+      /^(?:[-*]\s*)?(?:\*\*)?(?:Текущая фаза|Фаза|Phase|Current phase)(?:\*\*)?:\s*(.*)$/iu.exec(
         line,
       );
     if (phaseMatch && !phase) {
-      phase = phaseMatch[1]?.trim() ?? "";
+      phase = normalizeAnchorField(phaseMatch[1] ?? "");
     }
   }
   return { goal, phase };
 }
 
 export function buildAnchorMarkdown(goal: string, phase: string): string {
-  return `# Якорь проекта\n\n- **Цель:** ${goal.trim() || "Не задана"}\n- **Текущая фаза:** ${phase.trim() || "Не задана"}\n`;
+  return `# Якорь проекта\n\n- **Цель:** ${goal.trim()}\n- **Текущая фаза:** ${phase.trim()}\n`;
 }
 
 export function buildCompactAnchorInstructions(
@@ -251,6 +264,40 @@ export async function saveProjectMemoryFile(
       [fieldName]: content,
     });
   }
+  return loadProjectMemory(bb, projectId);
+}
+
+async function removeOptionalFile(
+  bb: BbPluginApi,
+  source: ProjectSourceLocation,
+  relativePath: string,
+): Promise<void> {
+  const fullPath =
+    resolveHostPath({ rootPath: source.rootPath, path: relativePath }) ??
+    relativePath;
+  try {
+    await bb.sdk.files.remove({
+      hostId: source.hostId,
+      path: fullPath,
+    });
+  } catch {
+    // Ignore missing files or already-removed entries.
+  }
+}
+
+export async function clearProjectMemory(
+  bb: BbPluginApi,
+  projectId: string,
+): Promise<ProjectMemoryData> {
+  const source = await resolveProjectSource(bb, projectId);
+  if (source) {
+    await Promise.all([
+      removeOptionalFile(bb, source, FILE_RELATIVE_PATHS.anchor),
+      removeOptionalFile(bb, source, FILE_RELATIVE_PATHS.plan),
+      removeOptionalFile(bb, source, FILE_RELATIVE_PATHS.decisions),
+    ]);
+  }
+  await bb.storage.kv.delete(kvFallbackKey(projectId));
   return loadProjectMemory(bb, projectId);
 }
 

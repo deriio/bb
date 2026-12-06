@@ -9,6 +9,7 @@ import { z } from "zod";
 import {
   buildAnchorMarkdown,
   buildCompactAnchorInstructions,
+  clearProjectMemory,
   initProjectMemoryTemplates,
   loadProjectMemory,
   saveProjectMemoryFile,
@@ -103,6 +104,10 @@ export const customInstructionsRpcContract = defineRpcContract({
         phase: z.string().optional(),
       })
       .strict(),
+    output: projectMemoryOutputSchema,
+  },
+  clearProjectMemory: {
+    input: z.object({ projectId: z.string().min(1) }).strict(),
     output: projectMemoryOutputSchema,
   },
   listRoles: {
@@ -220,6 +225,11 @@ export default async function plugin(bb: BbPluginApi) {
         phase: input.phase,
       });
       projectMemoryCache.set(input.projectId, data);
+      return data;
+    },
+    async clearProjectMemory(input) {
+      const data = await clearProjectMemory(bb, input.projectId);
+      projectMemoryCache.delete(input.projectId);
       return data;
     },
     listRoles() {

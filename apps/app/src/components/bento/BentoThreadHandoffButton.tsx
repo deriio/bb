@@ -53,6 +53,9 @@ export function BentoThreadHandoffButton({
   const timelineQuery = useThreadTimeline(threadId);
   const sendMessage = useSendThreadMessage();
   const [open, setOpen] = useState(false);
+  const [handoffBaselineCount, setHandoffBaselineCount] = useState<
+    number | null
+  >(null);
 
   const contextPercent = useMemo(() => {
     const usage = timelineQuery.data?.contextWindowUsage;
@@ -90,15 +93,44 @@ export function BentoThreadHandoffButton({
     });
   }, [openNewThread, projectId, threadId, threadTitle]);
 
-  const handleSmartHandoffSummary = useCallback(() => {
+  const rows = timelineQuery.data?.rows ?? [];
+  let readySummaryText: string | null = null;
+  if (handoffBaselineCount !== null && threadQuery.data?.status === "idle") {
+    for (let index = rows.length - 1; index >= handoffBaselineCount; index -= 1) {
+      const row = rows[index];
+      if (
+        row &&
+        row.kind === "conversation" &&
+        row.role === "assistant" &&
+        row.text.trim().length > 0
+      ) {
+        readySummaryText = row.text.trim();
+        break;
+      }
+    }
+  }
+
+  const handleOpenWithReadySummary = () => {
+    if (!readySummaryText) return;
+    setOpen(false);
+    setHandoffBaselineCount(null);
+    openNewThread({
+      projectId,
+      initialPrompt: `Контекст из прошлой сессии (@thread:${threadId}):\n\n${readySummaryText}\n\nПродолжай с этого места.`,
+      focusPrompt: true,
+    });
+  };
+
+  const handleSmartHandoffSummary = () => {
     if (sendMessage.isPending) return;
+    setHandoffBaselineCount(rows.length);
     setOpen(false);
     sendMessage.mutate({
       id: threadId,
       input: [{ type: "text", text: SMART_HANDOFF_SUMMARY_REQUEST, mentions: [] }],
       mode: "auto",
     });
-  }, [sendMessage, threadId]);
+  };
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -112,9 +144,11 @@ export function BentoThreadHandoffButton({
               aria-expanded={open}
               className={cn(
                 "bb-bento-pressable inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border px-2 text-xs font-medium transition-colors",
-                isRecommended
-                  ? "border-primary/40 bg-primary/12 text-primary hover:bg-primary/18"
-                  : "border-transparent text-muted-foreground hover:bg-state-hover hover:text-foreground",
+                readySummaryText
+                  ? "border-success/50 bg-success/15 text-success hover:bg-success/20"
+                  : isRecommended
+                    ? "border-primary/40 bg-primary/12 text-primary hover:bg-primary/18"
+                    : "border-transparent text-muted-foreground hover:bg-state-hover hover:text-foreground",
               )}
             >
               <Icon
@@ -122,8 +156,11 @@ export function BentoThreadHandoffButton({
                 className="size-3.5 shrink-0"
                 aria-hidden="true"
               />
-              <span className="hidden lg:inline">Handoff</span>
-              {isRecommended && contextPercent !== null ? (
+              {readySummaryText ? (
+                <span className="text-[11px] font-medium">Бриф готов</span>
+              ) : handoffBaselineCount !== null ? (
+                <span className="text-[11px] text-muted-foreground">Бриф…</span>
+              ) : isRecommended && contextPercent !== null ? (
                 <span
                   data-testid="bento-handoff-percent"
                   className="rounded bg-primary/20 px-1 text-[10px] font-semibold tabular-nums text-primary"
@@ -166,6 +203,17 @@ export function BentoThreadHandoffButton({
           </div>
 
           <div className="space-y-1.5">
+            {readySummaryText ? (
+              <button
+                type="button"
+                data-testid="bento-handoff-continue-ready"
+                onClick={handleOpenWithReadySummary}
+                className="bb-bento-pressable flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-success/50 bg-success/15 p-2.5 text-left text-xs font-semibold text-success transition-colors hover:bg-success/20"
+              >
+                <span>Продолжить в новой сессии</span>
+                <Icon name="ArrowUpRight" className="size-4 shrink-0" aria-hidden="true" />
+              </button>
+            ) : null}
             <button
               type="button"
               data-testid="bento-handoff-fast"

@@ -332,6 +332,7 @@ export interface DesktopBrowserViewManager {
     hostWebContentsId: number;
     threadId: string;
   }): Array<{ tabId: string; webContents: WebContents }>;
+  getVisibleTabWebContents(hostWebContentsId: number): WebContents | null;
   subscribeAutomationTabs(listener: () => void): () => void;
   setAutomationControlled(webContents: WebContents, controlled: boolean): void;
   setTabLeased(ref: NativeTabRef, leased: boolean): void;
@@ -1694,6 +1695,19 @@ export function createDesktopBrowserViewManager(
         }
       }
       return tabs;
+    },
+    getVisibleTabWebContents(hostWebContentsId) {
+      const prefix = `${hostWebContentsId}:`;
+      for (const [key, entry] of entries) {
+        if (
+          key.startsWith(prefix) &&
+          entry.visible &&
+          !entry.webContents.isDestroyed()
+        ) {
+          return entry.webContents;
+        }
+      }
+      return null;
     },
     subscribeAutomationTabs(listener) {
       automationTabListeners.add(listener);

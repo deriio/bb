@@ -1144,3 +1144,30 @@
 [data-bento-hide-sidebar="true"] [data-sidebar="panel"] {
   display: none;
 }
+
+/* Remove framed v1 outer gray lip and rounded inset border when Bento chrome is active */
+[data-bento-frame="true"],
+[data-bento-frame="true"] [data-sidebar="wrapper"],
+[data-bento-hide-sidebar="true"],
+[data-bento-hide-sidebar="true"] [data-sidebar="wrapper"] {
+  --bb-window-frame-lip: 0px;
+  --bb-window-frame-leading-lip: 0px;
+  background-color: var(--background);
+}
+
+[data-bento-frame="true"] [data-sidebar="inset"],
+[data-bento-hide-sidebar="true"] [data-sidebar="inset"] {
+  border-radius: 0 !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+[data-bento-frame="true"] [data-sidebar="inset-edge"],
+[data-bento-hide-sidebar="true"] [data-sidebar="inset-edge"] {
+  display: none !important;
+}
+
+[data-bento-frame="true"] [data-sidebar="gap"],
+[data-bento-hide-sidebar="true"] [data-sidebar="gap"] {
+  transition: none !important;
+}

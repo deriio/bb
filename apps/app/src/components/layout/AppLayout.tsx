@@ -206,6 +206,7 @@ const sidebarOpenAtom = atomWithStorage<boolean>(
 interface SidebarStateBridgeProps {
   usesDesktopChrome: boolean;
   isBentoOffice: boolean;
+  isBentoFrame: boolean;
   children: ReactNode;
 }
 
@@ -215,6 +216,7 @@ type SidebarOpenChangeHandler = (open: boolean) => void;
 function SidebarStateBridge({
   usesDesktopChrome,
   isBentoOffice,
+  isBentoFrame,
   children,
 }: SidebarStateBridgeProps) {
   const [open, setOpen] = useAtom(sidebarOpenAtom);
@@ -243,6 +245,7 @@ function SidebarStateBridge({
       data-app-shell=""
       data-bento-office={isBentoOffice ? "true" : undefined}
       data-bento-hide-sidebar={isBentoOffice ? "true" : undefined}
+      data-bento-frame={isBentoFrame ? "true" : undefined}
       open={open}
       onOpenChange={handleOpenChange}
     >
@@ -586,6 +589,8 @@ function AppLayoutContent({ children }: AppLayoutProps) {
     isPluginsRoutePath(location.pathname) ||
     matchPath("/plugins/:pluginId/*", location.pathname) !== null;
   const isAnySkillsRoute = isSkillsRoutePath(location.pathname);
+  const isGlobalSettingsView =
+    matchPath(`${SETTINGS_ROUTE_PATH}/*`, location.pathname) !== null;
   const isBentoCanvas =
     bentoEnabled && ((isRootView && !isBentoComposeRoute) || isProjectBentoRoute);
   const isBentoSidebarHidden =
@@ -603,7 +608,8 @@ function AppLayoutContent({ children }: AppLayoutProps) {
       isBentoComposeRoute ||
       isProjectsIndexRoute ||
       isAnyPluginRoute ||
-      isAnySkillsRoute);
+      isAnySkillsRoute ||
+      isGlobalSettingsView);
   useEffect(() => {
     if (!bentoEnabled) return;
     if (isBentoCanvas) {
@@ -613,8 +619,6 @@ function AppLayoutContent({ children }: AppLayoutProps) {
   const focusedPageTitle = useAtomValue(focusedPageTitleAtom);
   const navigate = useNavigate();
   const navPanelChrome = usePluginNavPanelChrome();
-  const isGlobalSettingsView =
-    matchPath(`${SETTINGS_ROUTE_PATH}/*`, location.pathname) !== null;
   const routeContent = paneContentForPathname(location.pathname);
   const pluginPanelRoute =
     routeContent?.kind === "plugin-panel" ? routeContent : null;
@@ -952,6 +956,7 @@ function AppLayoutContent({ children }: AppLayoutProps) {
             <SidebarStateBridge
               usesDesktopChrome={usesDesktopChrome}
               isBentoOffice={isBentoSidebarHidden}
+              isBentoFrame={showBentoCompass}
             >
               {canonicalThreadRoutePath !== null ? (
                 <Navigate

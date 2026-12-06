@@ -566,7 +566,12 @@ body.bb-app-shell #root {
 }
 
 [data-thread-composer-footer] {
-  background-color: transparent !important;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, ${config.background} 92%, transparent) 0%,
+    ${config.background} 10px,
+    ${config.background} 100%
+  ) !important;
 }
 
 [data-thread-composer-fade] {

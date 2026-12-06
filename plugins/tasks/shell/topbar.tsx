@@ -185,6 +185,8 @@ function RefreshTasksButton() {
 
 interface TasksTopbarProps {
   route: ResolvedTasksRoute;
+  allView?: TaskViewMode;
+  onChangeAllView?: (view: TaskViewMode) => void;
   projects: Project[] | undefined;
   pagerScope: { projectId: string | null } | null;
   onNavigate: (route: TasksRoute) => void;
@@ -194,6 +196,8 @@ interface TasksTopbarProps {
 
 export function TasksTopbar({
   route,
+  allView = "board",
+  onChangeAllView,
   projects,
   pagerScope,
   onNavigate,
@@ -315,6 +319,10 @@ export function TasksTopbar({
             view={route.view}
             onChange={(view) => onNavigate({ ...route, view })}
           />
+        </span>
+      ) : route.kind === "all" && onChangeAllView ? (
+        <span className="hidden @md:block">
+          <ViewToggle view={allView} onChange={onChangeAllView} />
         </span>
       ) : null}
       <RefreshTasksButton />

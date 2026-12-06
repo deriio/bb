@@ -23,6 +23,7 @@ import {
   useSidebarKeepsCollapsedRail,
 } from "@/components/ui/sidebar.js";
 import { useDesktopWindowState } from "@/hooks/useDesktopWindowState";
+import { useOpenNewThread } from "@/hooks/useOpenNewThread";
 import { useSidebarNavigation } from "@/hooks/queries/sidebar-navigation-query";
 import { useThread } from "@/hooks/queries/thread-queries";
 import { useRouteState } from "@/hooks/useRouteState";
@@ -37,6 +38,7 @@ import {
 import {
   bentoActiveTierAtom,
   bentoEditModeAtom,
+  bentoFavoriteProjectIdsAtom,
   bentoLayoutsAtom,
   bentoProjectPresetsAtom,
   bentoSessionStageAtom,
@@ -104,11 +106,13 @@ export function BentoTopCompass() {
   const navigate = useNavigate();
   const location = useLocation();
   const runner = useAppCommandRunner();
+  const openNewThread = useOpenNewThread();
   const { projectId, threadId, isRootView, isThreadView } = useRouteState();
   const { data: sidebarData } = useSidebarNavigation();
   const { navPanels } = usePluginSlots();
   const [bentoEnabled, setBentoEnabled] = useAtom(bentoWorkspaceEnabledAtom);
   const [isEditMode, setIsEditMode] = useAtom(bentoEditModeAtom);
+  const favoriteProjectIds = useAtomValue(bentoFavoriteProjectIdsAtom);
   const [layouts, setLayouts] = useAtom(bentoLayoutsAtom);
   const [projectPresets, setProjectPresets] = useAtom(bentoProjectPresetsAtom);
   const [sessionStage, setSessionStage] = useAtom(bentoSessionStageAtom);
@@ -187,12 +191,18 @@ export function BentoTopCompass() {
         : effectiveProjectId
       : undefined;
 
+  const favoriteProjectSet = useMemo(
+    () => new Set(favoriteProjectIds),
+    [favoriteProjectIds],
+  );
+
   const projectSwitcherEntries = useMemo(() => {
     if (!sidebarData) return [];
     const list = sidebarData.projects.map((project) => ({
       id: project.id,
       name: project.name,
       threadCount: project.threads.length,
+      isFavorite: favoriteProjectSet.has(project.id),
     }));
     if (
       sidebarData.personalProject.threads.length > 0 ||
@@ -203,10 +213,17 @@ export function BentoTopCompass() {
         id: sidebarData.personalProject.id,
         name: sidebarData.personalProject.name,
         threadCount: sidebarData.personalProject.threads.length,
+        isFavorite: favoriteProjectSet.has(sidebarData.personalProject.id),
       });
     }
+    list.sort((left, right) => {
+      if (left.isFavorite !== right.isFavorite) {
+        return left.isFavorite ? -1 : 1;
+      }
+      return 0;
+    });
     return list;
-  }, [effectiveProjectId, sidebarData]);
+  }, [effectiveProjectId, favoriteProjectSet, sidebarData]);
 
   const { data: activeThreadData } = useThread(threadId ?? "", {
     enabled: isThreadView && Boolean(threadId),
@@ -450,6 +467,7 @@ export function BentoTopCompass() {
       align="start"
       sideOffset={6}
       mobileTitle="Проекты"
+      onOpenAutoFocus={(event) => event.preventDefault()}
       className="bb-bento-popover w-72 p-2.5"
     >
       <div className="mb-1.5 flex items-center justify-between px-1">
@@ -477,13 +495,24 @@ export function BentoTopCompass() {
                   className="bb-bento-row w-full cursor-pointer justify-between"
                 >
                   <div className="flex min-w-0 items-center gap-2">
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        "size-2 shrink-0 rounded-full",
-                        isCurrent ? "bg-primary" : "bg-muted-foreground/35",
-                      )}
-                    />
+                    {entry.isFavorite ? (
+                      <Icon
+                        name="Star"
+                        className={cn(
+                          "size-3 shrink-0",
+                          isCurrent ? "text-primary" : "text-amber-400",
+                        )}
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "size-2 shrink-0 rounded-full",
+                          isCurrent ? "bg-primary" : "bg-muted-foreground/35",
+                        )}
+                      />
+                    )}
                     <span className="truncate text-[13px] font-medium text-foreground">
                       {entry.name}
                     </span>
@@ -615,7 +644,7 @@ export function BentoTopCompass() {
                   setCatalogOpen(false);
                 }}
                 className={cn(
-                  "bb-bento-pressable inline-flex h-7 max-w-44 items-center gap-1.5 truncate rounded-l-md px-2 transition-colors",
+                  "bb-bento-pressable inline-flex h-7 max-w-48 shrink-0 items-center gap-1.5 truncate rounded-l-md px-2 transition-colors",
                   !threadId && !isBentoComposeRoute
                     ? "bg-surface-raised text-foreground"
                     : "text-muted-foreground hover:bg-state-hover hover:text-foreground",
@@ -716,6 +745,22 @@ export function BentoTopCompass() {
           </>
         ) : null}
 
+        {matchPath(`${SETTINGS_ROUTE_PATH}/*`, location.pathname) !== null ? (
+          <>
+            <Icon
+              name="ChevronRight"
+              className="size-3.5 shrink-0 text-muted-foreground/55"
+              aria-hidden="true"
+            />
+            <span
+              data-testid="bento-settings-breadcrumb"
+              className="max-w-56 truncate rounded-md bg-surface-raised px-2 py-1 text-foreground"
+            >
+              Настройки
+            </span>
+          </>
+        ) : null}
+
         {isAnyPluginRoute ? (
           <>
             <Icon
@@ -743,6 +788,25 @@ export function BentoTopCompass() {
       >
         {bentoEnabled && isThreadView && threadId ? (
           <>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  data-testid="bento-new-session-button"
+                  onClick={() => {
+                    openNewThread({
+                      projectId: effectiveProjectId ?? PERSONAL_PROJECT_ID,
+                      focusPrompt: true,
+                    });
+                  }}
+                  className="bb-bento-pressable inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-border/70 bg-surface-raised px-2 text-xs font-medium text-foreground hover:bg-state-hover"
+                >
+                  <Icon name="Plus" className="size-3.5 shrink-0" aria-hidden="true" />
+                  <span className="hidden sm:inline">Новая сессия</span>
+                </button>
+              </TooltipTrigger>
+              <TooltipContent>Новая сессия в этом проекте</TooltipContent>
+            </Tooltip>
             <BentoThreadSplitControls
               projectId={effectiveProjectId ?? PERSONAL_PROJECT_ID}
               threadId={threadId}
@@ -771,7 +835,7 @@ export function BentoTopCompass() {
                     );
                   }}
                   className={cn(
-                    "bb-bento-pressable inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border px-2 text-xs font-medium transition-colors",
+                    "bb-bento-pressable inline-flex size-7 cursor-pointer items-center justify-center rounded-md border transition-colors",
                     isThreadPanelOpen
                       ? "border-border bg-surface-raised text-foreground"
                       : "border-transparent text-muted-foreground hover:bg-state-hover hover:text-foreground",
@@ -782,7 +846,6 @@ export function BentoTopCompass() {
                     className="size-3.5 shrink-0"
                     aria-hidden="true"
                   />
-                  <span className="hidden sm:inline">Панель</span>
                 </button>
               </TooltipTrigger>
               <TooltipContent>
@@ -962,48 +1025,76 @@ export function BentoTopCompass() {
 
         <BentoQuickInboxPopover activeProjectId={effectiveProjectId ?? null} />
 
-        <button
-          type="button"
-          data-testid="bento-command-palette-trigger"
-          aria-label="Палитра команд"
-          onClick={() => {
-            runner.dispatch("palette.open", null);
-          }}
-          className="bb-bento-pressable inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-2 text-xs font-medium text-muted-foreground hover:bg-state-hover hover:text-foreground"
-        >
-          <Icon name="Search" className="size-3.5" aria-hidden="true" />
-          <span className="hidden sm:inline">Команды</span>
-        </button>
-
-        <button
-          type="button"
-          data-testid="bento-settings-trigger"
-          aria-label="Настройки"
-          onClick={() => {
-            void navigate(SETTINGS_ROUTE_PATH);
-          }}
-          className="bb-bento-pressable inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-state-hover hover:text-foreground"
-        >
-          <Icon name="Settings" className="size-3.5" aria-hidden="true" />
-        </button>
-
-        <button
-          type="button"
-          data-testid="bento-mode-toggle"
-          title={
-            bentoEnabled
-              ? "Переключить в классический режим v1"
-              : "Переключить в Bento v2"
-          }
-          onClick={() => {
-            setIsEditMode(false);
-            setBentoEnabled((current) => !current);
-          }}
-          className="bb-bento-pressable inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-border bg-surface-raised px-2 text-[11px] font-medium text-muted-foreground hover:bg-state-hover hover:text-foreground"
-        >
-          <Icon name="Layers" className="size-3" aria-hidden="true" />
-          <span>{bentoEnabled ? "Классика" : "Bento"}</span>
-        </button>
+        <Popover>
+          <PopoverTrigger asChild>
+            <button
+              type="button"
+              data-testid="bento-system-menu-trigger"
+              aria-label="Меню системы"
+              className="bb-bento-pressable inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-state-hover hover:text-foreground"
+            >
+              <Icon name="Settings" className="size-3.5" aria-hidden="true" />
+            </button>
+          </PopoverTrigger>
+          <PopoverContent
+            align="end"
+            sideOffset={6}
+            className="bb-bento-popover w-52 p-1.5"
+          >
+            <div className="flex flex-col gap-0.5">
+              <button
+                type="button"
+                data-testid="bento-settings-trigger"
+                onClick={() => {
+                  void navigate(SETTINGS_ROUTE_PATH);
+                }}
+                className="bb-bento-pressable flex h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-xs font-medium text-foreground hover:bg-state-hover"
+              >
+                <Icon
+                  name="Settings"
+                  className="size-3.5 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                <span>Настройки</span>
+              </button>
+              <button
+                type="button"
+                data-testid="bento-command-palette-trigger"
+                onClick={() => {
+                  runner.dispatch("palette.open", null);
+                }}
+                className="bb-bento-pressable flex h-8 w-full cursor-pointer items-center justify-between rounded-md px-2 text-xs font-medium text-foreground hover:bg-state-hover"
+              >
+                <span className="flex items-center gap-2">
+                  <Icon
+                    name="Search"
+                    className="size-3.5 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  <span>Палитра команд</span>
+                </span>
+                <span className="text-[10px] text-muted-foreground">⌘P</span>
+              </button>
+              <div className="my-1 h-px bg-border/60" />
+              <button
+                type="button"
+                data-testid="bento-mode-toggle"
+                onClick={() => {
+                  setIsEditMode(false);
+                  setBentoEnabled((current) => !current);
+                }}
+                className="bb-bento-pressable flex h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-xs font-medium text-muted-foreground hover:bg-state-hover hover:text-foreground"
+              >
+                <Icon name="Layers" className="size-3.5" aria-hidden="true" />
+                <span>
+                  {bentoEnabled
+                    ? "Классический режим v1"
+                    : "Включить Bento v2"}
+                </span>
+              </button>
+            </div>
+          </PopoverContent>
+        </Popover>
       </div>
     </header>
   );

@@ -97,7 +97,30 @@ export function BentoProjectAnchorWidget({
         },
       )) as ProjectMemoryData;
       setData(res);
+      setGoalDraft(res.goal);
+      setPhaseDraft(res.phase);
       setEditingAnchor(false);
+      setSaving(false);
+    } catch {
+      setSaving(false);
+    }
+  };
+
+  const handleClearMemory = async () => {
+    if (saving) return;
+    setSaving(true);
+    try {
+      const res = (await callPluginRpc(
+        fetch,
+        "custom-instructions",
+        "clearProjectMemory",
+        { projectId },
+      )) as ProjectMemoryData;
+      setData(res);
+      setGoalDraft(res.goal);
+      setPhaseDraft(res.phase);
+      setEditingAnchor(false);
+      setOpenFile(null);
       setSaving(false);
     } catch {
       setSaving(false);
@@ -188,21 +211,33 @@ export function BentoProjectAnchorWidget({
             placeholder="Текущая фаза…"
             className="h-7 rounded border border-border bg-background px-2 text-xs outline-none focus:border-primary"
           />
-          <div className="flex items-center justify-end gap-1.5">
+          <div className="flex items-center justify-between gap-1.5">
             <button
               type="button"
-              onClick={() => setEditingAnchor(false)}
-              className="h-6 cursor-pointer rounded px-2 text-[11px] text-muted-foreground hover:text-foreground"
-            >
-              Отмена
-            </button>
-            <button
-              type="submit"
+              data-testid="bento-anchor-delete"
               disabled={saving}
-              className="h-6 cursor-pointer rounded bg-primary px-2.5 text-[11px] font-medium text-primary-foreground"
+              onClick={handleClearMemory}
+              className="inline-flex h-6 cursor-pointer items-center gap-1 rounded px-2 text-[11px] text-destructive hover:bg-destructive/10 disabled:opacity-50"
             >
-              {saving ? "…" : "Сохранить"}
+              <Icon name="Trash2" className="size-3" aria-hidden="true" />
+              <span>Удалить</span>
             </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setEditingAnchor(false)}
+                className="h-6 cursor-pointer rounded px-2 text-[11px] text-muted-foreground hover:text-foreground"
+              >
+                Отмена
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className="h-6 cursor-pointer rounded bg-primary px-2.5 text-[11px] font-medium text-primary-foreground"
+              >
+                {saving ? "…" : "Сохранить"}
+              </button>
+            </div>
           </div>
         </form>
       ) : (
@@ -216,14 +251,26 @@ export function BentoProjectAnchorWidget({
                 {data?.goal || "Цель не задана"}
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => setEditingAnchor(true)}
-              title="Редактировать якорь"
-              className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground hover:bg-state-hover hover:text-foreground"
-            >
-              <Icon name="EditFile" className="size-3.5" aria-hidden="true" />
-            </button>
+            <div className="flex shrink-0 items-center gap-0.5">
+              <button
+                type="button"
+                onClick={() => setEditingAnchor(true)}
+                title="Редактировать якорь"
+                className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground hover:bg-state-hover hover:text-foreground"
+              >
+                <Icon name="EditFile" className="size-3.5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                data-testid="bento-anchor-delete"
+                disabled={saving}
+                onClick={handleClearMemory}
+                title="Удалить якорь проекта"
+                className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
+              >
+                <Icon name="Trash2" className="size-3.5" aria-hidden="true" />
+              </button>
+            </div>
           </div>
           <div className="flex items-center gap-1.5">
             <span className="shrink-0 rounded bg-primary/15 px-1.5 py-0.5 text-[10px] font-medium text-primary">

@@ -10,6 +10,49 @@ import { hasThreadId } from "@/lib/thread-id";
 
 export const threadSecondaryPanelResizingAtom = atom(false);
 
+export const MIN_SECONDARY_PANEL_ZOOM = 0.6;
+export const MAX_SECONDARY_PANEL_ZOOM = 2;
+const SECONDARY_PANEL_ZOOM_STEP = 0.1;
+
+function clampSecondaryPanelZoom(value: number): number {
+  const rounded = Math.round(value * 100) / 100;
+  return Math.min(
+    MAX_SECONDARY_PANEL_ZOOM,
+    Math.max(MIN_SECONDARY_PANEL_ZOOM, rounded),
+  );
+}
+
+export function stepSecondaryPanelZoom(
+  current: number,
+  command: "in" | "out" | "reset",
+): number {
+  if (command === "reset") return 1;
+  return clampSecondaryPanelZoom(
+    current +
+      (command === "in"
+        ? SECONDARY_PANEL_ZOOM_STEP
+        : -SECONDARY_PANEL_ZOOM_STEP),
+  );
+}
+
+const secondaryPanelZoomStorage = createLocalStorageSyncStorage<number>({
+  parse: (storedValue, initialValue) => {
+    if (storedValue === null) return initialValue;
+    const parsed = Number.parseFloat(storedValue);
+    return Number.isFinite(parsed)
+      ? clampSecondaryPanelZoom(parsed)
+      : initialValue;
+  },
+  serialize: (value) => String(clampSecondaryPanelZoom(value)),
+});
+
+export const secondaryPanelZoomAtom = atomWithStorage<number>(
+  "bb.thread.secondaryPanel.zoom",
+  1,
+  secondaryPanelZoomStorage,
+  { getOnInit: true },
+);
+
 type ResolvedThreadSecondaryPanelThreadId = string;
 type ThreadSecondaryPanelThreadId =
   | ResolvedThreadSecondaryPanelThreadId
