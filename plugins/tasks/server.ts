@@ -33,9 +33,13 @@ export default async function plugin(bb: BbPluginApi) {
   registerMentions(bb, store);
   await registerLifecycle(bb, store);
 
-  bb.rpc.register(tasksRpcContract, {
-    ping(): { ok: true; version: string } {
-      return { ok: true, version: TASKS_PLUGIN_VERSION };
+  bb.rpc.register(
+    tasksRpcContract,
+    {
+      ping(): { ok: true; version: string } {
+        return { ok: true, version: TASKS_PLUGIN_VERSION };
+      },
     },
-  });
+    { experimental_discoverable: true },
+  );
 }

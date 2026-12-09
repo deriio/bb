@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createStore, Provider } from "jotai";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { bentoPreviewDeviceAtom } from "@/lib/bento/atoms";
 import type { BentoWidgetDefinition } from "@/lib/bento/types";
 import { BentoGrid } from "./BentoGrid";
 
@@ -52,27 +53,33 @@ const TEST_WIDGETS: ReadonlyMap<string, BentoWidgetDefinition> = new Map([
   ],
 ]);
 
+const TEST_DEFAULT_LAYOUTS = {
+  mobile: [],
+  tablet: [],
+  desktop: [],
+};
+
 describe("BentoGrid 2D placement, drag-to-move, and corner resize", () => {
   it("renders edit-mode background cell guides and supports 2D drag-to-move and corner drag-resize", () => {
     vi.stubGlobal("innerWidth", 1440);
     const store = createStore();
-    const onUpdateTierPlacements = vi.fn();
+    const onUpdateDevicePlacements = vi.fn();
 
     render(
       <Provider store={store}>
         <BentoGrid
           scope="office"
           scopeKey="office"
-          tierLayouts={{
-            md8: [
+          scopeLayouts={{
+            desktop: [
               { id: "t-main", widgetId: "w-main", x: 1, y: 1, w: 4, h: 2, order: 0 },
               { id: "t-quick", widgetId: "w-quick", x: 5, y: 1, w: 2, h: 1, order: 1 },
             ],
           }}
-          defaultPlacements={[]}
+          defaultDeviceLayouts={TEST_DEFAULT_LAYOUTS}
           widgetsById={TEST_WIDGETS}
           isEditMode
-          onUpdateTierPlacements={onUpdateTierPlacements}
+          onUpdateDevicePlacements={onUpdateDevicePlacements}
         />
       </Provider>,
     );
@@ -103,8 +110,9 @@ describe("BentoGrid 2D placement, drag-to-move, and corner resize", () => {
     expect(screen.getByTestId("bento-grid-preview")).toBeTruthy();
     fireEvent.pointerUp(window, { clientX: 100, clientY: 556 });
 
-    expect(onUpdateTierPlacements).toHaveBeenCalledTimes(1);
-    const movedPlacements = onUpdateTierPlacements.mock.calls[0]?.[1];
+    expect(onUpdateDevicePlacements).toHaveBeenCalledTimes(1);
+    expect(onUpdateDevicePlacements.mock.calls[0]?.[0]).toBe("desktop");
+    const movedPlacements = onUpdateDevicePlacements.mock.calls[0]?.[1];
     expect(movedPlacements.find((p: { id: string }) => p.id === "t-quick")).toMatchObject({
       x: 5,
       y: 4,
@@ -114,17 +122,113 @@ describe("BentoGrid 2D placement, drag-to-move, and corner resize", () => {
       y: 1,
     });
 
-    onUpdateTierPlacements.mockClear();
+    onUpdateDevicePlacements.mockClear();
     const resizeHandle = screen.getByTestId("bento-resize-handle-w-quick");
     fireEvent.pointerDown(resizeHandle, { button: 0, clientX: 200, clientY: 200 });
     fireEvent.pointerMove(window, { clientX: 372, clientY: 504 });
     fireEvent.pointerUp(window, { clientX: 372, clientY: 504 });
 
-    expect(onUpdateTierPlacements).toHaveBeenCalledTimes(1);
-    const resizedPlacements = onUpdateTierPlacements.mock.calls[0]?.[1];
+    expect(onUpdateDevicePlacements).toHaveBeenCalledTimes(1);
+    const resizedPlacements = onUpdateDevicePlacements.mock.calls[0]?.[1];
     expect(resizedPlacements.find((p: { id: string }) => p.id === "t-quick")).toMatchObject({
       w: 3,
       h: 3,
     });
+  });
+
+  it("measures outer .bb-bento-grid-measure so previewing mobile does not trap measuredDevice", () => {
+    vi.stubGlobal("innerWidth", 1440);
+
+    const observedTargets: Element[] = [];
+    let resizeCallback: ResizeObserverCallback | null = null;
+    class MockResizeObserver {
+      constructor(callback: ResizeObserverCallback) {
+        resizeCallback = callback;
+      }
+      observe(target: Element) {
+        observedTargets.push(target);
+      }
+      unobserve() {}
+      disconnect() {}
+    }
+    vi.stubGlobal("ResizeObserver", MockResizeObserver);
+
+    const makeRect = (width: number): DOMRect =>
+      ({
+        width,
+        height: 900,
+        top: 0,
+        left: 0,
+        right: width,
+        bottom: 900,
+        x: 0,
+        y: 0,
+        toJSON: () => ({}),
+      }) as DOMRect;
+
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: HTMLElement) {
+        if (this.classList.contains("bb-bento-grid-measure")) {
+          return makeRect(1440);
+        }
+        if (this.dataset.testid === "bento-grid-wrapper") {
+          return makeRect(400);
+        }
+        return makeRect(1364);
+      },
+    );
+
+    const store = createStore();
+
+    render(
+      <Provider store={store}>
+        <BentoGrid
+          scope="office"
+          scopeKey="office"
+          scopeLayouts={{
+            desktop: [
+              { id: "t-main", widgetId: "w-main", x: 1, y: 1, w: 4, h: 2, order: 0 },
+            ],
+            mobile: [
+              { id: "t-main", widgetId: "w-main", x: 1, y: 1, w: 2, h: 2, order: 0 },
+            ],
+          }}
+          defaultDeviceLayouts={TEST_DEFAULT_LAYOUTS}
+          widgetsById={TEST_WIDGETS}
+          isEditMode
+          onUpdateDevicePlacements={vi.fn()}
+        />
+      </Provider>,
+    );
+
+    const measureEl = document.querySelector(".bb-bento-grid-measure");
+    expect(measureEl).toBeTruthy();
+    const wrapperEl = screen.getByTestId("bento-grid-wrapper");
+    expect(wrapperEl.parentElement).toBe(measureEl);
+
+    expect(observedTargets).toContain(measureEl);
+    expect(observedTargets).not.toContain(wrapperEl);
+    expect(wrapperEl.getAttribute("data-bento-device")).toBe("desktop");
+
+    act(() => {
+      store.set(bentoPreviewDeviceAtom, "mobile");
+    });
+
+    expect(wrapperEl.getAttribute("data-bento-device")).toBe("mobile");
+    expect(wrapperEl.getAttribute("data-preview-device")).toBe("mobile");
+
+    act(() => {
+      resizeCallback?.(
+        [{ target: measureEl as Element } as ResizeObserverEntry],
+        {} as ResizeObserver,
+      );
+    });
+
+    act(() => {
+      store.set(bentoPreviewDeviceAtom, null);
+    });
+
+    expect(wrapperEl.getAttribute("data-bento-device")).toBe("desktop");
+    expect(wrapperEl.getAttribute("data-preview-device")).toBeNull();
   });
 });

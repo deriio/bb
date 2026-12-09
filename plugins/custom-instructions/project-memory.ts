@@ -68,13 +68,15 @@ export function parseAnchorMarkdown(content: string): {
   for (const rawLine of content.split(/\r?\n/u)) {
     const line = rawLine.trim();
     const goalMatch =
-      /^(?:[-*]\s*)?(?:\*\*)?(?:Цель|Goal)(?:\*\*)?:\s*(.*)$/iu.exec(line);
+      /^(?:[-*]\s*)?(?:\*\*)?(?:Цель|Goal)(?:\*\*)?:\s*(?:\*\*)?\s*(.*)$/iu.exec(
+        line,
+      );
     if (goalMatch && !goal) {
       goal = normalizeAnchorField(goalMatch[1] ?? "");
       continue;
     }
     const phaseMatch =
-      /^(?:[-*]\s*)?(?:\*\*)?(?:Текущая фаза|Фаза|Phase|Current phase)(?:\*\*)?:\s*(.*)$/iu.exec(
+      /^(?:[-*]\s*)?(?:\*\*)?(?:Текущая фаза|Фаза|Phase|Current phase)(?:\*\*)?:\s*(?:\*\*)?\s*(.*)$/iu.exec(
         line,
       );
     if (phaseMatch && !phase) {
@@ -281,7 +283,6 @@ async function removeOptionalFile(
       path: fullPath,
     });
   } catch {
-    // Ignore missing files or already-removed entries.
   }
 }
 

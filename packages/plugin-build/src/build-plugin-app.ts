@@ -22,6 +22,7 @@ import {
 } from "./generated/runtime-export-manifest.generated.js";
 import type { PluginBuildToolchain } from "./toolchain.js";
 import { createPluginArtifactMeta } from "./plugin-artifact-meta.js";
+import { extractPluginUiCatalog } from "./extract-ui-catalog.js";
 import {
   isRecord,
   readPluginPackageJsonFile,
@@ -857,10 +858,15 @@ export async function buildPluginApp(
       graph.chunkCss.map((file) => rm(join(stageDir, file), { force: true })),
     );
     const authoredCss = authoredCssParts.join("\n");
-    const bundledInputs: ReadonlySet<string> =
-      dependencySources.length > 0
-        ? await bundledInputPaths(bundle.metafile, rootDir)
-        : new Set();
+    const bundledInputs: ReadonlySet<string> = await bundledInputPaths(
+      bundle.metafile,
+      rootDir,
+    );
+    const uiCatalog = await extractPluginUiCatalog({
+      rootDir,
+      sourceFiles: [...bundledInputs],
+      builtJs,
+    });
     const tailwindCss = (
       await buildTailwindCss(
         rootDir,
@@ -894,6 +900,12 @@ export async function buildPluginApp(
                 entryChunks: graph.entryChunks,
                 chunkRuntimeSlots: graph.chunkRuntimeSlots,
               }
+            : {}),
+          ...(uiCatalog.bentoWidgets.length > 0
+            ? { bentoWidgets: uiCatalog.bentoWidgets }
+            : {}),
+          ...(uiCatalog.navPanels.length > 0
+            ? { navPanels: uiCatalog.navPanels }
             : {}),
         },
         null,

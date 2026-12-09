@@ -980,7 +980,14 @@ function AppLayoutContent({ children }: AppLayoutProps) {
                 settingsRoutePath={settingsRoutePath}
                 backToAppRoutePath={backToAppRoutePath}
               />
-              <SidebarInset>
+              <SidebarInset
+                data-no-sidebar-swipe={isBentoSidebarHidden ? "" : undefined}
+                className={
+                  isBentoSidebarHidden
+                    ? "overflow-x-hidden overscroll-x-none"
+                    : undefined
+                }
+              >
                 <BentoCompassActiveContext.Provider value={showBentoCompass}>
                   <div
                     ref={setContentShell}

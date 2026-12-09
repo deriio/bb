@@ -10,24 +10,28 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { observeSharedResize } from "@bb/shared-ui/lib/shared-resize-observer";
-import { useSetAtom } from "jotai";
-import { bentoActiveTierAtom } from "@/lib/bento/atoms";
+import { useAtomValue, useSetAtom } from "jotai";
+import {
+  bentoActiveDeviceAtom,
+  bentoPreviewDeviceAtom,
+} from "@/lib/bento/atoms";
 import {
   clampTileX,
   clampTileY,
-  getColsForTier,
-  getGapForTier,
-  getTierForWidth,
+  getColsForDevice,
+  getDeviceProfileForWidth,
+  getGapForDevice,
   getValidSizesForWidget,
   moveTileTo2D,
+  normalizeScopeDeviceLayouts,
   resizeTileTo2D,
-  resolveTierPlacements,
   type HydratedBentoTilePlacement,
 } from "@/lib/bento/grid-math";
 import type {
+  BentoDeviceLayoutsMap,
+  BentoDeviceProfile,
   BentoScope,
-  BentoTier,
-  BentoTierLayouts,
+  BentoScopeLayouts,
   BentoTilePlacement,
   BentoWidgetDefinition,
 } from "@/lib/bento/types";
@@ -74,12 +78,12 @@ type ActiveInteraction =
 interface BentoGridProps {
   scope: BentoScope;
   scopeKey: string;
-  tierLayouts: BentoTierLayouts | undefined;
-  defaultPlacements: readonly BentoTilePlacement[];
+  scopeLayouts: BentoScopeLayouts | undefined;
+  defaultDeviceLayouts: BentoDeviceLayoutsMap;
   widgetsById: ReadonlyMap<string, BentoWidgetDefinition>;
   isEditMode: boolean;
-  onUpdateTierPlacements: (
-    tier: BentoTier,
+  onUpdateDevicePlacements: (
+    device: BentoDeviceProfile,
     nextPlacements: BentoTilePlacement[],
   ) => void;
   onExpandWidget?: (widget: BentoWidgetDefinition) => void;
@@ -88,20 +92,24 @@ interface BentoGridProps {
 export function BentoGrid({
   scope,
   scopeKey,
-  tierLayouts,
-  defaultPlacements,
+  scopeLayouts,
+  defaultDeviceLayouts,
   widgetsById,
   isEditMode,
-  onUpdateTierPlacements,
+  onUpdateDevicePlacements,
   onExpandWidget,
 }: BentoGridProps) {
-  const wrapperRef = useRef<HTMLDivElement | null>(null);
+  const measureRef = useRef<HTMLDivElement | null>(null);
   const gridRef = useRef<HTMLDivElement | null>(null);
-  const [tier, setTier] = useState<BentoTier>(() => {
-    if (typeof window === "undefined") return "md8";
-    return getTierForWidth(window.innerWidth);
+  const [measuredDevice, setMeasuredDevice] = useState<BentoDeviceProfile>(() => {
+    if (typeof window === "undefined") return "desktop";
+    return getDeviceProfileForWidth(window.innerWidth);
   });
-  const setActiveTierAtom = useSetAtom(bentoActiveTierAtom);
+  const setActiveDeviceAtom = useSetAtom(bentoActiveDeviceAtom);
+  const previewDevice = useAtomValue(bentoPreviewDeviceAtom);
+
+  const effectiveDevice: BentoDeviceProfile =
+    isEditMode && previewDevice !== null ? previewDevice : measuredDevice;
 
   const [interaction, setInteraction] = useState<ActiveInteraction | null>(null);
   const interactionRef = useRef<ActiveInteraction | null>(null);
@@ -112,13 +120,15 @@ export function BentoGrid({
   }, []);
 
   useLayoutEffect(() => {
-    const element = wrapperRef.current;
+    const element = measureRef.current;
     if (!element) return;
 
     const updateFromWidth = (width: number) => {
       if (width <= 0) return;
-      const nextTier = getTierForWidth(width);
-      setTier((current) => (current === nextTier ? current : nextTier));
+      const nextDevice = getDeviceProfileForWidth(width);
+      setMeasuredDevice((current) =>
+        current === nextDevice ? current : nextDevice,
+      );
     };
 
     updateFromWidth(element.getBoundingClientRect().width);
@@ -131,48 +141,25 @@ export function BentoGrid({
   }, []);
 
   useEffect(() => {
-    setActiveTierAtom(tier);
-  }, [setActiveTierAtom, tier]);
+    setActiveDeviceAtom(effectiveDevice);
+  }, [effectiveDevice, setActiveDeviceAtom]);
 
   const activeInteraction = isEditMode ? interaction : null;
   const isInteracting = activeInteraction !== null;
 
-  const minColsByWidgetId = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const [id, widget] of widgetsById) {
-      map.set(id, widget.minCols);
-    }
-    return map;
-  }, [widgetsById]);
-
-  const minRowsByWidgetId = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const [id, widget] of widgetsById) {
-      map.set(id, widget.minRows ?? 1);
-    }
-    return map;
-  }, [widgetsById]);
-
-  const placements = useMemo(
+  const deviceLayouts = useMemo(
     () =>
-      resolveTierPlacements(
-        tierLayouts,
-        tier,
-        defaultPlacements,
-        minColsByWidgetId,
-        minRowsByWidgetId,
+      normalizeScopeDeviceLayouts(
+        scopeLayouts,
+        defaultDeviceLayouts,
+        widgetsById,
       ),
-    [
-      defaultPlacements,
-      minColsByWidgetId,
-      minRowsByWidgetId,
-      tier,
-      tierLayouts,
-    ],
+    [defaultDeviceLayouts, scopeLayouts, widgetsById],
   );
 
-  const cols = getColsForTier(tier);
-  const gap = getGapForTier(tier);
+  const placements = deviceLayouts[effectiveDevice];
+  const cols = getColsForDevice(effectiveDevice);
+  const gap = getGapForDevice(effectiveDevice);
 
   const gridStyle = useMemo<CSSProperties>(
     () => ({
@@ -271,8 +258,8 @@ export function BentoGrid({
           current.targetX !== current.startX ||
           current.targetY !== current.startY
         ) {
-          onUpdateTierPlacements(
-            tier,
+          onUpdateDevicePlacements(
+            effectiveDevice,
             moveTileTo2D(
               placements,
               current.tileId,
@@ -286,8 +273,8 @@ export function BentoGrid({
         current.targetW !== current.startW ||
         current.targetH !== current.startH
       ) {
-        onUpdateTierPlacements(
-          tier,
+        onUpdateDevicePlacements(
+          effectiveDevice,
           resizeTileTo2D(
             placements,
             current.tileId,
@@ -315,11 +302,11 @@ export function BentoGrid({
     };
   }, [
     cols,
+    effectiveDevice,
     isInteracting,
-    onUpdateTierPlacements,
+    onUpdateDevicePlacements,
     placements,
     setLiveInteraction,
-    tier,
   ]);
 
   const beginMove = useCallback(
@@ -399,12 +386,12 @@ export function BentoGrid({
       const targetY = clampTileY(placement.y + dy);
       if (targetX === placement.x && targetY === placement.y) return;
 
-      onUpdateTierPlacements(
-        tier,
+      onUpdateDevicePlacements(
+        effectiveDevice,
         moveTileTo2D(placements, placement.id, targetX, targetY, cols),
       );
     },
-    [cols, isEditMode, onUpdateTierPlacements, placements, tier],
+    [cols, effectiveDevice, isEditMode, onUpdateDevicePlacements, placements],
   );
 
   const handleSelectSize = useCallback(
@@ -414,20 +401,20 @@ export function BentoGrid({
       const widget = widgetsById.get(target.widgetId);
       if (!widget) return;
 
-      onUpdateTierPlacements(
-        tier,
+      onUpdateDevicePlacements(
+        effectiveDevice,
         resizeTileTo2D(
           placements,
           tileId,
           nextW,
           nextH,
           cols,
-          widget.minCols,
+          Math.min(widget.minCols, cols),
           widget.minRows ?? 1,
         ),
       );
     },
-    [cols, onUpdateTierPlacements, placements, tier, widgetsById],
+    [cols, effectiveDevice, onUpdateDevicePlacements, placements, widgetsById],
   );
 
   const handleRemoveTile = useCallback(
@@ -435,9 +422,9 @@ export function BentoGrid({
       const nextPlacements = placements
         .filter((p) => p.id !== tileId)
         .map((p, index) => ({ ...p, order: index }));
-      onUpdateTierPlacements(tier, nextPlacements);
+      onUpdateDevicePlacements(effectiveDevice, nextPlacements);
     },
-    [onUpdateTierPlacements, placements, tier],
+    [effectiveDevice, onUpdateDevicePlacements, placements],
   );
 
   const previewRect = useMemo(() => {
@@ -479,19 +466,23 @@ export function BentoGrid({
     return cells;
   }, [cols, guideRows, isEditMode]);
 
+  const activePreviewMode =
+    isEditMode && previewDevice !== null ? previewDevice : undefined;
+
   return (
-    <div
-      ref={wrapperRef}
-      data-testid="bento-grid-wrapper"
-      data-bento-tier={tier}
-      className="bb-bento-grid-wrapper"
-    >
+    <div ref={measureRef} className="bb-bento-grid-measure">
       <div
-        ref={gridRef}
-        className="bb-bento-grid"
-        style={gridStyle}
-        data-edit-mode={isEditMode ? "true" : undefined}
+        data-testid="bento-grid-wrapper"
+        data-bento-device={effectiveDevice}
+        data-preview-device={activePreviewMode}
+        className="bb-bento-grid-wrapper"
       >
+        <div
+          ref={gridRef}
+          className="bb-bento-grid"
+          style={gridStyle}
+          data-edit-mode={isEditMode ? "true" : undefined}
+        >
         {guideCells?.map(({ col, row }) => (
           <div
             key={`guide-${row}-${col}`}
@@ -524,7 +515,7 @@ export function BentoGrid({
           const validSizes = getValidSizesForWidget(
             widget.sizes,
             cols,
-            widget.minCols,
+            Math.min(widget.minCols, cols),
             widget.minRows ?? 1,
           );
           const isMovingThis =
@@ -590,6 +581,7 @@ export function BentoGrid({
             </BentoTileShell>
           );
         })}
+        </div>
       </div>
     </div>
   );

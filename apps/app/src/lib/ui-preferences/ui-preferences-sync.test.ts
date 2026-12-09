@@ -816,4 +816,44 @@ describe("ui preferences sync", () => {
     expect(store.get(hiddenFooterAtom)).toEqual([]);
     expect(mocks.list).not.toHaveBeenCalled();
   });
+
+  it("keeps legacy data un-cleared when the initial migration write fails and retries on next reconcile", async () => {
+    const queryClient = new QueryClient();
+    const store = createStore();
+    startUiPreferencesSync({ queryClient, store });
+    const clearSpy = vi.fn();
+    let legacyValue: Record<string, string> | null = {
+      md: "wikilinks/editor",
+    };
+    const openerAtom = createSyncedPreferenceAtom(
+      "fileOpener.byExtension",
+      undefined,
+      {
+        read: () => legacyValue,
+        clear: () => {
+          clearSpy();
+          legacyValue = null;
+        },
+      },
+    );
+
+    mocks.set.mockRejectedValueOnce(new Error("network offline"));
+    const atDefault = serverResponse();
+    setCachedUiPreferences(queryClient, atDefault);
+    reconcileUiPreferences(atDefault);
+    await waitForUiPreferenceWrites();
+
+    expect(mocks.set).toHaveBeenCalledTimes(1);
+    expect(clearSpy).not.toHaveBeenCalled();
+    expect(legacyValue).toEqual({ md: "wikilinks/editor" });
+    expect(store.get(openerAtom)).toEqual({ md: "wikilinks/editor" });
+
+    mocks.set.mockImplementationOnce(acceptWrite);
+    reconcileUiPreferences(atDefault);
+    await waitForUiPreferenceWrites();
+
+    expect(mocks.set).toHaveBeenCalledTimes(2);
+    expect(clearSpy).toHaveBeenCalledTimes(1);
+    expect(legacyValue).toBeNull();
+  });
 });

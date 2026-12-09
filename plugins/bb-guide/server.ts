@@ -40,6 +40,13 @@ export default async function plugin(bb: BbPluginApi) {
       description: "List a BB plugin on the public marketplace.",
       default: true,
     },
+    workspaceArchitect: {
+      type: "boolean",
+      label: "Workspace architect skill",
+      description:
+        "Self-extend BB with Bento widgets, 3-device layouts, plugins, themes, roles, and automations.",
+      default: true,
+    },
   });
   let current = await settings.get();
   settings.onChange((next) => {
@@ -56,6 +63,7 @@ export default async function plugin(bb: BbPluginApi) {
           ...(current.pluginAuthoring ? ["bb-plugin-authoring"] : []),
           ...(current.skillCreator ? ["skill-creator"] : []),
           ...(current.submitPlugin ? ["publish-a-plugin"] : []),
+          ...(current.workspaceArchitect ? ["bb-workspace-architect"] : []),
         ]
       : [],
   }));

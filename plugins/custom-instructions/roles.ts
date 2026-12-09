@@ -86,6 +86,10 @@ export const BUILTIN_ROLES: readonly ProjectRole[] = [
   },
 ];
 
+export function isBuiltinRoleId(roleId: string): boolean {
+  return BUILTIN_ROLES.some((role) => role.id === roleId);
+}
+
 export function mergeRoles(
   customRoles: readonly ProjectRole[],
 ): ProjectRole[] {

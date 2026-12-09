@@ -847,6 +847,10 @@ export function collectPluginAppRegistrations(
         const id = requireSlotId(kind, registration?.id);
         requireUniqueId(kind, seenIds.bentoWidget, id);
         const title = requireNonEmptyString(kind, "title", registration.title);
+        const description =
+          registration.description !== undefined
+            ? requireNonEmptyString(kind, "description", registration.description)
+            : undefined;
         const icon =
           registration.icon !== undefined
             ? requireNonEmptyString(kind, "icon", registration.icon)
@@ -866,6 +870,30 @@ export function collectPluginAppRegistrations(
           if (!scopes.includes(scope as PluginBentoWidgetScope)) {
             scopes.push(scope as PluginBentoWidgetScope);
           }
+        }
+        let projectIds: readonly string[] | undefined;
+        if (registration.projectIds !== undefined) {
+          if (
+            !Array.isArray(registration.projectIds) ||
+            registration.projectIds.length === 0
+          ) {
+            throw new Error(
+              `${kind}: "projectIds" must be a non-empty array of strings when set`,
+            );
+          }
+          const uniqueProjectIds: string[] = [];
+          for (const rawProjectId of registration.projectIds) {
+            if (typeof rawProjectId !== "string" || rawProjectId.trim().length === 0) {
+              throw new Error(
+                `${kind}: each item in "projectIds" must be a non-empty string`,
+              );
+            }
+            const trimmed = rawProjectId.trim();
+            if (!uniqueProjectIds.includes(trimmed)) {
+              uniqueProjectIds.push(trimmed);
+            }
+          }
+          projectIds = uniqueProjectIds;
         }
         let sizes: readonly (readonly [number, number])[] | undefined;
         if (registration.sizes !== undefined) {
@@ -914,6 +942,41 @@ export function collectPluginAppRegistrations(
           }
           minRows = Math.floor(registration.minRows);
         }
+        let mobilePriority: PluginBentoWidgetRegistration["mobilePriority"];
+        if (registration.mobilePriority !== undefined) {
+          if (
+            registration.mobilePriority !== 1 &&
+            registration.mobilePriority !== 2 &&
+            registration.mobilePriority !== 3 &&
+            registration.mobilePriority !== 4 &&
+            registration.mobilePriority !== "hidden"
+          ) {
+            throw new Error(
+              `${kind}: "mobilePriority" must be 1, 2, 3, 4, or "hidden"`,
+            );
+          }
+          mobilePriority = registration.mobilePriority;
+        }
+        let mobileSize: readonly [number, number] | undefined;
+        if (registration.mobileSize !== undefined) {
+          const pair = registration.mobileSize;
+          if (
+            !Array.isArray(pair) ||
+            pair.length !== 2 ||
+            typeof pair[0] !== "number" ||
+            typeof pair[1] !== "number" ||
+            !Number.isFinite(pair[0]) ||
+            !Number.isFinite(pair[1]) ||
+            Math.floor(pair[0]) < 1 ||
+            Math.floor(pair[0]) > 2 ||
+            Math.floor(pair[1]) < 1
+          ) {
+            throw new Error(
+              `${kind}: "mobileSize" must be a [w, h] tuple with w in 1..2 and h >= 1`,
+            );
+          }
+          mobileSize = [Math.floor(pair[0]), Math.floor(pair[1])] as const;
+        }
         const openTarget =
           registration.openTarget !== undefined
             ? requireNonEmptyString(kind, "openTarget", registration.openTarget)
@@ -924,11 +987,15 @@ export function collectPluginAppRegistrations(
         collected.bentoWidgets.push({
           id,
           title,
+          ...(description !== undefined ? { description } : {}),
           ...(icon !== undefined ? { icon } : {}),
           scopes,
+          ...(projectIds !== undefined ? { projectIds } : {}),
           ...(sizes !== undefined ? { sizes } : {}),
           ...(minCols !== undefined ? { minCols } : {}),
           ...(minRows !== undefined ? { minRows } : {}),
+          ...(mobilePriority !== undefined ? { mobilePriority } : {}),
+          ...(mobileSize !== undefined ? { mobileSize } : {}),
           ...(openTarget !== undefined ? { openTarget } : {}),
           render: registration.render,
         });

@@ -24,8 +24,13 @@ import {
   parseThemeBuilderConfig,
   type MeshColors,
   type ThemeBuilderConfig,
+  type ThemePowerMode,
   type WallpaperKind,
 } from "@/lib/themes/theme-builder";
+import {
+  useThemePerformanceState,
+  type ThemePerformanceReason,
+} from "@/lib/themes/theme-performance";
 
 interface ThemeBuilderSectionProps {
   appearance: AppTheme;
@@ -45,6 +50,53 @@ const WALLPAPER_OPTIONS: readonly { value: WallpaperKind; label: string }[] = [
   { value: "image", label: "Фото / GIF" },
   { value: "video", label: "Видео" },
 ];
+
+const POWER_MODE_OPTIONS: readonly {
+  value: ThemePowerMode;
+  label: string;
+  hint: string;
+}[] = [
+  {
+    value: "auto",
+    label: "Авто",
+    hint: "Лёгкий GPU-рендер от сети (без blur поверх живых обоев); авто-пауза от батареи, в Low Power Mode и в простое",
+  },
+  {
+    value: "eco",
+    label: "Эко",
+    hint: "Всегда без анимации, blur и зернистости — минимальный расход GPU и батареи",
+  },
+  {
+    value: "full",
+    label: "Максимум",
+    hint: "Принудительно все эффекты, включая blur поверх анимации — повышенная нагрузка на GPU и батарею",
+  },
+];
+
+function describePerformanceReason(reason: ThemePerformanceReason): string | null {
+  switch (reason) {
+    case "eco-mode":
+      return "Включён режим Эко: фоновая анимация, blur и зернистость отключены.";
+    case "low-power-mode":
+      return "Активен режим энергосбережения ОС (Low Power Mode): анимация на паузе, blur отключён.";
+    case "on-battery":
+      return "Питание от батареи: анимация на паузе и blur отключён для сохранения заряда.";
+    case "thermal-throttled":
+      return "Высокая температура или троттлинг устройства: тяжёлые эффекты временно отключены.";
+    case "reduced-motion":
+      return "Системная настройка Reduce Motion: фоновая анимация и blur отключены.";
+    case "reduced-transparency":
+      return "Системная настройка Reduce Transparency: blur отключён.";
+    case "igpu-throttled":
+      return "Встроенный GPU: живые обои работают в лёгком режиме (CSS-композитор / 18 fps low-res), blur отключён.";
+    case "igpu-eco":
+      return "Встроенный GPU + Retina: backdrop-filter blur отключён в режиме Авто, чтобы не нагружать GPU.";
+    case "animated-blur-guard":
+      return "Защита GPU: поверх живых обоев вместо тяжёлого blur используется лёгкое полупрозрачное стекло.";
+    default:
+      return null;
+  }
+}
 
 const COLOR_SLOTS: readonly {
   key: keyof Pick<
@@ -299,6 +351,8 @@ export function ThemeBuilderSection({
     config.wallpaperKind === "grid";
   const isMediaWallpaper =
     config.wallpaperKind === "image" || config.wallpaperKind === "video";
+  const perf = useThemePerformanceState(config);
+  const perfReasonNote = describePerformanceReason(perf.reason);
 
   const updateMeshColor = (index: 0 | 1 | 2 | 3, value: string) => {
     const nextColors = [...config.meshColors] as MeshColors;
@@ -693,9 +747,15 @@ export function ThemeBuilderSection({
                   />
                 </label>
                 <label className="flex flex-col gap-1 text-xs">
-                  <span className="flex justify-between text-muted-foreground">
+                  <span className="flex justify-between gap-2 text-muted-foreground">
                     <span>Размытие (Blur)</span>
-                    <span className="font-mono">{config.backdropBlur}px</span>
+                    <span className="font-mono">
+                      {config.backdropBlur}px
+                      {config.backdropBlur > 0 &&
+                      perf.effectiveBackdropBlur !== config.backdropBlur
+                        ? ` (сейчас ${perf.effectiveBackdropBlur}px)`
+                        : ""}
+                    </span>
                   </span>
                   <input
                     type="range"
@@ -753,6 +813,43 @@ export function ThemeBuilderSection({
                 className="accent-primary"
               />
             </label>
+          </div>
+
+          <div className="space-y-2 border-t border-border/60 pt-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-medium text-foreground">
+                Энергосбережение и GPU
+              </span>
+              <div className="flex flex-wrap gap-1">
+                {POWER_MODE_OPTIONS.map((option) => (
+                  <Button
+                    key={option.value}
+                    type="button"
+                    size="sm"
+                    variant={
+                      config.powerMode === option.value ? "default" : "outline"
+                    }
+                    disabled={disabled}
+                    onClick={() => updateConfig({ powerMode: option.value })}
+                    className="h-7 px-2.5 text-xs"
+                    title={option.hint}
+                  >
+                    {option.label}
+                  </Button>
+                ))}
+              </div>
+            </div>
+            <p className="text-[11px] text-muted-foreground">
+              {
+                POWER_MODE_OPTIONS.find((item) => item.value === config.powerMode)
+                  ?.hint
+              }
+            </p>
+            {perfReasonNote && (
+              <div className="rounded-md border border-border/60 bg-background/50 px-2.5 py-1.5 text-[11px] text-muted-foreground">
+                {perfReasonNote}
+              </div>
+            )}
           </div>
         </div>
 

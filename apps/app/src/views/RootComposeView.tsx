@@ -132,6 +132,7 @@ import {
   useRootComposePinnedPanelToggleBoxClassName,
 } from "./RootComposeSecondaryContent";
 import { RootComposeMobileRecents } from "./RootComposeMobileRecents";
+import { useIsBentoCompassActive } from "@/lib/bento/compass-context";
 import {
   shouldLoadThreadStorageFileList,
   useThreadStorageViewer,
@@ -1352,9 +1353,11 @@ function RootComposeSurface({
     },
     [openWorkspaceFile],
   );
+  const isBentoCompassActive = useIsBentoCompassActive();
   const pinnedPanelToggleBoxClassName =
     useRootComposePinnedPanelToggleBoxClassName();
   const showPinnedToggle =
+    !isBentoCompassActive &&
     (paneContext?.secondaryPanelHost ?? null) === null &&
     (!isSecondaryPanelOpen || isCompactViewport);
   const rootPanelToggle = showPinnedToggle ? (
@@ -1518,13 +1521,15 @@ function RootComposeSurface({
                 }
                 isCompactHomeLayout={isCompactViewport}
                 compactScrollContent={
-                  <RootComposeMobileRecents
-                    highlightedThreadId={lastCreatedThreadId}
-                    projectNamesById={mobileRecentProjectNamesById}
-                    providersById={mobileRecentProvidersById}
-                    showCreatingRow={isSubmitting}
-                    threads={mobileRecentThreads}
-                  />
+                  isBentoCompassActive ? null : (
+                    <RootComposeMobileRecents
+                      highlightedThreadId={lastCreatedThreadId}
+                      projectNamesById={mobileRecentProjectNamesById}
+                      providersById={mobileRecentProvidersById}
+                      showCreatingRow={isSubmitting}
+                      threads={mobileRecentThreads}
+                    />
+                  )
                 }
                 isSecondaryPanelOpen={isSecondaryPanelOpen}
                 onToggleSecondaryPanel={handleToggleSecondaryPanel}

@@ -2,7 +2,12 @@ import type { BbPluginApi } from "@get-bb/plugin-sdk";
 import { listRunningAutomationRuns, migrations } from "./data.js";
 import { ingestLegacyImport } from "./legacy-import.js";
 import { pluginDataDirFromDb } from "./path.js";
-import { automationRpcContract, createRpcHandlers } from "./rpc.js";
+import {
+  automationPrivateRpcContract,
+  automationReadRpcContract,
+  createPrivateRpcHandlers,
+  createReadRpcHandlers,
+} from "./rpc.js";
 import {
   errorMessage,
   reconcileRunningAutomationRuns,
@@ -28,7 +33,12 @@ export default async function plugin(bb: BbPluginApi) {
     scriptRuns,
   });
 
-  bb.rpc.register(automationRpcContract, createRpcHandlers(service));
+  bb.rpc.register(automationReadRpcContract, createReadRpcHandlers(service), {
+    experimental_discoverable: true,
+    experimental_description:
+      "Read-only automation summaries, definitions, and run history.",
+  });
+  bb.rpc.register(automationPrivateRpcContract, createPrivateRpcHandlers(service));
   registerAutomationCli({ bb, service });
 
   bb.events.on("experimental_thread.settled", (event) => {

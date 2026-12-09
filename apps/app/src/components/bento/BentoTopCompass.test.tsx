@@ -2,14 +2,15 @@
 
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createStore, Provider } from "jotai";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Router } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createQueryClientTestHarness } from "@/test/queryClientTestHarness";
 import { TooltipProvider } from "@bb/shared-ui/tooltip";
 import {
-  bentoActiveTierAtom,
+  bentoActiveDeviceAtom,
   bentoEditModeAtom,
   bentoLayoutsAtom,
+  bentoPreviewDeviceAtom,
   bentoSessionStageAtom,
   bentoWorkspaceEnabledAtom,
 } from "@/lib/bento/atoms";
@@ -197,14 +198,14 @@ describe("BentoTopCompass (Level 3 & Compose)", () => {
     expect(navigateMock).toHaveBeenCalledWith(1);
   });
 
-  it("renders Автолайаут button in edit mode and packs active tier placements cleanly", () => {
+  it("renders Автолайаут button in edit mode, device preview switcher, and packs active device placements cleanly", () => {
     const store = createStore();
     store.set(bentoWorkspaceEnabledAtom, true);
     store.set(bentoEditModeAtom, true);
-    store.set(bentoActiveTierAtom, "md8");
+    store.set(bentoActiveDeviceAtom, "desktop");
     store.set(bentoLayoutsAtom, {
       [OFFICE_SCOPE_KEY]: {
-        md8: [
+        desktop: [
           { id: "t1", widgetId: "office-projects", x: 1, y: 1, w: 3, h: 2, order: 0 },
           { id: "t2", widgetId: "office-pulse", x: 2, y: 5, w: 3, h: 2, order: 1 },
         ],
@@ -227,11 +228,18 @@ describe("BentoTopCompass (Level 3 & Compose)", () => {
     const autoBtn = screen.getByTestId("bento-autolayout-btn");
     fireEvent.click(autoBtn);
 
-    const updated = store.get(bentoLayoutsAtom)[OFFICE_SCOPE_KEY]?.md8 ?? [];
+    const updated = store.get(bentoLayoutsAtom)[OFFICE_SCOPE_KEY]?.desktop ?? [];
     expect(updated).toEqual([
       { id: "t1", widgetId: "office-projects", x: 1, y: 1, w: 4, h: 2, order: 0 },
       { id: "t2", widgetId: "office-pulse", x: 5, y: 1, w: 4, h: 2, order: 1 },
     ]);
+
+    fireEvent.click(screen.getByTestId("bento-device-preview-mobile"));
+    expect(store.get(bentoPreviewDeviceAtom)).toBe("mobile");
+
+    fireEvent.click(screen.getByTestId("bento-edit-mode-toggle"));
+    expect(store.get(bentoEditModeAtom)).toBe(false);
+    expect(store.get(bentoPreviewDeviceAtom)).toBeNull();
   });
 
   it("renders Все проекты and Навыки breadcrumbs on /projects and /skills/*", () => {
@@ -298,5 +306,72 @@ describe("BentoTopCompass (Level 3 & Compose)", () => {
     });
     fireEvent.keyDown(window, { key: "Enter" });
     expect(store.get(bentoEditModeAtom)).toBe(false);
+  });
+
+  it("resets edit mode and preview device when navigating away from Bento or switching scope", () => {
+    const store = createStore();
+    store.set(bentoWorkspaceEnabledAtom, true);
+    store.set(bentoEditModeAtom, true);
+    const { wrapper: QueryWrapper } = createQueryClientTestHarness();
+
+    const navigatorStub = {
+      createHref: (to: string | { pathname?: string }) =>
+        typeof to === "string" ? to : (to.pathname ?? "/"),
+      push: vi.fn(),
+      replace: vi.fn(),
+      go: vi.fn(),
+    };
+
+    const { rerender } = render(
+      <QueryWrapper>
+        <Provider store={store}>
+          <TooltipProvider>
+            <Router location="/" navigator={navigatorStub}>
+              <BentoTopCompass />
+            </Router>
+          </TooltipProvider>
+        </Provider>
+      </QueryWrapper>,
+    );
+
+    fireEvent.click(screen.getByTestId("bento-device-preview-mobile"));
+    expect(store.get(bentoEditModeAtom)).toBe(true);
+    expect(store.get(bentoPreviewDeviceAtom)).toBe("mobile");
+
+    rerender(
+      <QueryWrapper>
+        <Provider store={store}>
+          <TooltipProvider>
+            <Router location="/projects/proj_alpha" navigator={navigatorStub}>
+              <BentoTopCompass />
+            </Router>
+          </TooltipProvider>
+        </Provider>
+      </QueryWrapper>,
+    );
+
+    expect(store.get(bentoPreviewDeviceAtom)).toBeNull();
+    expect(store.get(bentoEditModeAtom)).toBe(true);
+
+    fireEvent.click(screen.getByTestId("bento-device-preview-tablet"));
+    expect(store.get(bentoPreviewDeviceAtom)).toBe("tablet");
+
+    rerender(
+      <QueryWrapper>
+        <Provider store={store}>
+          <TooltipProvider>
+            <Router
+              location="/projects/proj_alpha/threads/thr_1"
+              navigator={navigatorStub}
+            >
+              <BentoTopCompass />
+            </Router>
+          </TooltipProvider>
+        </Provider>
+      </QueryWrapper>,
+    );
+
+    expect(store.get(bentoEditModeAtom)).toBe(false);
+    expect(store.get(bentoPreviewDeviceAtom)).toBeNull();
   });
 });

@@ -196,6 +196,45 @@ export const pluginScheduleEntrySchema = z.object({
   lastError: z.string().nullable(),
 });
 
+export const pluginBentoScopeSchema = z.enum(["office", "project", "session"]);
+
+export const pluginBentoMobilePrioritySchema = z.union([
+  z.literal(1),
+  z.literal(2),
+  z.literal(3),
+  z.literal(4),
+  z.literal("hidden"),
+]);
+
+export const pluginBentoWidgetCatalogEntrySchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  description: z.string().optional(),
+  icon: z.string().optional(),
+  scopes: z.array(pluginBentoScopeSchema),
+  projectIds: z.array(z.string()).optional(),
+  sizes: z.array(z.tuple([z.number().int().positive(), z.number().int().positive()])).optional(),
+  minCols: z.number().int().positive().optional(),
+  minRows: z.number().int().positive().optional(),
+  mobilePriority: pluginBentoMobilePrioritySchema.optional(),
+  mobileSize: z.tuple([z.number().int().min(1).max(2), z.number().int().positive()]).optional(),
+  openTarget: z.string().optional(),
+});
+export type PluginBentoWidgetCatalogEntry = z.infer<
+  typeof pluginBentoWidgetCatalogEntrySchema
+>;
+
+export const pluginNavPanelCatalogEntrySchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  icon: z.string().optional(),
+  path: z.string(),
+  hideFromNavigation: z.boolean().optional(),
+});
+export type PluginNavPanelCatalogEntry = z.infer<
+  typeof pluginNavPanelCatalogEntrySchema
+>;
+
 export const pluginAppStateSchema = z.object({
   hasApp: z.boolean(),
   bundle: z
@@ -211,6 +250,8 @@ export const pluginAppStateSchema = z.object({
       staticChunkUrls: z.array(z.string()),
       lazyChunkUrls: z.array(z.string()),
       lazyRuntimeSlots: z.array(z.string()),
+      bentoWidgets: z.array(pluginBentoWidgetCatalogEntrySchema).optional(),
+      navPanels: z.array(pluginNavPanelCatalogEntrySchema).optional(),
     })
     .nullable(),
 });

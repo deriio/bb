@@ -6,7 +6,8 @@ import {
 } from "@get-bb/plugin-sdk";
 import type { ComposerDraft } from "@get-bb/plugin-sdk";
 import {
-  promptLibraryRpcContract,
+  promptLibraryPrivateRpcContract,
+  promptLibraryPublicRpcContract,
   promptTitleSchema,
   type PromptRow,
   type SearchPromptsInput,
@@ -281,8 +282,19 @@ export default function promptLibraryPlugin(bb: BbPluginApi): void {
     return { id, title };
   }
 
-  bb.rpc.register(promptLibraryRpcContract, {
-    search,
+  bb.rpc.register(
+    promptLibraryPublicRpcContract,
+    {
+      search,
+    },
+    {
+      experimental_discoverable: true,
+      experimental_description:
+        "Read-only search over starred and recent prompts.",
+    },
+  );
+
+  bb.rpc.register(promptLibraryPrivateRpcContract, {
     star: ({ prompt, title }) => ({
       id: star({ text: prompt.text, mentions: prompt.mentions }, title).id,
     }),

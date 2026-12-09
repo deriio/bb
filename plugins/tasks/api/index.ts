@@ -23,6 +23,8 @@ import { displayName } from "../shared/display-name";
 import { errorMessage } from "../shared/errors";
 import { isSideChatShapedThread } from "../shared/side-chat";
 import {
+  tasksPrivateRpcContract,
+  tasksPublicReadRpcContract,
   tasksRpcContract,
   type Attachment as AttachmentMetadata,
   type SidebarProjectSummary,
@@ -1335,7 +1337,58 @@ export function registerHandlers(
 }
 
 export function registerTasksApi(bb: BbPluginApi, store: TasksApiStore): void {
-  bb.rpc.register(tasksRpcContract, registerHandlers(bb, store));
+  const {
+    listFolders,
+    listProjects,
+    getTask,
+    getTaskByKey,
+    listTasks,
+    listAllTasks,
+    listLabels,
+    labelsByProject,
+    listComments,
+    listAttachments,
+    listTaskThreads,
+    listTaskCardMeta,
+    listTaskPullRequests,
+    listPresets,
+    listMachines,
+    searchThreads,
+    listBbProjects,
+    sidebarOpenTaskCount,
+    sidebarSummary,
+    ...privateHandlers
+  } = registerHandlers(bb, store);
+  const publicHandlers: PluginRpcHandlers<typeof tasksPublicReadRpcContract> = {
+    listFolders,
+    listProjects,
+    getTask,
+    getTaskByKey,
+    listTasks,
+    listAllTasks,
+    listLabels,
+    labelsByProject,
+    listComments,
+    listAttachments,
+    listTaskThreads,
+    listTaskCardMeta,
+    listTaskPullRequests,
+    listPresets,
+    listMachines,
+    searchThreads,
+    listBbProjects,
+    sidebarOpenTaskCount,
+    sidebarSummary,
+  };
+  const checkedPrivateHandlers: PluginRpcHandlers<
+    typeof tasksPrivateRpcContract
+  > = privateHandlers;
+  bb.rpc.register(tasksPublicReadRpcContract, publicHandlers, {
+    experimental_discoverable: true,
+    experimental_description:
+      "Read-only tasks, projects, folders, labels, comments, and sidebar summaries.",
+  });
+  bb.rpc.register(tasksPrivateRpcContract, checkedPrivateHandlers);
   bb.rpc.experimental_whileWatched("listTaskPullRequests", (read, signal) => {
     if (!("input" in read)) return;
     const { taskId } = tasksRpcContract.listTaskPullRequests.input.parse(

@@ -1,10 +1,16 @@
 import { atom } from "jotai";
+import {
+  DEFAULT_OFFICE_DEVICE_LAYOUTS,
+  OFFICE_SCOPE_KEY,
+  updateSingleDevicePlacements,
+  type BentoDeviceLayoutsMap,
+  type BentoDeviceProfile,
+  type BentoLayoutState,
+  type BentoTilePlacement,
+  type BentoWidgetSizingMeta,
+} from "@bb/domain/bento";
 import { createSyncedPreferenceAtom } from "@/lib/ui-preferences/synced-preference-atom";
 import { bentoWorkspaceEnabledAtom } from "./enabled-atom";
-import {
-  DEFAULT_OFFICE_TIER_LAYOUTS,
-  OFFICE_SCOPE_KEY,
-} from "./office-catalog";
 import {
   bentoFavoriteProjectIdsAtom,
   bentoOrchestratorThreadsAtom,
@@ -14,11 +20,6 @@ import {
   type BentoOrchestratorThreadsState,
 } from "./stage-atoms";
 import type { ProjectPresetId } from "./project-presets";
-import type {
-  BentoLayoutState,
-  BentoTier,
-  BentoTilePlacement,
-} from "./types";
 
 export {
   bentoFavoriteProjectIdsAtom,
@@ -31,10 +32,12 @@ export {
 
 export const bentoEditModeAtom = atom<boolean>(false);
 
-export const bentoActiveTierAtom = atom<BentoTier>("md8");
+export const bentoActiveDeviceAtom = atom<BentoDeviceProfile>("desktop");
+
+export const bentoPreviewDeviceAtom = atom<BentoDeviceProfile | null>(null);
 
 export const DEFAULT_BENTO_LAYOUTS: BentoLayoutState = {
-  [OFFICE_SCOPE_KEY]: DEFAULT_OFFICE_TIER_LAYOUTS,
+  [OFFICE_SCOPE_KEY]: DEFAULT_OFFICE_DEVICE_LAYOUTS,
 };
 
 export const bentoLayoutsAtom = createSyncedPreferenceAtom(
@@ -59,29 +62,28 @@ export const bentoProjectPresetsAtom = createSyncedPreferenceAtom(
   ),
 );
 
-export function updateScopeTierPlacements(
+export function updateScopeDevicePlacements(
   state: BentoLayoutState,
   scopeKey: string,
-  tier: BentoTier,
+  defaultLayouts: BentoDeviceLayoutsMap,
+  widgetsById: ReadonlyMap<string, Partial<BentoWidgetSizingMeta>>,
+  device: BentoDeviceProfile,
   placements: BentoTilePlacement[],
 ): BentoLayoutState {
-  const existingScope = state[scopeKey] ?? {};
-  return {
-    ...state,
-    [scopeKey]: {
-      ...existingScope,
-      [tier]: placements.map((placement, index) => ({
-        ...placement,
-        order: index,
-      })),
-    },
-  };
+  return updateSingleDevicePlacements(
+    state,
+    scopeKey,
+    defaultLayouts,
+    widgetsById,
+    device,
+    placements,
+  );
 }
 
 export function resetOfficeLayouts(state: BentoLayoutState): BentoLayoutState {
   return {
     ...state,
-    [OFFICE_SCOPE_KEY]: DEFAULT_OFFICE_TIER_LAYOUTS,
+    [OFFICE_SCOPE_KEY]: DEFAULT_OFFICE_DEVICE_LAYOUTS,
   };
 }
 

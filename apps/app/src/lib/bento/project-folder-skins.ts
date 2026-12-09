@@ -1,6 +1,10 @@
-import { atomWithStorage } from "jotai/utils";
 import type { CSSProperties } from "react";
-import { createLocalStorageSyncStorage } from "@/lib/browser-storage";
+import { isSafeBentoMediaUrl } from "@bb/domain/bento";
+import {
+  createLastKnownLocalStorageStore,
+  createMigratingLegacyStore,
+} from "@/lib/bento/stage-atoms";
+import { createSyncedPreferenceAtom } from "@/lib/ui-preferences/synced-preference-atom";
 
 export interface ProjectFolderSkin {
   presetId?: string;
@@ -184,7 +188,7 @@ export function normalizeProjectFolderSkin(raw: unknown): ProjectFolderSkin | nu
   }
   if (
     typeof candidate.customImageUrl === "string" &&
-    candidate.customImageUrl.startsWith("data:image/")
+    isSafeBentoMediaUrl(candidate.customImageUrl, { allowExternalHttp: false })
   ) {
     next.customImageUrl = candidate.customImageUrl;
   }
@@ -212,27 +216,25 @@ export function normalizeProjectFolderSkinsMap(
   return result;
 }
 
-const bentoProjectFolderSkinsStorage = createLocalStorageSyncStorage<
-  Record<string, ProjectFolderSkin>
->({
-  parse: (storedValue, initialValue) => {
-    if (storedValue === null) return initialValue;
-    try {
-      return normalizeProjectFolderSkinsMap(JSON.parse(storedValue));
-    } catch {
-      return initialValue;
-    }
-  },
-  serialize: (value) => JSON.stringify(value),
-});
+function parseProjectFolderSkinsMap(
+  raw: unknown,
+): Record<string, ProjectFolderSkin> | null {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    return null;
+  }
+  return normalizeProjectFolderSkinsMap(raw);
+}
 
-export const bentoProjectFolderSkinsAtom = atomWithStorage<
-  Record<string, ProjectFolderSkin>
->(
-  "bb.bento.projectFolderSkins.v1",
-  {},
-  bentoProjectFolderSkinsStorage,
-  { getOnInit: true },
+export const bentoProjectFolderSkinsAtom = createSyncedPreferenceAtom(
+  "bento.projectFolderSkins",
+  createLastKnownLocalStorageStore<Record<string, ProjectFolderSkin>>(
+    "bb.bento.projectFolderSkins.v1",
+    parseProjectFolderSkinsMap,
+  ),
+  createMigratingLegacyStore<Record<string, ProjectFolderSkin>>(
+    "bb.bento.projectFolderSkins.v1",
+    parseProjectFolderSkinsMap,
+  ),
 );
 
 export const FOLDER_IMAGE_MAX_EDGE = 320;

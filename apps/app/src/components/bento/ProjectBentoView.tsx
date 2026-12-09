@@ -21,17 +21,16 @@ import {
   bentoEditModeAtom,
   bentoLayoutsAtom,
   bentoOrchestratorThreadsAtom,
-  updateScopeTierPlacements,
+  updateScopeDevicePlacements,
 } from "@/lib/bento/atoms";
 import { usePluginBentoWidgets } from "@/lib/bento/plugin-widgets";
 import {
-  DEFAULT_PROJECT_PLACEMENTS_MD8,
-  DEFAULT_PROJECT_TIER_LAYOUTS,
+  DEFAULT_PROJECT_DEVICE_LAYOUTS,
   getProjectScopeKey,
   PROJECT_WIDGET_META_BY_ID,
 } from "@/lib/bento/project-catalog";
 import type {
-  BentoTier,
+  BentoDeviceProfile,
   BentoTilePlacement,
   BentoWidgetDefinition,
 } from "@/lib/bento/types";
@@ -525,13 +524,20 @@ export function ProjectBentoView({ projectId }: { projectId: string }) {
     return map;
   }, [pluginWidgets, projectId]);
 
-  const handleUpdateTierPlacements = useCallback(
-    (tier: BentoTier, nextPlacements: BentoTilePlacement[]) => {
+  const handleUpdateDevicePlacements = useCallback(
+    (device: BentoDeviceProfile, nextPlacements: BentoTilePlacement[]) => {
       setLayouts((current) =>
-        updateScopeTierPlacements(current, scopeKey, tier, nextPlacements),
+        updateScopeDevicePlacements(
+          current,
+          scopeKey,
+          DEFAULT_PROJECT_DEVICE_LAYOUTS,
+          widgetsById,
+          device,
+          nextPlacements,
+        ),
       );
     },
-    [scopeKey, setLayouts],
+    [scopeKey, setLayouts, widgetsById],
   );
 
   const handleExpandWidget = useCallback(
@@ -557,28 +563,20 @@ export function ProjectBentoView({ projectId }: { projectId: string }) {
     [navigate, openNewThread, orchestratorThreads.projects, projectId],
   );
 
-  const projectTierLayouts = useMemo(
-    () => ({
-      ...DEFAULT_PROJECT_TIER_LAYOUTS,
-      ...layouts[scopeKey],
-    }),
-    [layouts, scopeKey],
-  );
-
   return (
     <div
       data-testid="project-bento-view"
       data-project-id={projectId}
-      className="bb-bento-shell min-h-0 flex-1 overflow-y-auto px-4 py-4 md:px-6 md:py-5"
+      className="bb-bento-shell min-h-0 flex-1 overflow-y-auto px-3 py-3 sm:px-4 sm:py-4 md:px-6 md:py-5"
     >
       <BentoGrid
         scope="project"
         scopeKey={scopeKey}
-        tierLayouts={projectTierLayouts}
-        defaultPlacements={DEFAULT_PROJECT_PLACEMENTS_MD8}
+        scopeLayouts={layouts[scopeKey]}
+        defaultDeviceLayouts={DEFAULT_PROJECT_DEVICE_LAYOUTS}
         widgetsById={widgetsById}
         isEditMode={isEditMode}
-        onUpdateTierPlacements={handleUpdateTierPlacements}
+        onUpdateDevicePlacements={handleUpdateDevicePlacements}
         onExpandWidget={handleExpandWidget}
       />
     </div>

@@ -12,6 +12,8 @@ import {
   dropHostProvidedTailwind,
   findUnnamedPluginRoots,
   keyPluginScopeOnAttribute,
+  type PluginBentoWidgetCatalogEntry,
+  type PluginNavPanelCatalogEntry,
 } from "@bb/plugin-build";
 
 interface PluginArtifactMeta {
@@ -26,6 +28,8 @@ interface PluginArtifactMeta {
   };
   runtimeSlots?: string[];
   chunks?: PluginAppChunkMeta;
+  bentoWidgets?: PluginBentoWidgetCatalogEntry[];
+  navPanels?: PluginNavPanelCatalogEntry[];
 }
 
 interface PluginAppChunkMeta {
@@ -51,6 +55,8 @@ interface PluginAppBundleInfo {
   staticChunkUrls: string[];
   lazyChunkUrls: string[];
   lazyRuntimeSlots: string[];
+  bentoWidgets?: PluginBentoWidgetCatalogEntry[];
+  navPanels?: PluginNavPanelCatalogEntry[];
 }
 
 interface PluginAppState {
@@ -277,6 +283,8 @@ function parsePluginArtifactMeta(raw: string): PluginArtifactMetaParseResult {
   }
   const chunks = parsePluginAppChunkMeta(meta);
   if (typeof chunks === "string") return { meta: null, error: chunks };
+  const bentoWidgets = parseBentoWidgetCatalogEntries(meta.bentoWidgets);
+  const navPanels = parseNavPanelCatalogEntries(meta.navPanels);
   const authoritativeKeys = [
     "artifactFormatVersion",
     "pluginId",
@@ -296,6 +304,8 @@ function parsePluginArtifactMeta(raw: string): PluginArtifactMetaParseResult {
         sdkMajor: meta.sdkMajor,
         sdkVersion: meta.sdkVersion,
         ...(runtimeSlots !== undefined ? { runtimeSlots } : {}),
+        ...(bentoWidgets !== undefined ? { bentoWidgets } : {}),
+        ...(navPanels !== undefined ? { navPanels } : {}),
       },
       error: null,
     };
@@ -362,9 +372,129 @@ function parsePluginArtifactMeta(raw: string): PluginArtifactMetaParseResult {
       },
       ...(runtimeSlots !== undefined ? { runtimeSlots } : {}),
       ...(chunks !== undefined ? { chunks } : {}),
+      ...(bentoWidgets !== undefined ? { bentoWidgets } : {}),
+      ...(navPanels !== undefined ? { navPanels } : {}),
     },
     error: null,
   };
+}
+
+function isPositiveInt(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 1;
+}
+
+function parseBentoWidgetCatalogEntries(
+  value: unknown,
+): PluginBentoWidgetCatalogEntry[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const entries: PluginBentoWidgetCatalogEntry[] = [];
+  for (const item of value) {
+    if (typeof item !== "object" || item === null || Array.isArray(item)) continue;
+    const raw = item as Record<string, unknown>;
+    if (
+      typeof raw.id !== "string" ||
+      raw.id.length === 0 ||
+      typeof raw.title !== "string" ||
+      raw.title.length === 0 ||
+      !Array.isArray(raw.scopes) ||
+      raw.scopes.length === 0 ||
+      !raw.scopes.every(
+        (scope) => scope === "office" || scope === "project" || scope === "session",
+      )
+    ) {
+      continue;
+    }
+    const entry: PluginBentoWidgetCatalogEntry = {
+      id: raw.id,
+      title: raw.title,
+      scopes: raw.scopes as PluginBentoWidgetCatalogEntry["scopes"],
+    };
+    if (typeof raw.description === "string" && raw.description.length > 0) {
+      entry.description = raw.description;
+    }
+    if (typeof raw.icon === "string" && raw.icon.length > 0) {
+      entry.icon = raw.icon;
+    }
+    if (
+      Array.isArray(raw.projectIds) &&
+      raw.projectIds.length > 0 &&
+      raw.projectIds.every((id) => typeof id === "string" && id.length > 0)
+    ) {
+      entry.projectIds = raw.projectIds;
+    }
+    if (
+      Array.isArray(raw.sizes) &&
+      raw.sizes.length > 0 &&
+      raw.sizes.every(
+        (pair) =>
+          Array.isArray(pair) &&
+          pair.length === 2 &&
+          isPositiveInt(pair[0]) &&
+          isPositiveInt(pair[1]),
+      )
+    ) {
+      entry.sizes = raw.sizes.map((pair) => [pair[0], pair[1]] as [number, number]);
+    }
+    if (isPositiveInt(raw.minCols)) entry.minCols = raw.minCols;
+    if (isPositiveInt(raw.minRows)) entry.minRows = raw.minRows;
+    if (
+      raw.mobilePriority === 1 ||
+      raw.mobilePriority === 2 ||
+      raw.mobilePriority === 3 ||
+      raw.mobilePriority === 4 ||
+      raw.mobilePriority === "hidden"
+    ) {
+      entry.mobilePriority = raw.mobilePriority;
+    }
+    if (
+      Array.isArray(raw.mobileSize) &&
+      raw.mobileSize.length === 2 &&
+      isPositiveInt(raw.mobileSize[0]) &&
+      raw.mobileSize[0] <= 2 &&
+      isPositiveInt(raw.mobileSize[1])
+    ) {
+      entry.mobileSize = [raw.mobileSize[0], raw.mobileSize[1]];
+    }
+    if (typeof raw.openTarget === "string" && raw.openTarget.length > 0) {
+      entry.openTarget = raw.openTarget;
+    }
+    entries.push(entry);
+  }
+  return entries.length > 0 ? entries : undefined;
+}
+
+function parseNavPanelCatalogEntries(
+  value: unknown,
+): PluginNavPanelCatalogEntry[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const entries: PluginNavPanelCatalogEntry[] = [];
+  for (const item of value) {
+    if (typeof item !== "object" || item === null || Array.isArray(item)) continue;
+    const raw = item as Record<string, unknown>;
+    if (
+      typeof raw.id !== "string" ||
+      raw.id.length === 0 ||
+      typeof raw.title !== "string" ||
+      raw.title.length === 0 ||
+      typeof raw.path !== "string" ||
+      raw.path.length === 0
+    ) {
+      continue;
+    }
+    const entry: PluginNavPanelCatalogEntry = {
+      id: raw.id,
+      title: raw.title,
+      path: raw.path,
+    };
+    if (typeof raw.icon === "string" && raw.icon.length > 0) {
+      entry.icon = raw.icon;
+    }
+    if (typeof raw.hideFromNavigation === "boolean") {
+      entry.hideFromNavigation = raw.hideFromNavigation;
+    }
+    entries.push(entry);
+  }
+  return entries.length > 0 ? entries : undefined;
 }
 
 const PLUGIN_APP_CHUNK_FILE_PATTERN = new RegExp(
@@ -559,6 +689,10 @@ export async function loadPluginAppBundle(
           .filter((file) => !chunkMeta.entryFiles.includes(file))
           .map(assetUrl),
         lazyRuntimeSlots: chunkMeta.runtimeSlots,
+        ...(meta.bentoWidgets !== undefined
+          ? { bentoWidgets: meta.bentoWidgets }
+          : {}),
+        ...(meta.navPanels !== undefined ? { navPanels: meta.navPanels } : {}),
       },
     },
     assets: {

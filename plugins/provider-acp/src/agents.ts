@@ -55,6 +55,7 @@ export const customAcpAgentSchema = z
     nativeSkillRoots: launchSpecFields.nativeSkillRoots,
     permissionCli: launchSpecFields.permissionCli,
     supportsManualCompaction: z.boolean().default(false),
+    fork: z.enum(["none", "tip"]).optional(),
     providerUsage: z.boolean().optional(),
   })
   .strict();
@@ -100,7 +101,10 @@ export function customAcpAgentDefinition(
       ? { modelCatalogScope: "workspace" as const }
       : {}),
     visibility: "always",
-    fork: "none",
+    fork:
+      agent.fork ??
+      shipped?.fork ??
+      (agent.dialect === "antigravity" ? "tip" : "none"),
     supportsManualCompaction: agent.supportsManualCompaction,
   };
 }

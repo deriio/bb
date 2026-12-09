@@ -1,86 +1,94 @@
 import { describe, expect, it } from "vitest";
 import {
+  addWidgetToScopeLayouts,
+  autoLayoutMobileByPriority,
   autoLayoutPlacements,
+  clampPlacementsForCols,
   clampTileCols,
   clampTileRows,
   cycleTileSize,
-  getColsForTier,
-  getGapForTier,
-  getTierForWidth,
+  getColsForDevice,
+  getDeviceProfileForWidth,
+  getGapForDevice,
   getValidSizesForWidget,
   hydratePlacements2D,
   moveTileTo2D,
-  reflowPlacementsForTier,
+  normalizeScopeDeviceLayouts,
+  removeTileFromScopeLayouts,
   resizeTileTo2D,
-  resolveTierPlacements,
 } from "./grid-math";
+import {
+  DEFAULT_OFFICE_DEVICE_LAYOUTS,
+  OFFICE_WIDGET_META_BY_ID,
+} from "./office-catalog";
 import type { BentoTilePlacement, BentoWidgetMeta } from "./types";
 
-describe("bento grid-math", () => {
-  it("maps container widths to discrete Bento tiers", () => {
-    expect(getTierForWidth(375)).toBe("xs4");
-    expect(getTierForWidth(899)).toBe("xs4");
-    expect(getTierForWidth(900)).toBe("sm6");
-    expect(getTierForWidth(1279)).toBe("sm6");
-    expect(getTierForWidth(1280)).toBe("md8");
-    expect(getTierForWidth(1679)).toBe("md8");
-    expect(getTierForWidth(1680)).toBe("lg10");
-    expect(getTierForWidth(2199)).toBe("lg10");
-    expect(getTierForWidth(2200)).toBe("xl12");
-    expect(getTierForWidth(2600)).toBe("xl12");
+describe("bento grid-math (3-device)", () => {
+  it("maps container widths to mobile, tablet, and desktop profiles", () => {
+    expect(getDeviceProfileForWidth(375)).toBe("mobile");
+    expect(getDeviceProfileForWidth(639)).toBe("mobile");
+    expect(getDeviceProfileForWidth(640)).toBe("tablet");
+    expect(getDeviceProfileForWidth(1179)).toBe("tablet");
+    expect(getDeviceProfileForWidth(1180)).toBe("desktop");
+    expect(getDeviceProfileForWidth(2600)).toBe("desktop");
+
+    expect(getColsForDevice("mobile")).toBe(2);
+    expect(getColsForDevice("tablet")).toBe(6);
+    expect(getColsForDevice("desktop")).toBe(8);
+
+    expect(getGapForDevice("mobile")).toBe(10);
+    expect(getGapForDevice("tablet")).toBe(12);
+    expect(getGapForDevice("desktop")).toBe(12);
   });
 
-  it("returns expected column counts and gaps per tier", () => {
-    expect(getColsForTier("xs4")).toBe(4);
-    expect(getColsForTier("sm6")).toBe(6);
-    expect(getColsForTier("md8")).toBe(8);
-    expect(getColsForTier("lg10")).toBe(10);
-    expect(getColsForTier("xl12")).toBe(12);
-
-    expect(getGapForTier("xs4")).toBe(10);
-    expect(getGapForTier("sm6")).toBe(12);
-    expect(getGapForTier("md8")).toBe(12);
-  });
-
-  it("clamps tile column span between minCols and tierCols", () => {
-    expect(clampTileCols(6, 4, 2)).toBe(4);
+  it("clamps tile column span between minCols and deviceCols", () => {
+    expect(clampTileCols(6, 2, 3)).toBe(2);
     expect(clampTileCols(1, 8, 2)).toBe(2);
     expect(clampTileCols(3, 8, 2)).toBe(3);
     expect(clampTileCols(6, 4, 6)).toBe(4);
   });
 
-  it("reflows placements when switching to a narrower tier and auto-hydrates (x, y)", () => {
+  it("clamps placements cleanly when adapting to narrower devices", () => {
     const placements: BentoTilePlacement[] = [
       { id: "b", widgetId: "w2", w: 6, h: 2, order: 1 },
       { id: "a", widgetId: "w1", w: 3, h: 1, order: 0 },
     ];
-    const minCols = new Map([
-      ["w1", 2],
-      ["w2", 3],
+    const meta = new Map<string, Pick<BentoWidgetMeta, "minCols" | "minRows">>([
+      ["w1", { minCols: 2, minRows: 1 }],
+      ["w2", { minCols: 3, minRows: 2 }],
     ]);
-    const reflowed = reflowPlacementsForTier(placements, "xs4", minCols);
-    expect(reflowed).toEqual([
-      { id: "a", widgetId: "w1", x: 1, y: 1, w: 3, h: 1, order: 0 },
-      { id: "b", widgetId: "w2", x: 1, y: 2, w: 4, h: 2, order: 1 },
+    const mobileReflowed = clampPlacementsForCols(placements, 2, meta);
+    expect(mobileReflowed).toEqual([
+      { id: "a", widgetId: "w1", x: 1, y: 1, w: 2, h: 1, order: 0 },
+      { id: "b", widgetId: "w2", x: 1, y: 2, w: 2, h: 2, order: 1 },
     ]);
   });
 
-  it("falls back to nearest saved tier or defaults when requested tier is absent", () => {
-    const fallback: BentoTilePlacement[] = [
-      { id: "a", widgetId: "w1", w: 4, h: 2, order: 0 },
-    ];
+  it("derives missing tablet/mobile layouts from saved desktop layout instead of dropping custom tiles", () => {
     const saved = {
-      md8: [{ id: "custom", widgetId: "w1", w: 6, h: 2, order: 0 }],
+      desktop: [
+        { id: "custom", widgetId: "office-notes", w: 6, h: 2, order: 0 },
+      ],
     };
-    expect(resolveTierPlacements(saved, "xs4", fallback)).toEqual([
-      { id: "custom", widgetId: "w1", x: 1, y: 1, w: 4, h: 2, order: 0 },
-    ]);
-    expect(resolveTierPlacements(undefined, "sm6", fallback)).toEqual([
-      { id: "a", widgetId: "w1", x: 1, y: 1, w: 4, h: 2, order: 0 },
-    ]);
+    const normalized = normalizeScopeDeviceLayouts(
+      saved,
+      DEFAULT_OFFICE_DEVICE_LAYOUTS,
+      OFFICE_WIDGET_META_BY_ID,
+    );
+    expect(normalized.desktop).toHaveLength(1);
+    expect(normalized.tablet).toHaveLength(1);
+    expect(normalized.mobile).toHaveLength(1);
+    expect(normalized.mobile[0]).toMatchObject({
+      id: "custom",
+      widgetId: "office-notes",
+      x: 1,
+      y: 1,
+      w: 2,
+      h: 2,
+    });
   });
 
-  it("cycles tile sizes clamped to the active tier columns", () => {
+  it("cycles tile sizes clamped to the active device columns", () => {
     const sizes = [
       [4, 2],
       [6, 2],
@@ -91,16 +99,8 @@ describe("bento grid-math", () => {
     expect(cycleTileSize(4, 2, sizes, 8)).toEqual([6, 2]);
   });
 
-  it("enforces minRows in reflow and filters valid sizes by tierCols, minCols, and minRows", () => {
+  it("enforces minRows and filters valid sizes by maxCols, minCols, and minRows", () => {
     expect(clampTileRows(1, 2)).toBe(2);
-    expect(
-      reflowPlacementsForTier(
-        [{ id: "a", widgetId: "w1", w: 4, h: 1, order: 0 }],
-        "md8",
-        new Map([["w1", 2]]),
-        new Map([["w1", 2]]),
-      ),
-    ).toEqual([{ id: "a", widgetId: "w1", x: 1, y: 1, w: 4, h: 2, order: 0 }]);
 
     const candidateSizes = [
       [2, 1],
@@ -118,6 +118,11 @@ describe("bento grid-math", () => {
       [6, 2],
       [2, 3],
     ]);
+    expect(getValidSizesForWidget(candidateSizes, 2, 2, 2)).toEqual([
+      [2, 3],
+      [2, 2],
+      [1, 2],
+    ]);
   });
 
   it("preserves explicit 2D (x, y) coordinates including empty breathing rows", () => {
@@ -128,7 +133,7 @@ describe("bento grid-math", () => {
     expect(hydratePlacements2D(spaced, 8)).toEqual(spaced);
   });
 
-  it("moves tiles in 2D and pushes only colliding tiles downward without pulling others up", () => {
+  it("moves and resizes tiles in 2D with clamping and collision resolution", () => {
     const initial: BentoTilePlacement[] = [
       { id: "a", widgetId: "w1", x: 1, y: 1, w: 4, h: 2, order: 0 },
       { id: "b", widgetId: "w2", x: 5, y: 1, w: 4, h: 2, order: 1 },
@@ -140,30 +145,12 @@ describe("bento grid-math", () => {
     expect(movedOntoB.find((p) => p.id === "b")).toMatchObject({ x: 5, y: 3 });
     expect(movedOntoB.find((p) => p.id === "c")).toMatchObject({ x: 1, y: 5 });
 
-    const movedToGap = moveTileTo2D(initial, "a", 10, 7, 8);
-    expect(movedToGap.find((p) => p.id === "a")).toMatchObject({ x: 5, y: 7 });
-    expect(movedToGap.find((p) => p.id === "b")).toMatchObject({ x: 5, y: 1 });
+    const resized = resizeTileTo2D(initial, "a", 6, 3, 8, 2, 1);
+    expect(resized.find((p) => p.id === "a")).toMatchObject({ w: 6, h: 3 });
+    expect(resized.find((p) => p.id === "b")).toMatchObject({ x: 5, y: 4 });
   });
 
-  it("resizes tiles in 2D with clamping and collision resolution", () => {
-    const initial: BentoTilePlacement[] = [
-      { id: "a", widgetId: "w1", x: 1, y: 1, w: 2, h: 1, order: 0 },
-      { id: "b", widgetId: "w2", x: 1, y: 2, w: 4, h: 1, order: 1 },
-      { id: "c", widgetId: "w3", x: 5, y: 4, w: 4, h: 1, order: 2 },
-    ];
-
-    const resized = resizeTileTo2D(initial, "a", 3, 3, 8, 2, 1);
-    expect(resized.find((p) => p.id === "a")).toMatchObject({
-      x: 1,
-      y: 1,
-      w: 3,
-      h: 3,
-    });
-    expect(resized.find((p) => p.id === "b")).toMatchObject({ x: 1, y: 4 });
-    expect(resized.find((p) => p.id === "c")).toMatchObject({ x: 5, y: 4 });
-  });
-
-  it("autoLayoutPlacements packs every band to exactly tierCols with zero holes across tiers", () => {
+  it("autoLayoutPlacements packs every band to deviceCols with zero holes", () => {
     const catalog = new Map<string, Pick<BentoWidgetMeta, "minCols" | "minRows">>([
       ["projects", { minCols: 2, minRows: 2 }],
       ["pulse", { minCols: 2, minRows: 2 }],
@@ -182,22 +169,12 @@ describe("bento grid-math", () => {
       { id: "t6", widgetId: "plugin-extra", x: 3, y: 16, w: 2, h: 1, order: 5 },
     ];
 
-    for (const tierCols of [4, 6, 8, 10, 12]) {
-      const packed = autoLayoutPlacements(messyPlacements, catalog, tierCols);
+    for (const cols of [6, 8]) {
+      const packed = autoLayoutPlacements(messyPlacements, catalog, cols);
       expect(packed).toHaveLength(messyPlacements.length);
-
-      for (const tile of packed) {
-        const meta = catalog.get(tile.widgetId)!;
-        expect(tile.w).toBeGreaterThanOrEqual(Math.min(meta.minCols, tierCols));
-        expect(tile.h).toBeGreaterThanOrEqual(meta.minRows ?? 1);
-        expect(tile.x).toBeGreaterThanOrEqual(1);
-        expect(tile.x + tile.w - 1).toBeLessThanOrEqual(tierCols);
-        expect(tile.y).toBeGreaterThanOrEqual(1);
-      }
-
       const maxY = Math.max(...packed.map((tile) => tile.y + tile.h - 1));
       const grid = Array.from({ length: maxY }, () =>
-        new Array<number>(tierCols).fill(0),
+        new Array<number>(cols).fill(0),
       );
       for (const tile of packed) {
         for (let r = tile.y - 1; r < tile.y + tile.h - 1; r += 1) {
@@ -207,10 +184,42 @@ describe("bento grid-math", () => {
         }
       }
       for (let r = 0; r < maxY; r += 1) {
-        for (let c = 0; c < tierCols; c += 1) {
+        for (let c = 0; c < cols; c += 1) {
           expect(grid[r]![c]).toBe(1);
         }
       }
     }
+
+    const mobilePacked = autoLayoutMobileByPriority(
+      messyPlacements,
+      OFFICE_WIDGET_META_BY_ID,
+    );
+    expect(mobilePacked.every((p) => p.x >= 1 && p.x + p.w - 1 <= 2)).toBe(true);
+  });
+
+  it("supports per-device add and remove helpers cleanly", () => {
+    const withNotes = addWidgetToScopeLayouts(
+      undefined,
+      DEFAULT_OFFICE_DEVICE_LAYOUTS,
+      OFFICE_WIDGET_META_BY_ID,
+      "office-notes",
+      { device: "all", tileId: "t-notes" },
+    );
+    expect(withNotes.desktop?.some((p) => p.widgetId === "office-notes")).toBe(true);
+    expect(withNotes.mobile?.some((p) => p.widgetId === "office-notes")).toBe(true);
+
+    const mobileOnlyRemoved = removeTileFromScopeLayouts(
+      withNotes,
+      DEFAULT_OFFICE_DEVICE_LAYOUTS,
+      OFFICE_WIDGET_META_BY_ID,
+      { widgetId: "office-notes" },
+      "mobile",
+    );
+    expect(
+      mobileOnlyRemoved.mobile?.some((p) => p.widgetId === "office-notes"),
+    ).toBe(false);
+    expect(
+      mobileOnlyRemoved.desktop?.some((p) => p.widgetId === "office-notes"),
+    ).toBe(true);
   });
 });

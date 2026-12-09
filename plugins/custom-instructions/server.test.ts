@@ -127,4 +127,221 @@ describe("custom instructions plugin", () => {
       },
     });
   });
+
+  it("registers discoverable RPC methods and supports roles & memory CLI commands", async () => {
+    const fileStore = new Map<string, string>();
+    const { bb, harness } = createFakePluginHost({
+      pluginId: "custom-instructions",
+      sdk: {
+        projects: {
+          get: async ({ projectId }) => ({
+            id: projectId,
+            name: "Demo",
+            sources: [{ hostId: "host-1", path: "/repo/demo", isDefault: true }],
+          }),
+        },
+        files: {
+          read: async ({ path }) => {
+            const content = fileStore.get(path);
+            if (content === undefined) {
+              throw Object.assign(new Error("Not found"), { status: 404 });
+            }
+            return { content, contentEncoding: "utf8" };
+          },
+          write: async ({ path, content }) => {
+            fileStore.set(path, content);
+            return { ok: true };
+          },
+        },
+      },
+    });
+    await plugin(bb);
+
+    const publishedMethods =
+      harness.registrations.experimental_publishedRpcMethods.map(
+        (m) => m.method,
+      );
+    expect(publishedMethods).toContain("getProjectMemory");
+    expect(publishedMethods).toContain("listRoles");
+    expect(publishedMethods).toContain("getThreadRole");
+    expect(publishedMethods).not.toContain("saveProjectMemoryFile");
+    expect(publishedMethods).not.toContain("clearProjectMemory");
+
+    const savedRole = await harness.runCli([
+      "roles",
+      "save",
+      "--id",
+      "release-mgr",
+      "--name",
+      "Release Manager",
+      "--tagline",
+      "Ships safely",
+      "--instructions",
+      "Verify changelog first.",
+      "--skills",
+      "git,tasks",
+      "--json",
+    ]);
+    expect(savedRole.exitCode, savedRole.stderr).toBe(0);
+    expect(JSON.parse(savedRole.stdout)).toMatchObject({
+      role: {
+        id: "release-mgr",
+        name: "Release Manager",
+        skills: ["git", "tasks"],
+      },
+    });
+
+    const listedRoles = await harness.runCli(["roles", "list", "--json"]);
+    expect(listedRoles.exitCode).toBe(0);
+    expect(
+      (JSON.parse(listedRoles.stdout) as { roles: Array<{ id: string }> }).roles.some(
+        (r) => r.id === "release-mgr",
+      ),
+    ).toBe(true);
+
+    const deletedRole = await harness.runCli([
+      "roles",
+      "delete",
+      "release-mgr",
+      "--json",
+    ]);
+    expect(deletedRole.exitCode).toBe(0);
+    expect(
+      (JSON.parse(deletedRole.stdout) as { roles: Array<{ id: string }> }).roles.some(
+        (r) => r.id === "release-mgr",
+      ),
+    ).toBe(false);
+
+    const inited = await harness.runCli([
+      "memory",
+      "init",
+      "--project",
+      "proj_demo",
+      "--goal",
+      "Build self-extending workspace",
+      "--phase",
+      "Block B",
+      "--json",
+    ]);
+    expect(inited.exitCode, inited.stderr).toBe(0);
+    expect(JSON.parse(inited.stdout)).toMatchObject({
+      projectId: "proj_demo",
+      goal: "Build self-extending workspace",
+      phase: "Block B",
+      filesPresent: { anchor: true, plan: true, decisions: true },
+    });
+
+    const anchored = await harness.runCli([
+      "memory",
+      "anchor",
+      "--project",
+      "proj_demo",
+      "--goal",
+      "Updated goal",
+      "--phase",
+      "Block C",
+      "--json",
+    ]);
+    expect(anchored.exitCode).toBe(0);
+    expect(JSON.parse(anchored.stdout)).toMatchObject({
+      goal: "Updated goal",
+      phase: "Block C",
+    });
+
+    const setPlan = await harness.runCli([
+      "memory",
+      "set",
+      "--project",
+      "proj_demo",
+      "--file",
+      "plan",
+      "--content",
+      "# Custom Plan\n- [x] Done\n",
+      "--json",
+    ]);
+    expect(setPlan.exitCode).toBe(0);
+
+    const got = await harness.runCli([
+      "memory",
+      "get",
+      "--project",
+      "proj_demo",
+      "--json",
+    ]);
+    expect(got.exitCode).toBe(0);
+    expect(JSON.parse(got.stdout)).toMatchObject({
+      goal: "Updated goal",
+      phase: "Block C",
+      planContent: "# Custom Plan\n- [x] Done\n",
+    });
+  });
+
+  it("protects built-in roles from overwrite or deletion and reports missing custom roles", async () => {
+    const { bb, harness } = createFakePluginHost({
+      pluginId: "custom-instructions",
+    });
+    await plugin(bb);
+
+    const overwriteBuiltin = await harness.runCli([
+      "roles",
+      "save",
+      "--id",
+      "partner",
+      "--name",
+      "Fake",
+      "--json",
+    ]);
+    expect(overwriteBuiltin.exitCode).toBe(1);
+    expect(JSON.parse(overwriteBuiltin.stdout)).toMatchObject({
+      ok: false,
+      error: {
+        code: "builtin_role_readonly",
+      },
+    });
+
+    const listedAfterOverwrite = await harness.runCli([
+      "roles",
+      "list",
+      "--json",
+    ]);
+    expect(listedAfterOverwrite.exitCode).toBe(0);
+    const partnerRole = (
+      JSON.parse(listedAfterOverwrite.stdout) as {
+        roles: Array<{ id: string; name: string; builtin: boolean }>;
+      }
+    ).roles.find((r) => r.id === "partner");
+    expect(partnerRole).toMatchObject({
+      id: "partner",
+      name: "Партнёр / Стратег",
+      builtin: true,
+    });
+
+    const deleteBuiltin = await harness.runCli([
+      "roles",
+      "delete",
+      "partner",
+      "--json",
+    ]);
+    expect(deleteBuiltin.exitCode).toBe(1);
+    expect(JSON.parse(deleteBuiltin.stdout)).toMatchObject({
+      ok: false,
+      error: {
+        code: "builtin_role_readonly",
+      },
+    });
+
+    const deleteMissing = await harness.runCli([
+      "roles",
+      "delete",
+      "nonexistent",
+      "--json",
+    ]);
+    expect(deleteMissing.exitCode).toBe(1);
+    expect(JSON.parse(deleteMissing.stdout)).toMatchObject({
+      ok: false,
+      error: {
+        code: "role_not_found",
+      },
+    });
+  });
 });

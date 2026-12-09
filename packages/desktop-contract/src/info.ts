@@ -34,6 +34,24 @@ export const bbDesktopWindowStateSchema = z
   .strict();
 export type BbDesktopWindowState = z.infer<typeof bbDesktopWindowStateSchema>;
 
+export const bbDesktopThermalStateSchema = z.enum([
+  "nominal",
+  "fair",
+  "serious",
+  "critical",
+  "unknown",
+]);
+export type BbDesktopThermalState = z.infer<typeof bbDesktopThermalStateSchema>;
+
+export const bbDesktopPowerStateSchema = z
+  .object({
+    onBattery: z.boolean(),
+    lowPowerMode: z.boolean(),
+    thermalState: bbDesktopThermalStateSchema,
+  })
+  .strict();
+export type BbDesktopPowerState = z.infer<typeof bbDesktopPowerStateSchema>;
+
 export const bbDesktopThemeSchema = z.enum(["system", "light", "dark"]);
 export type BbDesktopTheme = z.infer<typeof bbDesktopThemeSchema>;
 
@@ -59,6 +77,9 @@ export type BbDesktopInfoChangeHandler = (info: BbDesktopInfo) => void;
 export type BbDesktopInfoUnsubscribe = () => void;
 export type BbDesktopWindowStateChangeHandler = (
   state: BbDesktopWindowState,
+) => void;
+export type BbDesktopPowerStateChangeHandler = (
+  state: BbDesktopPowerState,
 ) => void;
 export type BbDesktopZoomChangeHandler = (zoomFactor: number) => void;
 export type BbDesktopOpenNewTabHandler = () => void;
@@ -89,12 +110,16 @@ export interface BbDesktopApi extends BbDesktopInfo {
   focusWindow?(): void;
   setAttentionThreads?(threads: BbDesktopAttentionThreads): void;
   getWindowState?(): Promise<BbDesktopWindowState>;
+  getPowerState?(): Promise<BbDesktopPowerState>;
   installUpdate(): Promise<void>;
   macosTrafficLightInset?: number;
   macosTrafficLightTopInset?: number;
   onChange(listener: BbDesktopInfoChangeHandler): BbDesktopInfoUnsubscribe;
   onWindowStateChange?(
     listener: BbDesktopWindowStateChangeHandler,
+  ): BbDesktopInfoUnsubscribe;
+  onPowerStateChange?(
+    listener: BbDesktopPowerStateChangeHandler,
   ): BbDesktopInfoUnsubscribe;
   onZoomChange?(listener: BbDesktopZoomChangeHandler): BbDesktopInfoUnsubscribe;
   zoom?(command: BbDesktopZoomCommand): void;

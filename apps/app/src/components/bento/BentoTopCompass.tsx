@@ -36,45 +36,45 @@ import {
   shouldUseMacosDesktopChrome,
 } from "@/lib/bb-desktop";
 import {
-  bentoActiveTierAtom,
+  bentoActiveDeviceAtom,
   bentoEditModeAtom,
   bentoFavoriteProjectIdsAtom,
   bentoLayoutsAtom,
+  bentoPreviewDeviceAtom,
   bentoProjectPresetsAtom,
   bentoSessionStageAtom,
   bentoWorkspaceEnabledAtom,
   resetScopeLayouts,
-  updateScopeTierPlacements,
+  updateScopeDevicePlacements,
 } from "@/lib/bento/atoms";
 import { isBentoComposeLocation } from "@/lib/bento/compose-route";
 import {
+  addWidgetToScopeLayouts,
+  autoLayoutMobileByPriority,
   autoLayoutPlacements,
-  clampTileCols,
-  clampTileRows,
-  getColsForTier,
-  hydratePlacements2D,
-  resolveTierPlacements,
+  getColsForDevice,
+  normalizeScopeDeviceLayouts,
+  removeTileFromScopeLayouts,
 } from "@/lib/bento/grid-math";
 import {
-  DEFAULT_OFFICE_PLACEMENTS_MD8,
+  DEFAULT_OFFICE_DEVICE_LAYOUTS,
   OFFICE_SCOPE_KEY,
   OFFICE_WIDGET_CATALOG,
 } from "@/lib/bento/office-catalog";
 import { usePluginBentoWidgets } from "@/lib/bento/plugin-widgets";
 import {
-  DEFAULT_PROJECT_PLACEMENTS_MD8,
-  DEFAULT_PROJECT_TIER_LAYOUTS,
+  DEFAULT_PROJECT_DEVICE_LAYOUTS,
   getProjectScopeKey,
   PROJECT_WIDGET_CATALOG,
 } from "@/lib/bento/project-catalog";
 import {
-  buildProjectPresetPlacements,
+  buildProjectPresetDeviceLayouts,
   PROJECT_WORKSPACE_PRESETS,
   type ProjectPresetId,
 } from "@/lib/bento/project-presets";
 import { setSessionMode } from "@/lib/bento/session-stage";
 import { useResolvedBentoSessionMode } from "@/lib/bento/useResolvedBentoSessionMode";
-import type { BentoWidgetMeta } from "@/lib/bento/types";
+import type { BentoDeviceProfile, BentoWidgetMeta } from "@/lib/bento/types";
 import { usePluginDisplayName } from "@/lib/plugin-logos";
 import { usePluginSlots } from "@/lib/plugin-slots";
 import { useRootComposeProjectId } from "@/lib/root-compose-selection";
@@ -93,6 +93,22 @@ import { getThreadDisplayTitle } from "@/lib/thread-title";
 import { BentoPulsePopover } from "./BentoPulsePopover";
 import { BentoQuickInboxPopover } from "./BentoQuickInboxPopover";
 import { BentoThreadSplitControls } from "./BentoThreadSplitControls";
+
+const DEVICE_PREVIEW_OPTIONS: readonly {
+  device: BentoDeviceProfile;
+  label: string;
+  icon: "Laptop" | "AppWindow" | "Smartphone";
+}[] = [
+  { device: "desktop", label: "Десктоп", icon: "Laptop" },
+  { device: "tablet", label: "Планшет", icon: "AppWindow" },
+  { device: "mobile", label: "Телефон", icon: "Smartphone" },
+];
+
+const DEVICE_LABELS: Readonly<Record<BentoDeviceProfile, string>> = {
+  desktop: "Десктоп",
+  tablet: "Планшет",
+  mobile: "Телефон",
+};
 
 function decodeParam(value: string): string {
   try {
@@ -116,11 +132,15 @@ export function BentoTopCompass() {
   const [layouts, setLayouts] = useAtom(bentoLayoutsAtom);
   const [projectPresets, setProjectPresets] = useAtom(bentoProjectPresetsAtom);
   const [sessionStage, setSessionStage] = useAtom(bentoSessionStageAtom);
-  const activeTier = useAtomValue(bentoActiveTierAtom);
+  const activeDevice = useAtomValue(bentoActiveDeviceAtom);
+  const [previewDevice, setPreviewDevice] = useAtom(bentoPreviewDeviceAtom);
   const [composeProjectId] = useRootComposeProjectId();
   const [catalogOpen, setCatalogOpen] = useState(false);
   const [projectSwitcherOpen, setProjectSwitcherOpen] = useState(false);
   void sessionStage;
+
+  const currentEditDevice: BentoDeviceProfile =
+    isEditMode && previewDevice !== null ? previewDevice : activeDevice;
 
   const isBentoComposeRoute =
     bentoEnabled && isRootView && isBentoComposeLocation(location);
@@ -286,41 +306,21 @@ export function BentoTopCompass() {
     () => new Map(activeCatalog.map((widget) => [widget.id, widget])),
     [activeCatalog],
   );
-  const activeMinColsByWidgetId = useMemo(
-    () => new Map(activeCatalog.map((widget) => [widget.id, widget.minCols])),
-    [activeCatalog],
-  );
-  const activeMinRowsByWidgetId = useMemo(
+  const activeDefaultDeviceLayouts = isProjectBentoRoute
+    ? DEFAULT_PROJECT_DEVICE_LAYOUTS
+    : DEFAULT_OFFICE_DEVICE_LAYOUTS;
+
+  const activeScopeLayouts = useMemo(
     () =>
-      new Map(activeCatalog.map((widget) => [widget.id, widget.minRows ?? 1])),
-    [activeCatalog],
-  );
-
-  const activeDefaultPlacements = isProjectBentoRoute
-    ? DEFAULT_PROJECT_PLACEMENTS_MD8
-    : DEFAULT_OFFICE_PLACEMENTS_MD8;
-
-  const activeTierLayouts = isProjectBentoRoute
-    ? (layouts[activeScopeKey] ?? DEFAULT_PROJECT_TIER_LAYOUTS)
-    : layouts[OFFICE_SCOPE_KEY];
-
-  const activePlacements = useMemo(
-    () =>
-      resolveTierPlacements(
-        activeTierLayouts,
-        activeTier,
-        activeDefaultPlacements,
-        activeMinColsByWidgetId,
-        activeMinRowsByWidgetId,
+      normalizeScopeDeviceLayouts(
+        layouts[activeScopeKey],
+        activeDefaultDeviceLayouts,
+        activeCatalogById,
       ),
-    [
-      activeDefaultPlacements,
-      activeMinColsByWidgetId,
-      activeMinRowsByWidgetId,
-      activeTier,
-      activeTierLayouts,
-    ],
+    [activeCatalogById, activeDefaultDeviceLayouts, activeScopeKey, layouts],
   );
+
+  const activePlacements = activeScopeLayouts[currentEditDevice];
 
   const activeWidgetIds = useMemo(
     () => new Set(activePlacements.map((placement) => placement.widgetId)),
@@ -373,6 +373,7 @@ export function BentoTopCompass() {
       event.preventDefault();
       event.stopPropagation();
       setCatalogOpen(false);
+      setPreviewDevice(null);
       setIsEditMode(false);
     };
 
@@ -380,49 +381,90 @@ export function BentoTopCompass() {
     return () => {
       window.removeEventListener("keydown", handleKeyDown, true);
     };
-  }, [catalogOpen, isBentoCanvas, isEditMode, projectSwitcherOpen, setIsEditMode]);
+  }, [
+    catalogOpen,
+    isBentoCanvas,
+    isEditMode,
+    projectSwitcherOpen,
+    setIsEditMode,
+    setPreviewDevice,
+  ]);
+
+  if (!isBentoCanvas && catalogOpen) {
+    setCatalogOpen(false);
+  }
+
+  useEffect(() => {
+    if (isBentoCanvas) return;
+    setIsEditMode(false);
+    setPreviewDevice(null);
+  }, [isBentoCanvas, setIsEditMode, setPreviewDevice]);
+
+  useEffect(() => {
+    setPreviewDevice(null);
+  }, [activeScopeKey, setPreviewDevice]);
 
   const toggleWidgetInScope = (widgetId: string) => {
     const widget = activeCatalog.find((item) => item.id === widgetId);
     if (!widget) return;
 
     if (activeWidgetIds.has(widgetId) && !widget.allowMultiple) {
-      const next = activePlacements.filter(
-        (placement) => placement.widgetId !== widgetId,
-      );
-      setLayouts((current) =>
-        updateScopeTierPlacements(current, activeScopeKey, activeTier, next),
-      );
+      setLayouts((current) => ({
+        ...current,
+        [activeScopeKey]: removeTileFromScopeLayouts(
+          current[activeScopeKey],
+          activeDefaultDeviceLayouts,
+          activeCatalogById,
+          { widgetId },
+          currentEditDevice,
+        ),
+      }));
       return;
     }
 
-    const tierCols = getColsForTier(activeTier);
-    const defaultSize = widget.sizes[0] ?? [4, 2];
-    const nextPlacement = {
-      id: `tile-${widgetId}-${Date.now().toString(36)}`,
-      widgetId,
-      w: clampTileCols(defaultSize[0], tierCols, widget.minCols),
-      h: clampTileRows(defaultSize[1], widget.minRows ?? 1),
-      order: activePlacements.length,
-    };
-    const nextHydrated = hydratePlacements2D(
-      [...activePlacements, nextPlacement],
-      tierCols,
-    );
-    setLayouts((current) =>
-      updateScopeTierPlacements(current, activeScopeKey, activeTier, nextHydrated),
-    );
+    const existsOnAnyOtherDevice =
+      activeScopeLayouts.desktop.some((p) => p.widgetId === widgetId) ||
+      activeScopeLayouts.tablet.some((p) => p.widgetId === widgetId) ||
+      activeScopeLayouts.mobile.some((p) => p.widgetId === widgetId);
+    const targetDevice =
+      existsOnAnyOtherDevice ||
+      (currentEditDevice === "mobile" && widget.mobilePriority === "hidden")
+        ? currentEditDevice
+        : "all";
+
+    setLayouts((current) => ({
+      ...current,
+      [activeScopeKey]: addWidgetToScopeLayouts(
+        current[activeScopeKey],
+        activeDefaultDeviceLayouts,
+        activeCatalogById,
+        widgetId,
+        { device: targetDevice },
+      ),
+    }));
   };
 
   const handleAutoLayout = () => {
-    const tierCols = getColsForTier(activeTier);
-    const packed = autoLayoutPlacements(
-      activePlacements,
-      activeCatalogById,
-      tierCols,
-    );
+    const packed =
+      currentEditDevice === "mobile"
+        ? autoLayoutMobileByPriority(activePlacements, activeCatalogById, {
+            byPriority: true,
+            preserveSizes: false,
+          })
+        : autoLayoutPlacements(
+            activePlacements,
+            activeCatalogById,
+            getColsForDevice(currentEditDevice),
+          );
     setLayouts((current) =>
-      updateScopeTierPlacements(current, activeScopeKey, activeTier, packed),
+      updateScopeDevicePlacements(
+        current,
+        activeScopeKey,
+        activeDefaultDeviceLayouts,
+        activeCatalogById,
+        currentEditDevice,
+        packed,
+      ),
     );
   };
 
@@ -433,14 +475,14 @@ export function BentoTopCompass() {
 
   const handleApplyProjectPreset = (presetId: ProjectPresetId) => {
     if (!effectiveProjectId) return;
-    const placements = buildProjectPresetPlacements(
+    const nextDeviceLayouts = buildProjectPresetDeviceLayouts(
       presetId,
-      activeTier,
       activeCatalogById,
     );
-    setLayouts((current) =>
-      updateScopeTierPlacements(current, activeScopeKey, activeTier, placements),
-    );
+    setLayouts((current) => ({
+      ...current,
+      [activeScopeKey]: nextDeviceLayouts,
+    }));
     setProjectPresets((current) => ({
       ...current,
       [effectiveProjectId]: presetId,
@@ -533,7 +575,7 @@ export function BentoTopCompass() {
     <header
       data-testid="bento-top-compass"
       className={cn(
-        "bb-bento-compass sticky top-0 z-20 flex w-full shrink-0 items-center justify-between gap-2 px-3 select-none",
+        "bb-bento-compass sticky top-0 z-20 flex w-full shrink-0 items-center justify-between gap-1 px-2 select-none sm:gap-2 sm:px-3",
         usesDesktopChrome && MACOS_WINDOW_DRAG_CLASS,
         leftReserveClass,
       )}
@@ -541,7 +583,7 @@ export function BentoTopCompass() {
       <nav
         aria-label="Навигация по уровням"
         className={cn(
-          "flex min-w-0 items-center gap-1 text-[13px] font-medium",
+          "flex min-w-0 flex-1 items-center gap-1 overflow-hidden text-[13px] font-medium",
           usesDesktopChrome && MACOS_CHROME_CONTROL_NO_DRAG_CLASS,
         )}
       >
@@ -567,7 +609,7 @@ export function BentoTopCompass() {
                 data-testid="bento-nav-forward"
                 aria-label="Вперёд"
                 onClick={() => void navigate(1)}
-                className="bb-bento-pressable inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-state-hover hover:text-foreground"
+                className="bb-bento-pressable hidden size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-state-hover hover:text-foreground sm:inline-flex"
               >
                 <Icon name="ArrowRight" className="size-3.5" aria-hidden="true" />
               </button>
@@ -578,19 +620,26 @@ export function BentoTopCompass() {
 
         <Link
           to={APP_ROOT_ROUTE_PATH}
+          aria-label="Офис"
           onClick={() => {
             setProjectSwitcherOpen(false);
             setCatalogOpen(false);
           }}
           className={cn(
-            "bb-bento-pressable inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 transition-colors",
+            "bb-bento-pressable inline-flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-md px-1.5 transition-colors sm:px-2",
             isRootView && !isBentoComposeRoute
               ? "bg-surface-raised text-foreground"
               : "text-muted-foreground hover:bg-state-hover hover:text-foreground",
           )}
         >
           <Icon name="Home" className="size-3.5" aria-hidden="true" />
-          <span>Офис</span>
+          <span
+            className={cn(
+              !(isRootView && !isBentoComposeRoute) && "hidden sm:inline",
+            )}
+          >
+            Офис
+          </span>
         </Link>
 
         {isProjectBentoRoute && effectiveProjectId ? (
@@ -608,7 +657,7 @@ export function BentoTopCompass() {
                 <button
                   type="button"
                   data-testid="bento-project-switcher-trigger"
-                  className="bb-bento-pressable inline-flex h-7 max-w-52 cursor-pointer items-center gap-1.5 rounded-md bg-surface-raised px-2 text-foreground hover:bg-state-hover"
+                  className="bb-bento-pressable inline-flex h-7 max-w-[116px] cursor-pointer items-center gap-1.5 rounded-md bg-surface-raised px-2 text-foreground hover:bg-state-hover sm:max-w-52"
                 >
                   <Icon
                     name="Folder"
@@ -635,7 +684,7 @@ export function BentoTopCompass() {
               className="size-3.5 shrink-0 text-muted-foreground/55"
               aria-hidden="true"
             />
-            <div className="inline-flex h-7 min-w-0 items-center rounded-md">
+            <div className="inline-flex h-7 min-w-0 max-w-full items-center rounded-md">
               <Link
                 to={getLegacyProjectComposeRoutePath(effectiveProjectId)}
                 data-testid="bento-project-breadcrumb-link"
@@ -644,7 +693,7 @@ export function BentoTopCompass() {
                   setCatalogOpen(false);
                 }}
                 className={cn(
-                  "bb-bento-pressable inline-flex h-7 max-w-48 shrink-0 items-center gap-1.5 truncate rounded-l-md px-2 transition-colors",
+                  "bb-bento-pressable inline-flex h-7 min-w-0 max-w-[140px] items-center gap-1.5 truncate rounded-l-md px-1.5 transition-colors sm:max-w-48 sm:px-2",
                   !threadId && !isBentoComposeRoute
                     ? "bg-surface-raised text-foreground"
                     : "text-muted-foreground hover:bg-state-hover hover:text-foreground",
@@ -666,7 +715,7 @@ export function BentoTopCompass() {
                     type="button"
                     data-testid="bento-project-switcher-trigger"
                     aria-label="Переключить проект"
-                    className="bb-bento-pressable inline-flex h-7 w-6 shrink-0 cursor-pointer items-center justify-center rounded-r-md text-muted-foreground hover:bg-state-hover hover:text-foreground"
+                    className="bb-bento-pressable hidden h-7 w-6 shrink-0 cursor-pointer items-center justify-center rounded-r-md text-muted-foreground hover:bg-state-hover hover:text-foreground sm:inline-flex"
                   >
                     <Icon
                       name="ChevronDown"
@@ -685,12 +734,12 @@ export function BentoTopCompass() {
           <>
             <Icon
               name="ChevronRight"
-              className="size-3.5 shrink-0 text-muted-foreground/55"
+              className="hidden size-3.5 shrink-0 text-muted-foreground/55 sm:inline-block"
               aria-hidden="true"
             />
             <span
               data-testid="bento-thread-breadcrumb"
-              className="max-w-56 truncate rounded-md bg-surface-raised px-2 py-1 text-foreground"
+              className="hidden max-w-56 truncate rounded-md bg-surface-raised px-2 py-1 text-foreground sm:inline-block"
             >
               {activeThreadTitle}
             </span>
@@ -706,7 +755,7 @@ export function BentoTopCompass() {
             />
             <span
               data-testid="bento-compose-breadcrumb"
-              className="max-w-56 truncate rounded-md bg-surface-raised px-2 py-1 text-foreground"
+              className="min-w-0 max-w-[110px] truncate rounded-md bg-surface-raised px-2 py-1 text-foreground sm:max-w-56"
             >
               Новый тред
             </span>
@@ -782,7 +831,7 @@ export function BentoTopCompass() {
 
       <div
         className={cn(
-          "flex shrink-0 items-center gap-1.5",
+          "flex shrink-0 items-center gap-1 sm:gap-1.5",
           usesDesktopChrome && MACOS_CHROME_CONTROL_NO_DRAG_CLASS,
         )}
       >
@@ -793,13 +842,14 @@ export function BentoTopCompass() {
                 <button
                   type="button"
                   data-testid="bento-new-session-button"
+                  aria-label="Новая сессия"
                   onClick={() => {
                     openNewThread({
                       projectId: effectiveProjectId ?? PERSONAL_PROJECT_ID,
                       focusPrompt: true,
                     });
                   }}
-                  className="bb-bento-pressable inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-border/70 bg-surface-raised px-2 text-xs font-medium text-foreground hover:bg-state-hover"
+                  className="bb-bento-pressable inline-flex size-7 cursor-pointer items-center justify-center gap-1 rounded-md border border-border/70 bg-surface-raised text-xs font-medium text-foreground hover:bg-state-hover sm:w-auto sm:px-2"
                 >
                   <Icon name="Plus" className="size-3.5 shrink-0" aria-hidden="true" />
                   <span className="hidden sm:inline">Новая сессия</span>
@@ -807,10 +857,12 @@ export function BentoTopCompass() {
               </TooltipTrigger>
               <TooltipContent>Новая сессия в этом проекте</TooltipContent>
             </Tooltip>
-            <BentoThreadSplitControls
-              projectId={effectiveProjectId ?? PERSONAL_PROJECT_ID}
-              threadId={threadId}
-            />
+            <div className="hidden items-center gap-1.5 sm:flex">
+              <BentoThreadSplitControls
+                projectId={effectiveProjectId ?? PERSONAL_PROJECT_ID}
+                threadId={threadId}
+              />
+            </div>
             <Tooltip>
               <TooltipTrigger asChild>
                 <button
@@ -861,14 +913,45 @@ export function BentoTopCompass() {
           <>
             {isEditMode ? (
               <>
+                {!isCompactViewport ? (
+                  <div
+                    role="group"
+                    aria-label="Превью ширины экрана"
+                    data-testid="bento-device-preview-switcher"
+                    className="bb-bento-segmented hidden md:inline-flex"
+                  >
+                    {DEVICE_PREVIEW_OPTIONS.map((opt) => {
+                      const isActive = currentEditDevice === opt.device;
+                      return (
+                        <button
+                          key={opt.device}
+                          type="button"
+                          data-testid={`bento-device-preview-${opt.device}`}
+                          aria-pressed={isActive}
+                          data-active={isActive ? "true" : undefined}
+                          onClick={() => setPreviewDevice(opt.device)}
+                          className="bb-bento-segment cursor-pointer"
+                        >
+                          <Icon
+                            name={opt.icon}
+                            className="size-3 shrink-0"
+                            aria-hidden="true"
+                          />
+                          <span className="hidden lg:inline">{opt.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : null}
                 <button
                   type="button"
                   data-testid="bento-autolayout-btn"
+                  aria-label="Автолайаут"
                   onClick={handleAutoLayout}
                   className="bb-bento-pressable inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-border bg-surface-raised px-2 text-xs font-medium text-foreground hover:bg-state-hover"
                 >
                   <Icon name="Clean" className="size-3.5" aria-hidden="true" />
-                  <span>Автолайаут</span>
+                  <span className="hidden sm:inline">Автолайаут</span>
                 </button>
                 <Popover
                   open={catalogOpen}
@@ -878,10 +961,11 @@ export function BentoTopCompass() {
                   <button
                     type="button"
                     data-testid="bento-add-widget-button"
+                    aria-label="Виджеты"
                     className="bb-bento-pressable inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-border bg-surface-raised px-2 text-xs font-medium text-foreground hover:bg-state-hover"
                   >
                     <Icon name="Plus" className="size-3.5" aria-hidden="true" />
-                    <span>Виджет</span>
+                    <span className="hidden sm:inline">Виджет</span>
                   </button>
                 </PopoverTrigger>
                 <PopoverContent
@@ -928,8 +1012,8 @@ export function BentoTopCompass() {
                   <div className="mb-2 flex items-center justify-between">
                     <span className="bb-bento-kicker">
                       {isProjectBentoRoute
-                        ? "Виджеты проекта"
-                        : "Виджеты Офиса"}
+                        ? `Виджеты проекта · ${DEVICE_LABELS[currentEditDevice]}`
+                        : `Виджеты Офиса · ${DEVICE_LABELS[currentEditDevice]}`}
                     </span>
                     <button
                       type="button"
@@ -1005,10 +1089,16 @@ export function BentoTopCompass() {
             <button
               type="button"
               data-testid="bento-edit-mode-toggle"
+              aria-label={isEditMode ? "Готово" : "Сетка"}
               aria-pressed={isEditMode}
               onClick={() => {
                 setCatalogOpen(false);
-                setIsEditMode((current) => !current);
+                if (isEditMode) {
+                  setPreviewDevice(null);
+                  setIsEditMode(false);
+                } else {
+                  setIsEditMode(true);
+                }
               }}
               className={cn(
                 "bb-bento-pressable inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border px-2 text-xs font-medium",
@@ -1018,12 +1108,16 @@ export function BentoTopCompass() {
               )}
             >
               <Icon name="GridView" className="size-3.5" aria-hidden="true" />
-              <span>{isEditMode ? "Готово" : "Сетка"}</span>
+              <span className="hidden sm:inline">
+                {isEditMode ? "Готово" : "Сетка"}
+              </span>
             </button>
           </>
         ) : null}
 
-        <BentoQuickInboxPopover activeProjectId={effectiveProjectId ?? null} />
+        <div className={cn(isThreadView && "hidden sm:block")}>
+          <BentoQuickInboxPopover activeProjectId={effectiveProjectId ?? null} />
+        </div>
 
         <Popover>
           <PopoverTrigger asChild>
@@ -1080,6 +1174,7 @@ export function BentoTopCompass() {
                 type="button"
                 data-testid="bento-mode-toggle"
                 onClick={() => {
+                  setPreviewDevice(null);
                   setIsEditMode(false);
                   setBentoEnabled((current) => !current);
                 }}

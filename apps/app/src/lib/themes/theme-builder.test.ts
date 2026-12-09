@@ -9,7 +9,7 @@ import {
 } from "./theme-builder";
 
 describe("theme-builder", () => {
-  it("round-trips ThemeBuilderConfig through generated CSS metadata", () => {
+  it("round-trips ThemeBuilderConfig through generated CSS metadata and blocks blur on live wallpapers in auto mode", () => {
     const config = {
       ...DEFAULT_THEME_BUILDER_CONFIG,
       background: "#101218",
@@ -22,16 +22,42 @@ describe("theme-builder", () => {
       surfaceOpacity: 76,
       backdropBlur: 18,
       radiusRem: 0.85,
+      powerMode: "auto" as const,
     };
 
     const css = generateThemeCss(config);
     expect(css).toContain("--canvas: #101218;");
     expect(css).toContain("--primary: #38bdf8;");
-    expect(css).toContain("backdrop-filter: blur(18px);");
+    expect(css).not.toContain("backdrop-filter: blur(18px);");
+    expect(css).toContain("backdrop-filter: none;");
     expect(css).toContain("--radius: 0.85rem;");
 
     const parsed = parseThemeBuilderConfig(css);
     expect(parsed).toEqual(config);
+  });
+
+  it("allows blur on live wallpapers only when powerMode is full", () => {
+    const css = generateThemeCss({
+      ...DEFAULT_THEME_BUILDER_CONFIG,
+      wallpaperKind: "grid",
+      backdropBlur: 14,
+      powerMode: "full",
+    });
+    expect(css).toContain("backdrop-filter: blur(14px);");
+    // Repeated thread cards and code blocks still never get backdrop-filter.
+    expect(css).toContain(
+      "[data-user-message-bubble],\n[data-timeline-card],\n[data-code-block] {\n  backdrop-filter: none !important;",
+    );
+  });
+
+  it("never emits backdrop-filter blur in eco mode", () => {
+    const css = generateThemeCss({
+      ...DEFAULT_THEME_BUILDER_CONFIG,
+      wallpaperKind: "mesh",
+      backdropBlur: 12,
+      powerMode: "eco",
+    });
+    expect(css).not.toContain("backdrop-filter: blur(");
   });
 
   it("returns null when CSS does not contain builder metadata", () => {

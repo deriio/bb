@@ -156,7 +156,7 @@ export const searchPromptsInputSchema = z
   .strict();
 export type SearchPromptsInput = z.infer<typeof searchPromptsInputSchema>;
 
-export const promptLibraryRpcContract = defineRpcContract({
+const promptLibraryPublicRpcMethods = {
   search: {
     input: searchPromptsInputSchema,
     output: z
@@ -167,6 +167,9 @@ export const promptLibraryRpcContract = defineRpcContract({
       })
       .strict(),
   },
+};
+
+const promptLibraryPrivateRpcMethods = {
   star: {
     input: z
       .object({
@@ -194,4 +197,17 @@ export const promptLibraryRpcContract = defineRpcContract({
     output: z.null(),
   },
   recordInsertion: { input: z.null(), output: z.null() },
+};
+
+export const promptLibraryPublicRpcContract = defineRpcContract(
+  promptLibraryPublicRpcMethods,
+);
+
+export const promptLibraryPrivateRpcContract = defineRpcContract(
+  promptLibraryPrivateRpcMethods,
+);
+
+export const promptLibraryRpcContract = defineRpcContract({
+  ...promptLibraryPublicRpcMethods,
+  ...promptLibraryPrivateRpcMethods,
 });

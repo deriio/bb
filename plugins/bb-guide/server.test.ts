@@ -68,6 +68,7 @@ it("keeps the introduction and skill switches independent across reloads", async
       "bb-cli",
       "skill-creator",
       "publish-a-plugin",
+      "bb-workspace-architect",
     ]);
     await harness.behavior.setSettings({ skills: false });
     expect(await skills()).toEqual([]);
@@ -80,6 +81,7 @@ it("keeps the introduction and skill switches independent across reloads", async
       "bb-cli",
       "skill-creator",
       "publish-a-plugin",
+      "bb-workspace-architect",
     ]);
   } finally {
     await harness.lifecycle.dispose();
@@ -88,10 +90,46 @@ it("keeps the introduction and skill switches independent across reloads", async
 
 describe("individual skill selection", () => {
   it.each([
-    ["bbCli", ["bb-plugin-authoring", "skill-creator", "publish-a-plugin"]],
-    ["pluginAuthoring", ["bb-cli", "skill-creator", "publish-a-plugin"]],
-    ["skillCreator", ["bb-cli", "bb-plugin-authoring", "publish-a-plugin"]],
-    ["submitPlugin", ["bb-cli", "bb-plugin-authoring", "skill-creator"]],
+    [
+      "bbCli",
+      [
+        "bb-plugin-authoring",
+        "skill-creator",
+        "publish-a-plugin",
+        "bb-workspace-architect",
+      ],
+    ],
+    [
+      "pluginAuthoring",
+      [
+        "bb-cli",
+        "skill-creator",
+        "publish-a-plugin",
+        "bb-workspace-architect",
+      ],
+    ],
+    [
+      "skillCreator",
+      [
+        "bb-cli",
+        "bb-plugin-authoring",
+        "publish-a-plugin",
+        "bb-workspace-architect",
+      ],
+    ],
+    [
+      "submitPlugin",
+      [
+        "bb-cli",
+        "bb-plugin-authoring",
+        "skill-creator",
+        "bb-workspace-architect",
+      ],
+    ],
+    [
+      "workspaceArchitect",
+      ["bb-cli", "bb-plugin-authoring", "skill-creator", "publish-a-plugin"],
+    ],
   ])("disables %s", async (key, expected) => {
     const { bb, harness } = createFakePluginHost({
       pluginId: "bb-guide",

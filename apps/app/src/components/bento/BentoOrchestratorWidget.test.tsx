@@ -13,13 +13,19 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createQueryClientTestHarness } from "@/test/queryClientTestHarness";
 import { bentoOrchestratorThreadsAtom } from "@/lib/bento/stage-atoms";
-import { BentoOrchestratorWidget } from "./BentoOrchestratorWidget";
+import {
+  bentoOrchestratorModelsAtom,
+  BentoOrchestratorWidget,
+} from "./BentoOrchestratorWidget";
 
 const navigateMock = vi.hoisted(() => vi.fn());
 const createThreadMutateAsyncMock = vi.hoisted(() => vi.fn());
 const sendMessageMutateAsyncMock = vi.hoisted(() => vi.fn());
+const uploadAttachmentMutateAsyncMock = vi.hoisted(() => vi.fn());
 const useThreadMock = vi.hoisted(() => vi.fn());
+const useThreadDefaultExecutionOptionsMock = vi.hoisted(() => vi.fn());
 const useThreadTimelineMock = vi.hoisted(() => vi.fn());
+const useThreadCreationOptionsSpy = vi.hoisted(() => vi.fn());
 
 vi.mock("react-router-dom", async (importOriginal) => {
   const actual = await importOriginal<typeof import("react-router-dom")>();
@@ -28,6 +34,13 @@ vi.mock("react-router-dom", async (importOriginal) => {
     useNavigate: () => navigateMock,
   };
 });
+
+vi.mock("@/hooks/mutations/project-mutations", () => ({
+  useUploadPromptAttachment: () => ({
+    isPending: false,
+    mutateAsync: uploadAttachmentMutateAsyncMock,
+  }),
+}));
 
 vi.mock("@/hooks/mutations/thread-runtime-mutations", () => ({
   useCreateThread: () => ({
@@ -42,6 +55,11 @@ vi.mock("@/hooks/mutations/thread-runtime-mutations", () => ({
 
 vi.mock("@/hooks/queries/thread-queries", () => ({
   useThread: (...args: unknown[]) => useThreadMock(...args),
+}));
+
+vi.mock("@/hooks/queries/thread-default-execution-options-query", () => ({
+  useThreadDefaultExecutionOptions: (...args: unknown[]) =>
+    useThreadDefaultExecutionOptionsMock(...args),
 }));
 
 vi.mock("@/hooks/queries/thread-panel-queries", () => ({
@@ -149,22 +167,27 @@ vi.mock("@/hooks/queries/project-default-execution-options-query", () => ({
 }));
 
 vi.mock("@/hooks/useThreadCreationOptions", () => ({
-  useThreadCreationOptions: () => ({
-    selectedProviderId: "codex",
-    selectedModel: "gpt-5.4",
-    activeModel: { model: "gpt-5.4" },
-    reasoningLevel: "medium",
-    permissionMode: "full",
-    serviceTier: undefined,
-    supportsServiceTier: false,
-    executionInputSources: {},
-    environmentSelectionValue: "provider:project-checkout",
-  }),
+  useThreadCreationOptions: (options: unknown) => {
+    useThreadCreationOptionsSpy(options);
+    return {
+      selectedProviderId: "codex",
+      selectedModel: "gpt-5.4",
+      activeModel: { model: "gpt-5.4" },
+      reasoningLevel: "medium",
+      permissionMode: "full",
+      serviceTier: undefined,
+      supportsServiceTier: false,
+      executionInputSources: {},
+      environmentSelectionValue: "provider:project-checkout",
+    };
+  },
 }));
 
 beforeEach(() => {
   useThreadMock.mockReturnValue({ data: undefined, isError: false });
+  useThreadDefaultExecutionOptionsMock.mockReturnValue({ data: undefined });
   useThreadTimelineMock.mockReturnValue({ data: undefined, isLoading: false });
+  useThreadCreationOptionsSpy.mockClear();
 });
 
 afterEach(() => {
@@ -227,9 +250,18 @@ describe("BentoOrchestratorWidget", () => {
 
     const request = createThreadMutateAsyncMock.mock.calls[0]?.[0];
     expect(request.projectId).toBe("proj_alpha");
+    expect(request.providerId).toBe("codex");
+    expect(request.model).toBe("gpt-5.4");
+    expect(request.executionInputSources).toEqual({
+      providerId: "explicit",
+      model: "explicit",
+    });
     expect(request.input[0].visibility).toBe("agent-only");
     expect(request.input[0].text).toContain("Оркестратор проекта");
     expect(request.input[0].text).toContain("bb thread spawn --parent-self");
+    expect(request.input[0].text).toContain("bb bento layout show/add/remove");
+    expect(request.input[0].text).toContain("bb bento init-extensions --install");
+    expect(request.input[0].text).toContain("bb-workspace-architect");
     expect(request.input[1].text).toBe("Проверь статус проекта");
 
     await waitFor(() => {
@@ -297,7 +329,253 @@ describe("BentoOrchestratorWidget", () => {
         id: "thr_orch_office",
         input: [{ type: "text", text: "Собери сводку за сегодня", mentions: [] }],
         mode: "auto",
+        model: "gpt-5.4",
+        executionInputSources: { model: "explicit" },
       });
+    });
+  });
+
+  it("unbinds the current thread on New Dialog click without deleting it (office and project)", () => {
+    const store = createStore();
+    store.set(bentoOrchestratorThreadsAtom, {
+      office: "thr_orch_office",
+      projects: { proj_alpha: "thr_orch_alpha" },
+    });
+    useThreadMock.mockReturnValue({
+      data: {
+        id: "thr_orch_alpha",
+        projectId: "proj_alpha",
+        title: "Оркестратор · Alpha Studio",
+        status: "idle",
+        deletedAt: null,
+        updatedAt: Date.now(),
+      },
+      isError: false,
+    });
+    useThreadTimelineMock.mockReturnValue({
+      data: { rows: [] },
+      isLoading: false,
+    });
+
+    const { wrapper: QueryWrapper } = createQueryClientTestHarness();
+
+    render(
+      <QueryWrapper>
+        <Provider store={store}>
+          <MemoryRouter>
+            <BentoOrchestratorWidget scope="project" projectId="proj_alpha" rows={2} />
+          </MemoryRouter>
+        </Provider>
+      </QueryWrapper>,
+    );
+
+    expect(
+      screen.queryByTestId("bento-orchestrator-new-day-banner"),
+    ).toBeNull();
+
+    fireEvent.click(screen.getByTestId("bento-orchestrator-new-dialog"));
+
+    expect(store.get(bentoOrchestratorThreadsAtom)).toEqual({
+      office: "thr_orch_office",
+      projects: {},
+    });
+    expect(screen.getByTestId("bento-orchestrator-empty-hint")).toBeDefined();
+  });
+
+  it("shows soft new-day banner for yesterday's thread and resets on click", () => {
+    const store = createStore();
+    store.set(bentoOrchestratorThreadsAtom, {
+      office: "thr_orch_yesterday",
+      projects: {},
+    });
+    const yesterdayMs = Date.now() - 36 * 60 * 60 * 1000;
+    useThreadMock.mockReturnValue({
+      data: {
+        id: "thr_orch_yesterday",
+        projectId: "proj_personal",
+        title: "Глава офиса",
+        status: "idle",
+        deletedAt: null,
+        updatedAt: yesterdayMs,
+      },
+      isError: false,
+    });
+    useThreadTimelineMock.mockReturnValue({
+      data: { rows: [] },
+      isLoading: false,
+    });
+
+    const { wrapper: QueryWrapper } = createQueryClientTestHarness();
+
+    render(
+      <QueryWrapper>
+        <Provider store={store}>
+          <MemoryRouter>
+            <BentoOrchestratorWidget scope="office" rows={2} />
+          </MemoryRouter>
+        </Provider>
+      </QueryWrapper>,
+    );
+
+    expect(
+      screen.getByTestId("bento-orchestrator-new-day-banner"),
+    ).toBeDefined();
+
+    fireEvent.click(screen.getByTestId("bento-orchestrator-new-day-button"));
+
+    expect(store.get(bentoOrchestratorThreadsAtom).office).toBeNull();
+    expect(
+      screen.queryByTestId("bento-orchestrator-new-day-banner"),
+    ).toBeNull();
+  });
+
+  it("uploads pasted and dropped images, shows previews, and sends localImage attachments", async () => {
+    const store = createStore();
+    store.set(bentoOrchestratorThreadsAtom, {
+      office: "thr_orch_office",
+      projects: {},
+    });
+    useThreadMock.mockReturnValue({
+      data: {
+        id: "thr_orch_office",
+        projectId: "proj_personal",
+        title: "Глава офиса",
+        status: "idle",
+        deletedAt: null,
+        updatedAt: Date.now(),
+      },
+      isError: false,
+    });
+    useThreadTimelineMock.mockReturnValue({
+      data: { rows: [] },
+      isLoading: false,
+    });
+    uploadAttachmentMutateAsyncMock.mockReset();
+    uploadAttachmentMutateAsyncMock
+      .mockResolvedValueOnce({
+        type: "localImage",
+        path: "attachments/pasted.png",
+        name: "pasted.png",
+        mimeType: "image/png",
+      })
+      .mockResolvedValueOnce({
+        type: "localImage",
+        path: "attachments/dropped.png",
+        name: "dropped.png",
+        mimeType: "image/png",
+      });
+    sendMessageMutateAsyncMock.mockReset();
+    sendMessageMutateAsyncMock.mockResolvedValue({ delivery: "sent" });
+
+    const { wrapper: QueryWrapper } = createQueryClientTestHarness();
+
+    render(
+      <QueryWrapper>
+        <Provider store={store}>
+          <MemoryRouter>
+            <BentoOrchestratorWidget scope="office" rows={2} />
+          </MemoryRouter>
+        </Provider>
+      </QueryWrapper>,
+    );
+
+    const pastedFile = new File(["img"], "pasted.png", { type: "image/png" });
+    fireEvent.paste(screen.getByTestId("bento-orchestrator-input"), {
+      clipboardData: {
+        items: [{ kind: "file", getAsFile: () => pastedFile }],
+        files: [pastedFile],
+        getData: () => "",
+      },
+    });
+
+    await waitFor(() => {
+      expect(screen.getAllByTestId("bento-orchestrator-attachment-item")).toHaveLength(1);
+    });
+
+    const droppedFile = new File(["img2"], "dropped.png", { type: "image/png" });
+    fireEvent.drop(screen.getByTestId("bento-orchestrator-form"), {
+      dataTransfer: {
+        types: ["Files"],
+        files: [droppedFile],
+      },
+    });
+
+    await waitFor(() => {
+      expect(screen.getAllByTestId("bento-orchestrator-attachment-item")).toHaveLength(2);
+    });
+
+    // Remove the second attachment and send with only the first image
+    const removeButtons = screen.getAllByTestId("bento-orchestrator-attachment-remove");
+    fireEvent.click(removeButtons[1]!);
+    expect(screen.getAllByTestId("bento-orchestrator-attachment-item")).toHaveLength(1);
+
+    fireEvent.click(screen.getByTestId("bento-orchestrator-send"));
+
+    await waitFor(() => {
+      expect(sendMessageMutateAsyncMock).toHaveBeenCalledWith({
+        id: "thr_orch_office",
+        input: [
+          {
+            type: "localImage",
+            path: "attachments/pasted.png",
+          },
+        ],
+        mode: "auto",
+        model: "gpt-5.4",
+        executionInputSources: { model: "explicit" },
+      });
+    });
+
+    expect(screen.queryByTestId("bento-orchestrator-attachments")).toBeNull();
+  });
+
+  it("syncs model picker options to the bound thread's real provider and model instead of stale saved preference", () => {
+    const store = createStore();
+    store.set(bentoOrchestratorModelsAtom, {
+      "project:proj_alpha": { providerId: "codex", model: "gpt-6.2-sol" },
+    });
+    store.set(bentoOrchestratorThreadsAtom, {
+      office: null,
+      projects: { proj_alpha: "thr_bound_antigravity" },
+    });
+    useThreadMock.mockReturnValue({
+      data: {
+        id: "thr_bound_antigravity",
+        projectId: "proj_alpha",
+        providerId: "acp-antigravity",
+        title: "Оркестратор · Alpha Studio",
+        status: "idle",
+        deletedAt: null,
+      },
+      isError: false,
+    });
+    useThreadDefaultExecutionOptionsMock.mockReturnValue({
+      data: {
+        model: "gemini-4-neon",
+        reasoningLevel: "medium",
+        permissionMode: "full",
+        serviceTier: "default",
+      },
+    });
+
+    const { wrapper: QueryWrapper } = createQueryClientTestHarness();
+
+    render(
+      <QueryWrapper>
+        <Provider store={store}>
+          <MemoryRouter>
+            <BentoOrchestratorWidget scope="project" projectId="proj_alpha" />
+          </MemoryRouter>
+        </Provider>
+      </QueryWrapper>,
+    );
+
+    const lastCallOptions = useThreadCreationOptionsSpy.mock.calls.at(-1)?.[0];
+    expect(lastCallOptions).toMatchObject({
+      resetKey: "orchestrator:project:proj_alpha:thr_bound_antigravity",
+      initialProviderId: "acp-antigravity",
+      initialModel: "gemini-4-neon",
+      preferReadyProviderWhenUnset: false,
     });
   });
 });

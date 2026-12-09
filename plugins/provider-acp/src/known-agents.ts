@@ -206,7 +206,7 @@ export const KNOWN_ACP_AGENTS: readonly AcpAgentDefinition[] = [
     signInCommand: "agy acp --login",
     installUrl: "https://antigravity.google",
     dialect: "antigravity",
-    fork: "none",
+    fork: "tip",
     reasoningLevels: ["low", "medium", "high", "xhigh"],
     launch: {
       displayName: "Antigravity",

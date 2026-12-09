@@ -328,6 +328,10 @@ const DefaultNewThreadComposer = memo(function DefaultNewThreadComposer({
         surface="new-thread"
         minHeight={NEW_THREAD_PROMPT_BOX_MIN_HEIGHT}
         placeholder={placeholder}
+        compact={{
+          when: "narrow",
+          placeholder: getNewThreadPromptPlaceholder(true),
+        }}
         executionControls={<ExecutionControls {...execution} />}
       />
       <div

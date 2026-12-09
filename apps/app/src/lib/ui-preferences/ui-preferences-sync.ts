@@ -34,6 +34,7 @@ interface RegisteredPreference<Key extends UiPreferenceKey> {
 interface PreferenceSyncState<Key extends UiPreferenceKey> {
   inFlight: Promise<void> | null;
   pending: SetStateAction<UiPreferenceValue<Key>>[] | null;
+  pendingOnSuccess: (() => void)[];
   saved: UiPreferenceEntry<Key> | null;
 }
 
@@ -60,7 +61,7 @@ function getSyncState<Key extends UiPreferenceKey>(
 ): PreferenceSyncState<Key> {
   let state = syncStates.get(key);
   if (state === undefined) {
-    state = { inFlight: null, pending: null, saved: null };
+    state = { inFlight: null, pending: null, pendingOnSuccess: [], saved: null };
     syncStates.set(key, state);
   }
   return state as PreferenceSyncState<Key>;
@@ -153,17 +154,20 @@ function reconcileUiPreference<Key extends UiPreferenceKey>(
   if (entry === undefined) return;
   const legacyValue = legacy?.read() ?? null;
   if (legacy !== undefined && legacyValue !== null) {
-    legacy.clear();
     const defaultValue = getUiPreferenceDefault(key);
     if (areUiPreferenceValuesEqual(entry.value, defaultValue)) {
       activeContext.store.set(valueAtom, legacyValue);
-      scheduleUiPreferenceWrite<Key>(key, (current) =>
-        areUiPreferenceValuesEqual(current, defaultValue)
-          ? legacyValue
-          : current,
+      scheduleUiPreferenceWrite<Key>(
+        key,
+        (current) =>
+          areUiPreferenceValuesEqual(current, defaultValue)
+            ? legacyValue
+            : current,
+        () => legacy.clear(),
       );
       return;
     }
+    legacy.clear();
   }
   const cachedEntry = latestEntry(
     getCachedUiPreferences(activeContext.queryClient)?.preferences[key],
@@ -182,10 +186,14 @@ function reconcileUiPreference<Key extends UiPreferenceKey>(
 export function scheduleUiPreferenceWrite<Key extends UiPreferenceKey>(
   key: Key,
   update: SetStateAction<UiPreferenceValue<Key>>,
+  onSuccess?: () => void,
 ): void {
   if (context === null) return;
   const state = getSyncState(key);
   state.pending = composeOperation(state.pending ?? [], update);
+  if (onSuccess !== undefined) {
+    state.pendingOnSuccess.push(onSuccess);
+  }
   if (state.inFlight === null) void flushUiPreference(key);
 }
 
@@ -275,6 +283,8 @@ async function flushUiPreference<Key extends UiPreferenceKey>(
     return;
   }
   state.pending = null;
+  const onSuccessCallbacks = state.pendingOnSuccess;
+  state.pendingOnSuccess = [];
   let failed = false;
   const run = writeUiPreference(activeContext.queryClient, key, operations)
     .catch((error: unknown) => {
@@ -284,6 +294,11 @@ async function flushUiPreference<Key extends UiPreferenceKey>(
     })
     .finally(() => {
       state.inFlight = null;
+      if (!failed) {
+        for (const callback of onSuccessCallbacks) {
+          callback();
+        }
+      }
       if (state.pending !== null) {
         void flushUiPreference(key);
         return;

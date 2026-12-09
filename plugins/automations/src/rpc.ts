@@ -17,7 +17,7 @@ import { z } from "zod";
 import { defineRpcContract } from "@get-bb/plugin-sdk";
 import type { AutomationService } from "./service.js";
 
-export const automationRpcContract = defineRpcContract({
+const automationReadRpcMethods = {
   automations_overview: {
     input: z.null(),
     output: automationsOverviewResponseSchema,
@@ -30,6 +30,13 @@ export const automationRpcContract = defineRpcContract({
     input: projectAutomationInputSchema,
     output: automationDetailReadResultSchema,
   },
+  automations_runs: {
+    input: automationRunsInputSchema,
+    output: automationRunListResponseSchema,
+  },
+};
+
+const automationPrivateRpcMethods = {
   automations_create: {
     input: createAutomationInputSchema,
     output: automationDetailResponseSchema,
@@ -54,13 +61,22 @@ export const automationRpcContract = defineRpcContract({
     input: runAutomationInputSchema,
     output: automationRunRpcResponseSchema,
   },
-  automations_runs: {
-    input: automationRunsInputSchema,
-    output: automationRunListResponseSchema,
-  },
+};
+
+export const automationReadRpcContract = defineRpcContract(
+  automationReadRpcMethods,
+);
+
+export const automationPrivateRpcContract = defineRpcContract(
+  automationPrivateRpcMethods,
+);
+
+export const automationRpcContract = defineRpcContract({
+  ...automationReadRpcMethods,
+  ...automationPrivateRpcMethods,
 });
 
-export function createRpcHandlers(service: AutomationService) {
+export function createReadRpcHandlers(service: AutomationService) {
   return {
     automations_overview() {
       return service.overview();
@@ -71,6 +87,14 @@ export function createRpcHandlers(service: AutomationService) {
     automations_get(input: z.output<typeof projectAutomationInputSchema>) {
       return service.get(input);
     },
+    automations_runs(input: z.output<typeof automationRunsInputSchema>) {
+      return service.runs(input);
+    },
+  };
+}
+
+export function createPrivateRpcHandlers(service: AutomationService) {
+  return {
     automations_create(input: z.output<typeof createAutomationInputSchema>) {
       return service.create(input);
     },
@@ -89,8 +113,12 @@ export function createRpcHandlers(service: AutomationService) {
     automations_run(input: z.output<typeof runAutomationInputSchema>) {
       return service.run(input);
     },
-    automations_runs(input: z.output<typeof automationRunsInputSchema>) {
-      return service.runs(input);
-    },
+  };
+}
+
+export function createRpcHandlers(service: AutomationService) {
+  return {
+    ...createReadRpcHandlers(service),
+    ...createPrivateRpcHandlers(service),
   };
 }

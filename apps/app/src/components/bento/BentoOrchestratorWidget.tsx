@@ -4,10 +4,12 @@ import {
   useMemo,
   useRef,
   useState,
+  type ChangeEvent as ReactChangeEvent,
+  type ClipboardEvent as ReactClipboardEvent,
+  type DragEvent as ReactDragEvent,
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { useAtom } from "jotai";
-import { atomWithStorage } from "jotai/utils";
 import {
   findLocalPathProjectSourceForHost,
   PERSONAL_PROJECT_ID,
@@ -16,6 +18,8 @@ import {
 import {
   PERSONAL_WORKSPACE_ENVIRONMENT_PROVIDER_ID,
   PROJECT_CHECKOUT_ENVIRONMENT_PROVIDER_ID,
+  promptDraftToInput,
+  type PromptDraftAttachment,
 } from "@bb/client-core";
 import { Icon } from "@bb/shared-ui/icon";
 import "@bb/shared-ui/icon-extended";
@@ -31,6 +35,7 @@ import {
   encodeProviderValue,
   parseEnvironmentValue,
 } from "@/components/pickers/environment-picker-value";
+import { useUploadPromptAttachment } from "@/hooks/mutations/project-mutations";
 import {
   useCreateThread,
   useSendThreadMessage,
@@ -41,10 +46,16 @@ import { useProjectDefaultExecutionOptions } from "@/hooks/queries/project-defau
 import { stripProjectThreads } from "@/hooks/queries/project-queries";
 import { useSidebarNavigation } from "@/hooks/queries/sidebar-navigation-query";
 import { useSystemConfig } from "@/hooks/queries/system-queries";
+import { useThreadDefaultExecutionOptions } from "@/hooks/queries/thread-default-execution-options-query";
 import { useThreadTimeline } from "@/hooks/queries/thread-panel-queries";
 import { useThread } from "@/hooks/queries/thread-queries";
 import { useThreadCreationOptions } from "@/hooks/useThreadCreationOptions";
-import { bentoOrchestratorThreadsAtom } from "@/lib/bento/stage-atoms";
+import {
+  bentoOrchestratorThreadsAtom,
+  createLastKnownLocalStorageStore,
+  createMigratingLegacyStore,
+} from "@/lib/bento/stage-atoms";
+import { createSyncedPreferenceAtom } from "@/lib/ui-preferences/synced-preference-atom";
 import {
   BentoRolePicker,
   DEFAULT_PROJECT_ROLES,
@@ -52,6 +63,7 @@ import {
   type BentoProjectRole,
 } from "./BentoRolePicker";
 import { callPluginRpc } from "@/lib/plugin-sdk-hooks";
+import { buildProjectAttachmentContentUrl } from "@/lib/file-content-urls";
 import { getMutationErrorMessage } from "@/lib/mutation-errors";
 import { isProjectlessProjectId } from "@/lib/route-paths";
 import { sdk } from "@/lib/sdk";
@@ -69,9 +81,39 @@ export interface BentoOrchestratorModelPreference {
   model?: string;
 }
 
-export const bentoOrchestratorModelsAtom = atomWithStorage<
-  Record<string, BentoOrchestratorModelPreference>
->("bb.bento.orchestratorModels.v1", {}, undefined, { getOnInit: true });
+function parseBentoOrchestratorModelsMap(
+  raw: unknown,
+): Record<string, BentoOrchestratorModelPreference> | null {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    return null;
+  }
+  const result: Record<string, BentoOrchestratorModelPreference> = {};
+  for (const [scopeKey, entry] of Object.entries(raw)) {
+    if (!scopeKey || typeof entry !== "object" || entry === null) continue;
+    const candidate = entry as { providerId?: unknown; model?: unknown };
+    const pref: BentoOrchestratorModelPreference = {};
+    if (typeof candidate.providerId === "string" && candidate.providerId.length > 0) {
+      pref.providerId = candidate.providerId;
+    }
+    if (typeof candidate.model === "string" && candidate.model.length > 0) {
+      pref.model = candidate.model;
+    }
+    result[scopeKey] = pref;
+  }
+  return result;
+}
+
+export const bentoOrchestratorModelsAtom = createSyncedPreferenceAtom(
+  "bento.orchestratorModels",
+  createLastKnownLocalStorageStore<Record<string, BentoOrchestratorModelPreference>>(
+    "bb.bento.orchestratorModels.v1",
+    parseBentoOrchestratorModelsMap,
+  ),
+  createMigratingLegacyStore<Record<string, BentoOrchestratorModelPreference>>(
+    "bb.bento.orchestratorModels.v1",
+    parseBentoOrchestratorModelsMap,
+  ),
+);
 
 async function syncBoundThreadModel(
   threadId: string,
@@ -132,6 +174,32 @@ function cleanMessagePreviewText(raw: string): string {
   return withoutRolePrefix;
 }
 
+function toTimestampMs(value: number | string | null | undefined): number | null {
+  if (typeof value === "number" && Number.isFinite(value) && value > 0) {
+    return value;
+  }
+  if (typeof value === "string" && value.length > 0) {
+    const parsed = Date.parse(value);
+    return Number.isNaN(parsed) ? null : parsed;
+  }
+  return null;
+}
+
+function isFromPreviousCalendarDay(
+  timestampMs: number | null,
+  nowMs: number = Date.now(),
+): boolean {
+  if (timestampMs === null) return false;
+  const target = new Date(timestampMs);
+  const now = new Date(nowMs);
+  const startOfToday = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate(),
+  ).getTime();
+  return target.getTime() < startOfToday;
+}
+
 function buildOrchestratorContextPrefix(args: {
   scope: "office" | "project";
   projectId?: string;
@@ -145,6 +213,10 @@ function buildOrchestratorContextPrefix(args: {
     `- Создать дочернюю сессию: bb thread spawn --parent-self --project ${targetProjectId} [--provider <id>] [--model <id>] --prompt "..."`,
     "- Список провайдеров/моделей (только если пользователь назвал конкретную модель): bb provider models",
     "- Список тредов / написать в тред: bb thread list | bb thread tell <id> \"...\"",
+    "- Плагины: bb plugin list --json | bb plugin enable <id> (сторонние из bb-community — только после подтверждения пользователя)",
+    "- Bento (3 устройства) и заметки: bb bento widgets | bb bento layout show/add/remove/auto-layout/preset | bb bento notes",
+    "- Роли, память, темы, автоматизации: bb instructions roles/memory | bb theme | bb automation | bb tasks",
+    "- Саморасширение (виджеты/вкладки/тулы без пересборки): bb bento init-extensions --install и скилл bb-workspace-architect",
     "После запуска сессии верни короткий ответ со ссылкой @thread:<id>.",
   ].join("\n");
 
@@ -171,11 +243,18 @@ export function BentoOrchestratorWidget({
       DEFAULT_PROJECT_ROLES[0]!,
   );
   const [prompt, setPrompt] = useState("");
+  const [attachments, setAttachments] = useState<PromptDraftAttachment[]>([]);
+  const [isUploadingAttachments, setIsUploadingAttachments] = useState(false);
+  const [isDraggingFiles, setIsDraggingFiles] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [summaryIndex, setSummaryIndex] = useState(0);
   const [isStripPaused, setIsStripPaused] = useState(false);
   const [modelPickerOpen, setModelPickerOpen] = useState(false);
+  const [dismissedNewDayThreadId, setDismissedNewDayThreadId] = useState<
+    string | null
+  >(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const chatScrollRef = useRef<HTMLDivElement | null>(null);
   const prefersReducedMotion = usePrefersReducedMotion();
 
@@ -206,6 +285,18 @@ export function BentoOrchestratorWidget({
     !threadQuery.isError &&
     threadQuery.data?.deletedAt == null;
   const activeThreadId = isBoundThreadValid ? boundThreadId : null;
+  const boundThreadDefaultsQuery = useThreadDefaultExecutionOptions(
+    boundThreadId ?? "",
+    {
+      enabled: Boolean(activeThreadId),
+    },
+  );
+  const boundThreadProviderId = activeThreadId
+    ? threadQuery.data?.providerId
+    : undefined;
+  const boundThreadModel = activeThreadId
+    ? boundThreadDefaultsQuery.data?.model
+    : undefined;
 
   const currentProject = useMemo(() => {
     if (!sidebarData) return undefined;
@@ -444,15 +535,33 @@ export function BentoOrchestratorWidget({
     scope: "component-local",
     preferenceProjectId: effectiveProjectId,
     catalogProjectId: isProjectless ? undefined : effectiveProjectId,
-    resetKey: `orchestrator:${scope}:${effectiveProjectId}`,
+    resetKey: `orchestrator:${scope}:${effectiveProjectId}:${activeThreadId ?? "new"}`,
     resolveProviderRouting,
-    initialProviderId: savedModelPref?.providerId ?? projectDefaults?.providerId,
+    initialProviderId:
+      boundThreadProviderId ??
+      savedModelPref?.providerId ??
+      projectDefaults?.providerId,
     preferReadyProviderWhenUnset:
-      savedModelPref?.providerId == null && projectDefaults == null,
-    initialModel: savedModelPref?.model ?? projectDefaults?.model,
-    initialServiceTier: projectDefaults?.serviceTier,
-    initialReasoningLevel: projectDefaults?.reasoningLevel,
-    initialPermissionMode: projectDefaults?.permissionMode,
+      boundThreadProviderId == null &&
+      savedModelPref?.providerId == null &&
+      projectDefaults == null,
+    initialModel:
+      boundThreadModel ??
+      (boundThreadProviderId
+        ? undefined
+        : (savedModelPref?.model ?? projectDefaults?.model)),
+    initialServiceTier:
+      (activeThreadId
+        ? boundThreadDefaultsQuery.data?.serviceTier
+        : undefined) ?? projectDefaults?.serviceTier,
+    initialReasoningLevel:
+      (activeThreadId
+        ? boundThreadDefaultsQuery.data?.reasoningLevel
+        : undefined) ?? projectDefaults?.reasoningLevel,
+    initialPermissionMode:
+      (activeThreadId
+        ? boundThreadDefaultsQuery.data?.permissionMode
+        : undefined) ?? projectDefaults?.permissionMode,
   });
 
   const allModelOptions = useMemo(
@@ -479,8 +588,32 @@ export function BentoOrchestratorWidget({
           model: undefined,
         },
       }));
+      if (
+        activeThreadId &&
+        boundThreadProviderId &&
+        nextProviderId !== boundThreadProviderId
+      ) {
+        setOrchestratorThreads((current) => {
+          if (scope === "office") {
+            return { ...current, office: null };
+          }
+          const nextProjects = { ...current.projects };
+          delete nextProjects[projectId ?? effectiveProjectId];
+          return { ...current, projects: nextProjects };
+        });
+      }
     },
-    [creationOptions, modelScopeKey, setOrchestratorModels],
+    [
+      activeThreadId,
+      boundThreadProviderId,
+      creationOptions,
+      effectiveProjectId,
+      modelScopeKey,
+      projectId,
+      scope,
+      setOrchestratorModels,
+      setOrchestratorThreads,
+    ],
   );
 
   const handleSelectModel = useCallback(
@@ -510,8 +643,120 @@ export function BentoOrchestratorWidget({
       delete nextProjects[projectId ?? effectiveProjectId];
       return { ...current, projects: nextProjects };
     });
+    setSubmitError(null);
+    setAttachments([]);
+    setDismissedNewDayThreadId(null);
     setModelPickerOpen(false);
+    inputRef.current?.focus();
   }, [effectiveProjectId, projectId, scope, setOrchestratorThreads]);
+
+  const uploadPromptAttachment = useUploadPromptAttachment();
+
+  const handleAttachFiles = useCallback(
+    async (files: readonly File[]) => {
+      if (files.length === 0) return;
+      setSubmitError(null);
+      setIsUploadingAttachments(true);
+      const uploaded: PromptDraftAttachment[] = [];
+      const failedNames: string[] = [];
+      for (const file of files) {
+        try {
+          const item = await uploadPromptAttachment.mutateAsync({
+            projectId: effectiveProjectId,
+            file,
+          });
+          uploaded.push(item);
+        } catch {
+          failedNames.push(file.name || "файл");
+        }
+      }
+      if (uploaded.length > 0) {
+        setAttachments((current) => [...current, ...uploaded]);
+      }
+      if (failedNames.length > 0) {
+        setSubmitError(
+          `Не удалось прикрепить: ${failedNames.join(", ")}`,
+        );
+      }
+      setIsUploadingAttachments(false);
+    },
+    [effectiveProjectId, uploadPromptAttachment],
+  );
+
+  const handleRemoveAttachment = useCallback((pathToRemove: string) => {
+    setAttachments((current) =>
+      current.filter((item) => item.path !== pathToRemove),
+    );
+  }, []);
+
+  const handlePaste = useCallback(
+    (event: ReactClipboardEvent<HTMLTextAreaElement>) => {
+      const clipboard = event.clipboardData;
+      if (!clipboard) return;
+      const files: File[] = [];
+      for (const item of Array.from(clipboard.items ?? [])) {
+        if (item.kind === "file") {
+          const file = item.getAsFile();
+          if (file) files.push(file);
+        }
+      }
+      if (files.length === 0 && clipboard.files && clipboard.files.length > 0) {
+        files.push(...Array.from(clipboard.files));
+      }
+      if (files.length === 0) return;
+      const text = clipboard.getData("text/plain");
+      if (!text) {
+        event.preventDefault();
+      }
+      void handleAttachFiles(files);
+    },
+    [handleAttachFiles],
+  );
+
+  const handleDragOver = useCallback(
+    (event: ReactDragEvent<HTMLFormElement>) => {
+      if (!Array.from(event.dataTransfer.types ?? []).includes("Files")) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "copy";
+      setIsDraggingFiles(true);
+    },
+    [],
+  );
+
+  const handleDragLeave = useCallback(
+    (event: ReactDragEvent<HTMLFormElement>) => {
+      if (
+        event.relatedTarget instanceof Node &&
+        event.currentTarget.contains(event.relatedTarget)
+      ) {
+        return;
+      }
+      setIsDraggingFiles(false);
+    },
+    [],
+  );
+
+  const handleDrop = useCallback(
+    (event: ReactDragEvent<HTMLFormElement>) => {
+      const files = Array.from(event.dataTransfer.files ?? []);
+      setIsDraggingFiles(false);
+      if (files.length === 0) return;
+      event.preventDefault();
+      void handleAttachFiles(files);
+    },
+    [handleAttachFiles],
+  );
+
+  const handleFileInputChange = useCallback(
+    (event: ReactChangeEvent<HTMLInputElement>) => {
+      const files = Array.from(event.target.files ?? []);
+      event.target.value = "";
+      if (files.length > 0) {
+        void handleAttachFiles(files);
+      }
+    },
+    [handleAttachFiles],
+  );
 
   const resolvedEnvironment = useMemo(() => {
     const effectiveValue = resolveRootComposeEffectiveEnvironmentValue({
@@ -598,19 +843,54 @@ export function BentoOrchestratorWidget({
     threadQuery.data?.status === "active" ||
     threadQuery.data?.status === "starting";
 
+  const boundThreadLastActivityMs = toTimestampMs(
+    threadQuery.data?.updatedAt ?? threadQuery.data?.createdAt,
+  );
+  const showNewDayBanner =
+    Boolean(activeThreadId) &&
+    !isThreadRunning &&
+    dismissedNewDayThreadId !== activeThreadId &&
+    isFromPreviousCalendarDay(boundThreadLastActivityMs);
+
   const handleSubmit = useCallback(async () => {
     const trimmed = prompt.trim();
-    if (!trimmed || isSending) return;
+    if ((!trimmed && attachments.length === 0) || isSending || isUploadingAttachments) {
+      return;
+    }
     setSubmitError(null);
 
+    const userInput = promptDraftToInput({
+      text: prompt,
+      attachments,
+      mentions: [],
+    });
+    if (userInput.length === 0) return;
+
+    const resolvedProviderId = creationOptions.selectedProviderId || undefined;
+    const resolvedModel =
+      creationOptions.activeModel?.model ||
+      creationOptions.selectedModel ||
+      undefined;
+
     if (activeThreadId) {
+      const sendPayload = {
+        id: activeThreadId,
+        input: userInput,
+        mode: "auto" as const,
+        ...(resolvedModel ? { model: resolvedModel } : {}),
+        ...(resolvedModel
+          ? {
+              executionInputSources: {
+                ...creationOptions.executionInputSources,
+                model: "explicit" as const,
+              },
+            }
+          : {}),
+      };
       try {
-        await sendMessage.mutateAsync({
-          id: activeThreadId,
-          input: [{ type: "text", text: trimmed, mentions: [] }],
-          mode: "auto",
-        });
+        await sendMessage.mutateAsync(sendPayload);
         setPrompt("");
+        setAttachments([]);
       } catch (error) {
         setSubmitError(
           getMutationErrorMessage({
@@ -641,24 +921,25 @@ export function BentoOrchestratorWidget({
     const contextPrefix = rolePrefix
       ? `${basePrefix}\n\n${rolePrefix}`
       : basePrefix;
-    const resolvedModel =
-      creationOptions.activeModel?.model || creationOptions.selectedModel;
+    const explicitExecutionInputSources = {
+      ...creationOptions.executionInputSources,
+      ...(resolvedProviderId ? { providerId: "explicit" as const } : {}),
+      ...(resolvedModel ? { model: "explicit" as const } : {}),
+    };
     const createPayload = {
       projectId: effectiveProjectId,
       title:
         scope === "office"
           ? "Глава офиса"
           : `Оркестратор · ${projectName ?? effectiveProjectId}`,
-      ...(creationOptions.selectedProviderId
-        ? { providerId: creationOptions.selectedProviderId }
-        : {}),
+      ...(resolvedProviderId ? { providerId: resolvedProviderId } : {}),
       ...(resolvedModel ? { model: resolvedModel } : {}),
       reasoningLevel: creationOptions.reasoningLevel,
       permissionMode: creationOptions.permissionMode,
       ...(creationOptions.supportsServiceTier && creationOptions.serviceTier
         ? { serviceTier: creationOptions.serviceTier }
         : {}),
-      executionInputSources: creationOptions.executionInputSources,
+      executionInputSources: explicitExecutionInputSources,
       environment: resolvedEnvironment,
       input: [
         {
@@ -667,11 +948,7 @@ export function BentoOrchestratorWidget({
           mentions: [],
           visibility: "agent-only" as const,
         },
-        {
-          type: "text" as const,
-          text: trimmed,
-          mentions: [],
-        },
+        ...userInput,
       ],
     };
     const scopeKey = projectId ?? effectiveProjectId;
@@ -695,6 +972,7 @@ export function BentoOrchestratorWidget({
         };
       });
       setPrompt("");
+      setAttachments([]);
     } catch (error) {
       setSubmitError(
         getMutationErrorMessage({
@@ -705,6 +983,7 @@ export function BentoOrchestratorWidget({
     }
   }, [
     activeThreadId,
+    attachments,
     createThread,
     creationOptions.activeModel,
     creationOptions.executionInputSources,
@@ -717,6 +996,7 @@ export function BentoOrchestratorWidget({
     currentProject,
     effectiveProjectId,
     isSending,
+    isUploadingAttachments,
     projectCount,
     projectId,
     prompt,
@@ -788,35 +1068,80 @@ export function BentoOrchestratorWidget({
           </span>
         </div>
 
-        {summaryHighlights.length > 1 ? (
-          <div
-            className="flex shrink-0 items-center gap-1"
-            role="tablist"
-            aria-label="Сводки оркестратора"
-          >
-            {summaryHighlights.map((item, index) => {
-              const isActive = index === safeSummaryIndex;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  aria-label={`Сводка ${index + 1}`}
-                  data-testid={`bento-orchestrator-dot-${index}`}
-                  onClick={() => setSummaryIndex(index)}
-                  className={cn(
-                    "h-1.5 cursor-pointer rounded-full transition-all",
-                    isActive
-                      ? "w-3.5 bg-primary"
-                      : "w-1.5 bg-muted-foreground/35 hover:bg-muted-foreground/65",
-                  )}
-                />
-              );
-            })}
-          </div>
-        ) : null}
+        <div className="flex shrink-0 items-center gap-1.5">
+          {summaryHighlights.length > 1 ? (
+            <div
+              className="flex shrink-0 items-center gap-1"
+              role="tablist"
+              aria-label="Сводки оркестратора"
+            >
+              {summaryHighlights.map((item, index) => {
+                const isActive = index === safeSummaryIndex;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    aria-label={`Сводка ${index + 1}`}
+                    data-testid={`bento-orchestrator-dot-${index}`}
+                    onClick={() => setSummaryIndex(index)}
+                    className={cn(
+                      "h-1.5 cursor-pointer rounded-full transition-all",
+                      isActive
+                        ? "w-3.5 bg-primary"
+                        : "w-1.5 bg-muted-foreground/35 hover:bg-muted-foreground/65",
+                    )}
+                  />
+                );
+              })}
+            </div>
+          ) : null}
+          {activeThreadId ? (
+            <button
+              type="button"
+              data-testid="bento-orchestrator-new-dialog"
+              aria-label="Новый диалог"
+              title="Новый диалог (текущий останется в истории)"
+              onClick={handleResetBoundThread}
+              className="bb-bento-pressable inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground transition-colors hover:bg-state-hover hover:text-foreground"
+            >
+              <Icon name="RotateCcw" className="size-3" aria-hidden="true" />
+            </button>
+          ) : null}
+        </div>
       </div>
+
+      {showNewDayBanner ? (
+        <div
+          data-testid="bento-orchestrator-new-day-banner"
+          className="flex shrink-0 items-center justify-between gap-2 rounded-lg border border-primary/25 bg-primary/8 px-2.5 py-1 text-[11px]"
+        >
+          <span className="truncate text-foreground/85">
+            Диалог за прошлый день · долгая память сохранена
+          </span>
+          <div className="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              data-testid="bento-orchestrator-new-day-button"
+              onClick={handleResetBoundThread}
+              className="bb-bento-pressable inline-flex h-5 cursor-pointer items-center gap-1 rounded bg-primary/15 px-2 text-[10.5px] font-medium text-primary hover:bg-primary/25"
+            >
+              <Icon name="RotateCcw" className="size-2.5" aria-hidden="true" />
+              <span>Начать новый день</span>
+            </button>
+            <button
+              type="button"
+              data-testid="bento-orchestrator-new-day-dismiss"
+              aria-label="Скрыть напоминание"
+              onClick={() => setDismissedNewDayThreadId(activeThreadId)}
+              className="inline-flex size-5 cursor-pointer items-center justify-center rounded text-muted-foreground hover:bg-state-hover hover:text-foreground"
+            >
+              <Icon name="X" className="size-3" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
         {visibleMessages.length > 0 ? (
@@ -891,19 +1216,102 @@ export function BentoOrchestratorWidget({
             {submitError}
           </p>
         ) : null}
+        {attachments.length > 0 || isUploadingAttachments ? (
+          <div
+            data-testid="bento-orchestrator-attachments"
+            className="flex flex-wrap items-center gap-1.5 px-0.5"
+          >
+            {attachments.map((attachment) => (
+              <div
+                key={attachment.path}
+                data-testid="bento-orchestrator-attachment-item"
+                className="group relative inline-flex items-center gap-1.5 rounded-md border border-border/75 bg-surface-raised/85 p-1 pr-5 text-[11px] text-foreground"
+              >
+                {attachment.type === "localImage" ? (
+                  <img
+                    src={buildProjectAttachmentContentUrl(
+                      effectiveProjectId,
+                      attachment.path,
+                    )}
+                    alt={attachment.name}
+                    className="size-8 rounded object-cover"
+                  />
+                ) : (
+                  <Icon
+                    name="File"
+                    className="size-3.5 shrink-0 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="max-w-[110px] truncate text-[11px]">
+                  {attachment.name}
+                </span>
+                <button
+                  type="button"
+                  data-testid="bento-orchestrator-attachment-remove"
+                  aria-label={`Удалить ${attachment.name}`}
+                  onClick={() => handleRemoveAttachment(attachment.path)}
+                  className="absolute right-0.5 top-0.5 inline-flex size-4 cursor-pointer items-center justify-center rounded-full bg-background/80 text-muted-foreground hover:bg-destructive/15 hover:text-destructive"
+                >
+                  <Icon name="X" className="size-2.5" aria-hidden="true" />
+                </button>
+              </div>
+            ))}
+            {isUploadingAttachments ? (
+              <div className="inline-flex h-7 items-center gap-1 rounded-md border border-dashed border-border/70 px-2 text-[11px] text-muted-foreground">
+                <Icon
+                  name="Spinner"
+                  className="size-3 animate-spin"
+                  aria-hidden="true"
+                />
+                <span>Загрузка...</span>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
         <form
+          data-testid="bento-orchestrator-form"
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
           onSubmit={(event) => {
             event.preventDefault();
             void handleSubmit();
           }}
-          className="flex items-end gap-1.5 rounded-lg border border-border/80 bg-background/60 p-1 focus-within:border-primary/50"
+          className={cn(
+            "flex items-end gap-1.5 rounded-lg border bg-background/60 p-1 transition-colors focus-within:border-primary/50",
+            isDraggingFiles
+              ? "border-primary bg-primary/8"
+              : "border-border/80",
+          )}
         >
+          <input
+            ref={fileInputRef}
+            type="file"
+            multiple
+            accept="image/*,*/*"
+            data-testid="bento-orchestrator-file-input"
+            onChange={handleFileInputChange}
+            className="hidden"
+          />
+          <button
+            type="button"
+            data-testid="bento-orchestrator-attach-button"
+            aria-label="Прикрепить фото или файл"
+            title="Прикрепить фото или файл (⌘V / drag & drop)"
+            disabled={isSending || isUploadingAttachments}
+            onClick={() => fileInputRef.current?.click()}
+            className="bb-bento-pressable inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-state-hover hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <Icon name="Paperclip" className="size-3.5" aria-hidden="true" />
+          </button>
           <textarea
             ref={inputRef}
             rows={1}
             value={prompt}
             onChange={(event) => setPrompt(event.target.value)}
             onKeyDown={handleKeyDown}
+            onPaste={handlePaste}
             disabled={isSending}
             data-testid="bento-orchestrator-input"
             aria-label={
@@ -1054,7 +1462,11 @@ export function BentoOrchestratorWidget({
           </Popover>
           <button
             type="submit"
-            disabled={isSending || prompt.trim().length === 0}
+            disabled={
+              isSending ||
+              isUploadingAttachments ||
+              (prompt.trim().length === 0 && attachments.length === 0)
+            }
             data-testid="bento-orchestrator-send"
             aria-label="Отправить оркестратору"
             className="bb-bento-pressable inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md bg-primary text-primary-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"

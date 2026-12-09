@@ -17,6 +17,7 @@ import {
   setCompactSecondaryPanelSwipeOpening,
 } from "@/components/ui/secondary-panel-shelf-visibility";
 import { isCompactSidebarDrawerShowing } from "@/components/ui/sidebar-mobile-drawer-visibility";
+import { useIsBentoCompassActive } from "@/lib/bento/compass-context";
 
 const SHELF_TRANSITION_CLASS =
   "[transition:translate_220ms_cubic-bezier(0.32,0.72,0,1),width_220ms_cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none!";
@@ -55,7 +56,8 @@ export function CompactSecondaryPanelShelf({
     onOpenRef.current = onOpen;
   }, [onOpen]);
   const openDraggedInsetRef = useRef<HTMLElement | null>(null);
-  const canSwipeOpen = onOpen !== undefined && !open;
+  const isBentoCompassActive = useIsBentoCompassActive();
+  const canSwipeOpen = !isBentoCompassActive && onOpen !== undefined && !open;
 
   const clearDragStyles = useCallback(() => {
     const inset = draggedInsetRef.current;
@@ -94,7 +96,7 @@ export function CompactSecondaryPanelShelf({
   const { beginPointerDrag, beginTouchDrag } = useHorizontalDismissDrag({
     direction: "right",
     dismissTiming: "immediate",
-    enabled: open,
+    enabled: open && !isBentoCompassActive,
     getWidth: () => panelRef.current?.clientWidth ?? 0,
     onClear: clearDragStyles,
     onDismiss: requestClose,

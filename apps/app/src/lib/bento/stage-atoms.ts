@@ -1,12 +1,10 @@
 import { atom } from "jotai";
-import { atomWithStorage } from "jotai/utils";
-import { createLocalStorageSyncStorage } from "@/lib/browser-storage";
 import {
   createSyncedPreferenceAtom,
   type LastKnownPreferenceStore,
+  type LegacyPreferenceStore,
 } from "@/lib/ui-preferences/synced-preference-atom";
 import {
-  DEFAULT_BENTO_SESSION_STAGE_STATE,
   normalizeBentoSessionStageState,
   type BentoSessionStageState,
 } from "./session-stage";
@@ -37,28 +35,58 @@ export function createLastKnownLocalStorageStore<Value>(
   };
 }
 
-export const lastBentoRouteAtom = atom<string>("/");
-
-const bentoSessionStageStorage =
-  createLocalStorageSyncStorage<BentoSessionStageState>({
-    parse: (storedValue, initialValue) => {
-      if (storedValue === null) {
-        return initialValue;
+export function createMigratingLegacyStore<Value>(
+  storageKey: string,
+  parse: (raw: unknown) => Value | null,
+): LegacyPreferenceStore<Value> {
+  const sentinelKey = `${storageKey}.migrated`;
+  let snapshot: Value | null = null;
+  let cleared = false;
+  if (typeof window !== "undefined") {
+    try {
+      if (window.localStorage.getItem(sentinelKey) === "1") {
+        cleared = true;
+      } else {
+        const raw = window.localStorage.getItem(storageKey);
+        snapshot = raw === null ? null : parse(JSON.parse(raw));
       }
+    } catch {
+      snapshot = null;
+    }
+  }
+  return {
+    read: () => (cleared ? null : snapshot),
+    clear: () => {
+      cleared = true;
+      snapshot = null;
+      if (typeof window === "undefined") return;
       try {
-        return normalizeBentoSessionStageState(JSON.parse(storedValue));
+        window.localStorage.setItem(sentinelKey, "1");
       } catch {
-        return initialValue;
+        return;
       }
     },
-    serialize: (value) => JSON.stringify(value),
-  });
+  };
+}
 
-export const bentoSessionStageAtom = atomWithStorage<BentoSessionStageState>(
-  "bb.bento.sessionStage.v1",
-  DEFAULT_BENTO_SESSION_STAGE_STATE,
-  bentoSessionStageStorage,
-  { getOnInit: true },
+export const lastBentoRouteAtom = atom<string>("/");
+
+export const bentoSessionStageAtom = createSyncedPreferenceAtom(
+  "bento.sessionStage",
+  createLastKnownLocalStorageStore<BentoSessionStageState>(
+    "bb.bento.sessionStage.v1",
+    (raw) =>
+      typeof raw === "object" && raw !== null && !Array.isArray(raw)
+        ? normalizeBentoSessionStageState(raw)
+        : null,
+  ),
+  createMigratingLegacyStore<BentoSessionStageState>(
+    "bb.bento.sessionStage.v1",
+    (raw) =>
+      typeof raw === "object" && raw !== null && !Array.isArray(raw)
+        ? normalizeBentoSessionStageState(raw)
+        : null,
+  ),
 );
 
 export const bentoFavoriteProjectIdsAtom = createSyncedPreferenceAtom(

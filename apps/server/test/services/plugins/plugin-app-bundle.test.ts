@@ -1067,4 +1067,65 @@ describe("plugin app bundles (build policy, inventory, asset routes)", () => {
       },
     );
   });
+
+  it("exposes bentoWidgets and navPanels catalog metadata when present in app.meta.json", async () => {
+    const rootDir = join(harness.config.dataDir, "fixtures", "bb-plugin-bento-meta");
+    await writeAppPluginFixture(rootDir, {
+      name: "bb-plugin-bento-meta",
+      appSource: `
+        import { definePluginApp } from "@get-bb/plugin-sdk/app";
+        export default definePluginApp((app) => {
+          app.slots.navPanel({
+            id: "home",
+            title: "Home Panel",
+            icon: "Home",
+            path: "home",
+            component: () => null,
+          });
+          app.slots.bentoWidget({
+            id: "pulse",
+            title: "Pulse",
+            description: "Realtime summary",
+            icon: "Activity",
+            scopes: ["office", "project"],
+            projectIds: ["proj_1"],
+            sizes: [[4, 2]],
+            minCols: 2,
+            minRows: 1,
+            mobilePriority: 1,
+            mobileSize: [2, 2],
+            openTarget: "home",
+            render: () => null,
+          });
+        });
+      `,
+    });
+
+    const installed = await harness.pluginService.installPath(rootDir);
+    expect(installed.status).toBe("running");
+    expect(installed.app.bundle?.bentoWidgets).toEqual([
+      {
+        id: "pulse",
+        title: "Pulse",
+        description: "Realtime summary",
+        icon: "Activity",
+        scopes: ["office", "project"],
+        projectIds: ["proj_1"],
+        sizes: [[4, 2]],
+        minCols: 2,
+        minRows: 1,
+        mobilePriority: 1,
+        mobileSize: [2, 2],
+        openTarget: "home",
+      },
+    ]);
+    expect(installed.app.bundle?.navPanels).toEqual([
+      {
+        id: "home",
+        title: "Home Panel",
+        icon: "Home",
+        path: "home",
+      },
+    ]);
+  });
 });

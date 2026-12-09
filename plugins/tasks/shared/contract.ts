@@ -438,128 +438,16 @@ const taskFilterSchema = z
   })
   .strict();
 
-export const tasksRpcContract = defineRpcContract({
-  createFolder: {
-    input: z
-      .object({
-        name: nonBlankStringSchema,
-        parentFolderId: idSchema.nullable().default(null),
-      })
-      .strict(),
-    output: z.object({ folder: folderSchema }).strict(),
-  },
-  renameFolder: {
-    input: z
-      .object({ folderId: idSchema, name: nonBlankStringSchema })
-      .strict(),
-    output: z.object({ folder: folderSchema }).strict(),
-  },
-  moveFolder: {
-    input: z
-      .object({ folderId: idSchema, parentFolderId: idSchema.nullable() })
-      .strict(),
-    output: z.object({ folder: folderSchema }).strict(),
-  },
-  deleteFolder: {
-    input: z.object({ folderId: idSchema }).strict(),
-    output: z
-      .object({
-        deleted: z.boolean(),
-        movedProjectIds: z.array(idSchema),
-        movedFolderIds: z.array(idSchema),
-      })
-      .strict(),
-  },
+export const tasksPublicReadRpcMethods = defineRpcContract({
   listFolders: {
     tags: () => [FOLDERS_TAG],
     input: z.null(),
     output: z.object({ folders: z.array(folderSchema) }).strict(),
   },
-  createProject: {
-    input: z
-      .object({
-        name: nonBlankStringSchema,
-        prefix: projectPrefixSchema,
-        color: nonBlankStringSchema,
-        folderId: idSchema.nullable().default(null),
-        linkedBbProjectId: z
-          .string()
-          .startsWith("proj_")
-          .nullable()
-          .default(null),
-      })
-      .strict(),
-    output: z.object({ project: projectSchema }).strict(),
-  },
-  updateProject: {
-    input: updateProjectInputSchema,
-    output: z.object({ project: projectSchema }).strict(),
-  },
-  renameProjectPrefix: {
-    input: z
-      .object({ projectId: idSchema, prefix: projectPrefixSchema })
-      .strict(),
-    output: projectMutationResultSchema,
-  },
-  deleteProject: {
-    input: z
-      .object({ projectId: idSchema, force: z.boolean().default(false) })
-      .strict(),
-    output: projectDeleteResultSchema,
-  },
   listProjects: {
     tags: () => [PROJECTS_TAG],
     input: z.object({ folderId: idSchema.nullable().optional() }).strict(),
     output: z.object({ projects: z.array(projectSchema) }).strict(),
-  },
-  createTask: {
-    input: z
-      .object({
-        projectId: idSchema,
-        title: nonBlankStringSchema,
-        description: z.string().default(""),
-        status: taskStatusSchema.default("backlog"),
-        priority: taskPrioritySchema.default("none"),
-        dueDate: dueDateSchema.nullable().default(null),
-        parentTaskId: idSchema.nullable().default(null),
-        requesterThreadId: z.string().startsWith("thr_").nullable().default(null),
-        secretRequest: taskSecretRequestSchema.nullable().default(null),
-        labelIds: taskLabelsSchema.default([]),
-      })
-      .strict(),
-    output: taskMutationResultSchema,
-  },
-  completeNeedsMeTask: {
-    input: z
-      .object({
-        taskId: idSchema,
-        secretValues: z.record(z.string(), z.string()).optional(),
-        authorName: nonBlankStringSchema.default("User"),
-      })
-      .strict(),
-    output: z
-      .object({
-        task: taskSchema,
-        notifiedThreadId: z.string().nullable(),
-        writtenEnvPath: z.string().nullable(),
-      })
-      .strict(),
-  },
-  quickInboxCreate: {
-    input: z
-      .object({
-        bbProjectId: z.string().nullable().optional(),
-        title: nonBlankStringSchema,
-        description: z.string().default(""),
-        priority: taskPrioritySchema.default("medium"),
-      })
-      .strict(),
-    output: z
-      .object({
-        task: taskSchema,
-        projectKey: z.string(),
-      })
-      .strict(),
   },
   getTask: {
     tags: (_input, output) => taskReadTags(output.task),
@@ -570,14 +458,6 @@ export const tasksRpcContract = defineRpcContract({
     tags: (_input, output) => taskReadTags(output.task),
     input: z.object({ taskKey: nonBlankStringSchema }).strict(),
     output: z.object({ task: taskSchema.nullable() }).strict(),
-  },
-  updateTask: {
-    input: updateTaskInputSchema,
-    output: taskMutationResultSchema,
-  },
-  deleteTask: {
-    input: z.object({ taskId: idSchema }).strict(),
-    output: z.object({ deleted: z.boolean() }).strict(),
   },
   listTasks: {
     tags: (input) => taskListTags(input),
@@ -606,46 +486,6 @@ export const tasksRpcContract = defineRpcContract({
     input: taskFilterSchema,
     output: z.object({ tasks: z.array(taskSchema) }).strict(),
   },
-  boardMove: {
-    input: z
-      .object({
-        taskId: idSchema,
-        status: taskStatusSchema,
-        beforeTaskId: idSchema.nullable().optional(),
-        afterTaskId: idSchema.nullable().optional(),
-        authorName: nonBlankStringSchema.default("You"),
-      })
-      .strict(),
-    output: taskMutationResultSchema,
-  },
-  moveTaskToProject: {
-    input: z
-      .object({
-        taskId: idSchema,
-        projectId: idSchema,
-        authorName: nonBlankStringSchema.default("You"),
-      })
-      .strict(),
-    output: taskMutationResultSchema,
-  },
-  createLabel: {
-    input: z
-      .object({
-        projectId: idSchema,
-        name: nonBlankStringSchema,
-        color: nonBlankStringSchema,
-      })
-      .strict(),
-    output: z.object({ label: labelSchema }).strict(),
-  },
-  updateLabel: {
-    input: updateLabelInputSchema,
-    output: z.object({ label: labelSchema }).strict(),
-  },
-  deleteLabel: {
-    input: z.object({ labelId: idSchema }).strict(),
-    output: z.object({ deleted: z.boolean() }).strict(),
-  },
   listLabels: {
     tags: (input) => [labelsTag(input.projectId)],
     input: z.object({ projectId: idSchema }).strict(),
@@ -657,21 +497,6 @@ export const tasksRpcContract = defineRpcContract({
     input: z.object({ keys: z.array(idSchema).min(1).max(500) }).strict(),
     output: z.record(z.string(), z.array(labelSchema)),
     keyTags: (key) => [labelsTag(key)],
-  },
-  createComment: {
-    input: z
-      .object({
-        taskId: idSchema,
-        body: z.string(),
-        notify: z.boolean(),
-        allowEmptyBody: z.boolean().default(false),
-      })
-      .strict()
-      .refine((input) => input.allowEmptyBody || input.body.trim().length > 0, {
-        path: ["body"],
-        message: "Comment body cannot be empty",
-      }),
-    output: z.object({ comment: commentSchema }).strict(),
   },
   listComments: {
     tags: (input) => [commentsTag(input.taskId)],
@@ -691,15 +516,6 @@ export const tasksRpcContract = defineRpcContract({
       z.object({ commentsOfTaskId: idSchema }).strict(),
     ]),
     output: z.object({ attachments: z.array(attachmentSchema) }).strict(),
-  },
-  deleteAttachment: {
-    input: z
-      .object({
-        attachmentId: idSchema,
-        removeDescriptionReferences: z.boolean().default(false),
-      })
-      .strict(),
-    output: attachmentDeleteResultSchema,
   },
   listTaskThreads: {
     tags: (input) => [threadsTag(input.taskId)],
@@ -734,53 +550,6 @@ export const tasksRpcContract = defineRpcContract({
         unavailableThreadIds: z.array(z.string().startsWith("thr_")),
       })
       .strict(),
-  },
-  createPreset: {
-    input: z
-      .object({
-        name: nonBlankStringSchema,
-        providerId: nonBlankStringSchema,
-        modelId: nonBlankStringSchema,
-        reasoningLevel: presetReasoningLevelSchema,
-        serviceTier: presetServiceTierSchema.nullable().default(null),
-        permissionMode: presetPermissionModeSchema,
-        environmentKind: presetEnvironmentKindSchema.default("project-default"),
-        baseBranch: nullablePresetTargetSchema.default(null),
-        machineId: nullablePresetTargetSchema.default(null),
-        instructions: z.string().default(""),
-      })
-      .strict()
-      .superRefine((input, ctx) => {
-        if (
-          input.environmentKind === "project-default" &&
-          input.baseBranch !== null
-        ) {
-          ctx.addIssue({
-            code: "custom",
-            path: ["baseBranch"],
-            message: "requires environmentKind new-worktree",
-          });
-        }
-        if (
-          input.environmentKind === "project-default" &&
-          input.machineId !== null
-        ) {
-          ctx.addIssue({
-            code: "custom",
-            path: ["machineId"],
-            message: "requires environmentKind new-worktree",
-          });
-        }
-      }),
-    output: z.object({ preset: presetSchema }).strict(),
-  },
-  updatePreset: {
-    input: updatePresetInputSchema,
-    output: z.object({ preset: presetSchema }).strict(),
-  },
-  deletePreset: {
-    input: z.object({ presetId: idSchema }).strict(),
-    output: z.object({ deleted: z.boolean() }).strict(),
   },
   listPresets: {
     tags: () => [PRESETS_TAG],
@@ -854,6 +623,251 @@ export const tasksRpcContract = defineRpcContract({
       })
       .strict(),
   },
+});
+
+export const tasksPrivateRpcMethods = defineRpcContract({
+  createFolder: {
+    input: z
+      .object({
+        name: nonBlankStringSchema,
+        parentFolderId: idSchema.nullable().default(null),
+      })
+      .strict(),
+    output: z.object({ folder: folderSchema }).strict(),
+  },
+  renameFolder: {
+    input: z
+      .object({ folderId: idSchema, name: nonBlankStringSchema })
+      .strict(),
+    output: z.object({ folder: folderSchema }).strict(),
+  },
+  moveFolder: {
+    input: z
+      .object({ folderId: idSchema, parentFolderId: idSchema.nullable() })
+      .strict(),
+    output: z.object({ folder: folderSchema }).strict(),
+  },
+  deleteFolder: {
+    input: z.object({ folderId: idSchema }).strict(),
+    output: z
+      .object({
+        deleted: z.boolean(),
+        movedProjectIds: z.array(idSchema),
+        movedFolderIds: z.array(idSchema),
+      })
+      .strict(),
+  },
+  createProject: {
+    input: z
+      .object({
+        name: nonBlankStringSchema,
+        prefix: projectPrefixSchema,
+        color: nonBlankStringSchema,
+        folderId: idSchema.nullable().default(null),
+        linkedBbProjectId: z
+          .string()
+          .startsWith("proj_")
+          .nullable()
+          .default(null),
+      })
+      .strict(),
+    output: z.object({ project: projectSchema }).strict(),
+  },
+  updateProject: {
+    input: updateProjectInputSchema,
+    output: z.object({ project: projectSchema }).strict(),
+  },
+  renameProjectPrefix: {
+    input: z
+      .object({ projectId: idSchema, prefix: projectPrefixSchema })
+      .strict(),
+    output: projectMutationResultSchema,
+  },
+  deleteProject: {
+    input: z
+      .object({ projectId: idSchema, force: z.boolean().default(false) })
+      .strict(),
+    output: projectDeleteResultSchema,
+  },
+  createTask: {
+    input: z
+      .object({
+        projectId: idSchema,
+        title: nonBlankStringSchema,
+        description: z.string().default(""),
+        status: taskStatusSchema.default("backlog"),
+        priority: taskPrioritySchema.default("none"),
+        dueDate: dueDateSchema.nullable().default(null),
+        parentTaskId: idSchema.nullable().default(null),
+        requesterThreadId: z.string().startsWith("thr_").nullable().default(null),
+        secretRequest: taskSecretRequestSchema.nullable().default(null),
+        labelIds: taskLabelsSchema.default([]),
+      })
+      .strict(),
+    output: taskMutationResultSchema,
+  },
+  completeNeedsMeTask: {
+    input: z
+      .object({
+        taskId: idSchema,
+        secretValues: z.record(z.string(), z.string()).optional(),
+        authorName: nonBlankStringSchema.default("User"),
+      })
+      .strict(),
+    output: z
+      .object({
+        task: taskSchema,
+        notifiedThreadId: z.string().nullable(),
+        writtenEnvPath: z.string().nullable(),
+      })
+      .strict(),
+  },
+  quickInboxCreate: {
+    input: z
+      .object({
+        bbProjectId: z.string().nullable().optional(),
+        title: nonBlankStringSchema,
+        description: z.string().default(""),
+        priority: taskPrioritySchema.default("medium"),
+      })
+      .strict(),
+    output: z
+      .object({
+        task: taskSchema,
+        projectKey: z.string(),
+      })
+      .strict(),
+  },
+  updateTask: {
+    input: updateTaskInputSchema,
+    output: taskMutationResultSchema,
+  },
+  deleteTask: {
+    input: z.object({ taskId: idSchema }).strict(),
+    output: z.object({ deleted: z.boolean() }).strict(),
+  },
+  boardMove: {
+    input: z
+      .object({
+        taskId: idSchema,
+        status: taskStatusSchema,
+        beforeTaskId: idSchema.nullable().optional(),
+        afterTaskId: idSchema.nullable().optional(),
+        authorName: nonBlankStringSchema.default("You"),
+      })
+      .strict(),
+    output: taskMutationResultSchema,
+  },
+  moveTaskToProject: {
+    input: z
+      .object({
+        taskId: idSchema,
+        projectId: idSchema,
+        authorName: nonBlankStringSchema.default("You"),
+      })
+      .strict(),
+    output: taskMutationResultSchema,
+  },
+  createLabel: {
+    input: z
+      .object({
+        projectId: idSchema,
+        name: nonBlankStringSchema,
+        color: nonBlankStringSchema,
+      })
+      .strict(),
+    output: z.object({ label: labelSchema }).strict(),
+  },
+  updateLabel: {
+    input: updateLabelInputSchema,
+    output: z.object({ label: labelSchema }).strict(),
+  },
+  deleteLabel: {
+    input: z.object({ labelId: idSchema }).strict(),
+    output: z.object({ deleted: z.boolean() }).strict(),
+  },
+  createComment: {
+    input: z
+      .object({
+        taskId: idSchema,
+        body: z.string(),
+        notify: z.boolean(),
+        allowEmptyBody: z.boolean().default(false),
+      })
+      .strict()
+      .refine((input) => input.allowEmptyBody || input.body.trim().length > 0, {
+        path: ["body"],
+        message: "Comment body cannot be empty",
+      }),
+    output: z.object({ comment: commentSchema }).strict(),
+  },
+  deleteAttachment: {
+    input: z
+      .object({
+        attachmentId: idSchema,
+        removeDescriptionReferences: z.boolean().default(false),
+      })
+      .strict(),
+    output: attachmentDeleteResultSchema,
+  },
+  createPreset: {
+    input: z
+      .object({
+        name: nonBlankStringSchema,
+        providerId: nonBlankStringSchema,
+        modelId: nonBlankStringSchema,
+        reasoningLevel: presetReasoningLevelSchema,
+        serviceTier: presetServiceTierSchema.nullable().default(null),
+        permissionMode: presetPermissionModeSchema,
+        environmentKind: presetEnvironmentKindSchema.default("project-default"),
+        baseBranch: nullablePresetTargetSchema.default(null),
+        machineId: nullablePresetTargetSchema.default(null),
+        instructions: z.string().default(""),
+      })
+      .strict()
+      .superRefine((input, ctx) => {
+        if (
+          input.environmentKind === "project-default" &&
+          input.baseBranch !== null
+        ) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["baseBranch"],
+            message: "requires environmentKind new-worktree",
+          });
+        }
+        if (
+          input.environmentKind === "project-default" &&
+          input.machineId !== null
+        ) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["machineId"],
+            message: "requires environmentKind new-worktree",
+          });
+        }
+      }),
+    output: z.object({ preset: presetSchema }).strict(),
+  },
+  updatePreset: {
+    input: updatePresetInputSchema,
+    output: z.object({ preset: presetSchema }).strict(),
+  },
+  deletePreset: {
+    input: z.object({ presetId: idSchema }).strict(),
+    output: z.object({ deleted: z.boolean() }).strict(),
+  },
+});
+
+export const tasksPublicReadRpcContract = defineRpcContract(
+  tasksPublicReadRpcMethods,
+);
+export const tasksPrivateRpcContract = defineRpcContract(
+  tasksPrivateRpcMethods,
+);
+export const tasksRpcContract = defineRpcContract({
+  ...tasksPublicReadRpcMethods,
+  ...tasksPrivateRpcMethods,
 });
 
 export type TasksRpcContract = typeof tasksRpcContract;

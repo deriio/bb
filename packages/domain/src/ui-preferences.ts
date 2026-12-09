@@ -1,4 +1,12 @@
 import { z } from "zod";
+import {
+  BENTO_MEDIA_DATA_URL_MAX_LENGTH,
+  BENTO_MEDIA_MAP_MAX_ENTRIES,
+  BENTO_NOTES_ITEM_TEXT_MAX_LENGTH,
+  BENTO_NOTES_MAX_ITEMS,
+  BENTO_NOTES_TEXT_MAX_LENGTH,
+  isSafeBentoMediaUrl,
+} from "./bento/media-url.js";
 import { CORE_PLUGIN_ID, GIT_PLUGIN_ID } from "./plugin-id.js";
 
 const LEGACY_INFO_SECTION_KEYS: Readonly<Record<string, string>> = {
@@ -62,6 +70,9 @@ const bentoTilePlacementSchema = z.object({
 });
 
 const bentoTierLayoutsSchema = z.object({
+  mobile: z.array(bentoTilePlacementSchema).max(64).optional(),
+  tablet: z.array(bentoTilePlacementSchema).max(64).optional(),
+  desktop: z.array(bentoTilePlacementSchema).max(64).optional(),
   xs4: z.array(bentoTilePlacementSchema).max(64).optional(),
   sm6: z.array(bentoTilePlacementSchema).max(64).optional(),
   md8: z.array(bentoTilePlacementSchema).max(64).optional(),
@@ -88,6 +99,92 @@ const bentoProjectPresetsSchema = z
 const bentoOrchestratorThreadsSchema = z.object({
   office: uiPreferenceStringSchema.nullable(),
   projects: pickMapSchema,
+});
+
+const bentoChecklistItemSchema = z.object({
+  id: uiPreferenceStringSchema,
+  text: z.string().min(1).max(BENTO_NOTES_ITEM_TEXT_MAX_LENGTH),
+  done: z.boolean(),
+});
+
+const bentoScopeNotesSchema = z.object({
+  mode: z.enum(["checklist", "note"]),
+  noteText: z.string().max(BENTO_NOTES_TEXT_MAX_LENGTH),
+  items: z.array(bentoChecklistItemSchema).max(BENTO_NOTES_MAX_ITEMS),
+});
+
+const bentoNotesMapSchema = z
+  .record(uiPreferenceStringSchema, bentoScopeNotesSchema)
+  .refine(
+    (value) => Object.keys(value).length <= UI_PREFERENCE_MAP_MAX_ENTRIES,
+    `At most ${UI_PREFERENCE_MAP_MAX_ENTRIES} entries`,
+  );
+
+const bentoMediaCoverSchema = z.object({
+  url: z
+    .string()
+    .min(1)
+    .max(BENTO_MEDIA_DATA_URL_MAX_LENGTH)
+    .refine(
+      (url) => isSafeBentoMediaUrl(url, { allowExternalHttp: true }),
+      "Media cover URL must use https://, http://, /api/v1/settings/themes/..., or a raster data:image/*;base64 URI",
+    ),
+  mediaKind: z.enum(["image", "video"]),
+  objectPosition: z.enum(["center", "top", "bottom"]).optional(),
+});
+
+const bentoMediaCoversMapSchema = z
+  .record(uiPreferenceStringSchema, bentoMediaCoverSchema)
+  .refine(
+    (value) => Object.keys(value).length <= BENTO_MEDIA_MAP_MAX_ENTRIES,
+    `At most ${BENTO_MEDIA_MAP_MAX_ENTRIES} entries`,
+  );
+
+const bentoProjectFolderSkinSchema = z.object({
+  presetId: z.string().min(1).max(64).optional(),
+  customImageUrl: z
+    .string()
+    .min(1)
+    .max(BENTO_MEDIA_DATA_URL_MAX_LENGTH)
+    .refine(
+      (url) => isSafeBentoMediaUrl(url, { allowExternalHttp: false }),
+      "Folder skin image must be /api/v1/settings/themes/... or a raster data:image/*;base64 URI",
+    )
+    .optional(),
+  emblemIcon: z.string().min(1).max(64).optional(),
+});
+
+const bentoProjectFolderSkinsMapSchema = z
+  .record(uiPreferenceStringSchema, bentoProjectFolderSkinSchema)
+  .refine(
+    (value) => Object.keys(value).length <= BENTO_MEDIA_MAP_MAX_ENTRIES,
+    `At most ${BENTO_MEDIA_MAP_MAX_ENTRIES} entries`,
+  );
+
+const bentoOrchestratorModelPrefSchema = z.object({
+  providerId: z.string().min(1).max(128).optional(),
+  model: z.string().min(1).max(256).optional(),
+});
+
+const bentoOrchestratorModelsMapSchema = z
+  .record(uiPreferenceStringSchema, bentoOrchestratorModelPrefSchema)
+  .refine(
+    (value) => Object.keys(value).length <= UI_PREFERENCE_MAP_MAX_ENTRIES,
+    `At most ${UI_PREFERENCE_MAP_MAX_ENTRIES} entries`,
+  );
+
+const bentoSessionModeSchema = z.enum(["chat", "split", "artifact"]);
+
+const bentoSessionModeRecordSchema = z
+  .record(uiPreferenceStringSchema, bentoSessionModeSchema)
+  .refine(
+    (value) => Object.keys(value).length <= UI_PREFERENCE_MAP_MAX_ENTRIES,
+    `At most ${UI_PREFERENCE_MAP_MAX_ENTRIES} entries`,
+  );
+
+const bentoSessionStageSchema = z.object({
+  projectDefaults: bentoSessionModeRecordSchema,
+  threadOverrides: bentoSessionModeRecordSchema,
 });
 
 export const UI_PREFERENCE_KEYS = [
@@ -122,6 +219,11 @@ export const UI_PREFERENCE_KEYS = [
   "bento.favoriteProjects",
   "bento.projectPresets",
   "bento.orchestratorThreads",
+  "bento.notes",
+  "bento.mediaCovers",
+  "bento.projectFolderSkins",
+  "bento.orchestratorModels",
+  "bento.sessionStage",
 ] as const;
 export type UiPreferenceKey = (typeof UI_PREFERENCE_KEYS)[number];
 const uiPreferenceKeySchema = z.enum(UI_PREFERENCE_KEYS);
@@ -291,7 +393,7 @@ export const uiPreferenceDefinitions = {
   "bento.layouts": defineUiPreference(
     bentoLayoutsSchema,
     {},
-    "Per-scope and per-tier 2D Bento workspace tile layouts (office and project:<id>).",
+    "Per-scope and per-device (mobile, tablet, desktop) 2D Bento workspace tile layouts (office and project:<id>).",
   ),
   "bento.favoriteProjects": defineUiPreference(
     uiPreferenceStringListSchema.transform((ids) => [...new Set(ids)]),
@@ -307,6 +409,31 @@ export const uiPreferenceDefinitions = {
     bentoOrchestratorThreadsSchema,
     { office: null, projects: {} },
     "Bound Bento orchestrator thread IDs for Office and per-project scopes.",
+  ),
+  "bento.notes": defineUiPreference(
+    bentoNotesMapSchema,
+    {},
+    "Bento Notes & checklist items keyed by scope (office and project:<id>).",
+  ),
+  "bento.mediaCovers": defineUiPreference(
+    bentoMediaCoversMapSchema,
+    {},
+    "Bento Media Cover tile URLs and framing keyed by <scopeKey>:<tileId>.",
+  ),
+  "bento.projectFolderSkins": defineUiPreference(
+    bentoProjectFolderSkinsMapSchema,
+    {},
+    "Custom macOS project folder materials, emblems, and images keyed by project ID.",
+  ),
+  "bento.orchestratorModels": defineUiPreference(
+    bentoOrchestratorModelsMapSchema,
+    {},
+    "Selected provider/model preferences for Bento orchestrator tiles by scope.",
+  ),
+  "bento.sessionStage": defineUiPreference(
+    bentoSessionStageSchema,
+    { projectDefaults: {}, threadOverrides: {} },
+    "Bento Level 3 session stage modes (chat, split, artifact) per project default and thread override.",
   ),
 } as const satisfies Record<UiPreferenceKey, UiPreferenceDefinition>;
 

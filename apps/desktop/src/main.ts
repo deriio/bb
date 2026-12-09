@@ -244,12 +244,15 @@ import {
   BB_DESKTOP_CLOSE_WINDOW_REQUEST_CHANNEL,
   BB_DESKTOP_CLOSE_WINDOW_RESPONSE_CHANNEL,
   BB_DESKTOP_GET_WINDOW_STATE_CHANNEL,
+  BB_DESKTOP_GET_POWER_STATE_CHANNEL,
   BB_DESKTOP_OPEN_NEW_TAB_CHANNEL,
   BB_DESKTOP_OPEN_DATA_DIRECTORY_CHANNEL,
   BB_DESKTOP_OPEN_SERVER_DAEMON_LOGS_CHANNEL,
   BB_DESKTOP_WINDOW_STATE_CHANGED_CHANNEL,
+  BB_DESKTOP_POWER_STATE_CHANGED_CHANNEL,
   CLOSE_WINDOW_REQUEST_TIMEOUT_MS,
 } from "./desktop-window-command-ipc.js";
+import { createDesktopPowerStateMonitor } from "./desktop-power-state.js";
 import {
   BB_BROWSER_PARTITION,
   createDesktopBrowserViewManager,
@@ -680,6 +683,16 @@ function sendDesktopWindowStateChanged(
     getDesktopWindowState(browserWindow),
   );
 }
+
+const desktopPowerStateMonitor = createDesktopPowerStateMonitor((powerState) => {
+  for (const browserWindow of BrowserWindow.getAllWindows()) {
+    sendToApplicationRenderer(
+      browserWindow,
+      BB_DESKTOP_POWER_STATE_CHANGED_CHANNEL,
+      powerState,
+    );
+  }
+});
 
 const desktopLogger = createDesktopLogger({ logDir: formatLogDirectory() });
 
@@ -2667,6 +2680,9 @@ function registerDesktopUpdateIpc(): void {
   ipcMain.handle(BB_DESKTOP_GET_WINDOW_STATE_CHANNEL, (event) => {
     return getSenderDesktopWindowState(event);
   });
+  ipcMain.handle(BB_DESKTOP_GET_POWER_STATE_CHANNEL, () => {
+    return desktopPowerStateMonitor.getState();
+  });
   ipcMain.handle(BB_DESKTOP_OPEN_SERVER_DAEMON_LOGS_CHANNEL, async () => {
     await openLocalLogs();
   });
@@ -3324,7 +3340,12 @@ async function runDesktopApp(): Promise<void> {
     Object.assign(process.env, hostToolchain.environment());
   }
   await app.whenReady();
+  desktopPowerStateMonitor.start();
+  app.on("will-quit", () => {
+    desktopPowerStateMonitor.stop();
+  });
   powerMonitor.on("shutdown", () => {
+    desktopPowerStateMonitor.stop();
     quitController.bypassConfirmation();
     app.quit();
   });

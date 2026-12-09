@@ -34,6 +34,15 @@ export {
 
 export { copyPluginRuntime } from "./prepare-plugin-runtime.js";
 export {
+  extractPluginUiCatalog,
+  extractUiCatalogFromSource,
+  type PluginBentoScope,
+  type PluginBentoWidgetCatalogEntry,
+  type PluginMobilePriority,
+  type PluginNavPanelCatalogEntry,
+  type PluginUiCatalog,
+} from "./extract-ui-catalog.js";
+export {
   dropAnonymousPluginRootScope,
   dropHostProvidedTailwind,
   findUnnamedPluginRoots,

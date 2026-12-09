@@ -24,15 +24,16 @@ function ExplicitPluginBentoContent({
   width,
   height,
 }: Omit<ExplicitPluginBentoWidgetBodyProps, "tileId">) {
+  const WidgetComponent = slot.render;
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-auto">
-      {slot.render({
-        scope,
-        ...(projectId !== undefined ? { projectId } : {}),
-        ...(threadId !== undefined ? { threadId } : {}),
-        width,
-        height,
-      })}
+      <WidgetComponent
+        scope={scope}
+        {...(projectId !== undefined ? { projectId } : {})}
+        {...(threadId !== undefined ? { threadId } : {})}
+        width={width}
+        height={height}
+      />
     </div>
   );
 }

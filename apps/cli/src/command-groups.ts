@@ -42,6 +42,12 @@ export const CORE_COMMAND_GROUPS: readonly CommandGroup[] = [
     (m) => (program, deps) => m.registerSettingsCommands(program, deps.getUrl),
   ),
   group(
+    "bento",
+    () => import("./commands/bento.js"),
+    (m) => (program, deps) =>
+      m.registerBentoCommands(program, deps.getUrl, deps.getContext),
+  ),
+  group(
     "project",
     () => import("./commands/project.js"),
     (m) => (program, deps) => m.registerProjectCommands(program, deps.getUrl),

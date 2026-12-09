@@ -23,17 +23,21 @@ app.slots.bentoWidget(registration: PluginBentoWidgetRegistration): void;
 
 ### `PluginBentoWidgetRegistration` fields
 
-| Field        | Type                                                 | Required | Notes |
-| ------------ | ---------------------------------------------------- | -------- | ----- |
-| `id`         | `string`                                             | Yes      | Unique within plugin (`[a-zA-Z0-9_-]`). |
-| `title`      | `string`                                             | Yes      | Displayed as the tile kicker in `BentoTileShell`. |
-| `icon`       | `BbIconName`                                         | No       | Hugeicons name; defaults to plugin branding / `"Plug02"`. |
-| `scopes`     | `ReadonlyArray<"office" \| "project" \| "session">`  | Yes      | Non-empty array of scopes where the widget can appear. |
-| `sizes`      | `ReadonlyArray<readonly [number, number]>`           | No       | Allowed `[w, h]` grid spans. Defaults to `[[2,1],[3,1],[4,1],[3,2],[4,2]]`. |
-| `minCols`    | `number`                                             | No       | Minimum column span (positive integer, default `2`). |
-| `minRows`    | `number`                                             | No       | Minimum row span (positive integer, default `1`). Set `2` for multi-row list/KPI widgets so the size picker never crushes them into 1 row. |
-| `openTarget` | `string`                                             | No       | Absolute route (`"/plugins/..."`) or relative `panelPath` for the top-right `↗` expand button. |
-| `render`     | `(props: PluginBentoWidgetRenderProps) => ReactNode` | Yes      | Renders the tile body inside `BentoTileShell`. |
+| Field            | Type                                                 | Required | Notes |
+| ---------------- | ---------------------------------------------------- | -------- | ----- |
+| `id`             | `string`                                             | Yes      | Unique within plugin (`[a-zA-Z0-9_-]`). |
+| `title`          | `string`                                             | Yes      | Displayed as the tile kicker in `BentoTileShell`. |
+| `description`    | `string`                                             | No       | Short widget description shown in catalog and `bb bento widgets`. |
+| `icon`           | `BbIconName`                                         | No       | Hugeicons name; defaults to plugin branding / `"Plug02"`. |
+| `scopes`         | `ReadonlyArray<"office" \| "project" \| "session">`  | Yes      | Non-empty array of scopes where the widget can appear. |
+| `projectIds`     | `ReadonlyArray<string>`                              | No       | Optional allow-list restricting `"project"` scope tiles to specific projects. |
+| `sizes`          | `ReadonlyArray<readonly [number, number]>`           | No       | Allowed `[w, h]` grid spans. Defaults to `[[2,1],[3,1],[4,1],[3,2],[4,2]]`. |
+| `minCols`        | `number`                                             | No       | Minimum column span (positive integer, default `2`). |
+| `minRows`        | `number`                                             | No       | Minimum row span (positive integer, default `1`). Set `2` for multi-row list/KPI widgets so the size picker never crushes them into 1 row. |
+| `mobilePriority` | `1 \| 2 \| 3 \| 4 \| "hidden"`                       | No       | Mobile ordering bucket (`1` top, `4` bottom, `"hidden"` omitted on phone auto-layout; defaults to `2`). |
+| `mobileSize`     | `readonly [number, number]`                          | No       | Preferred mobile span (`[1\|2, h]`). |
+| `openTarget`     | `string`                                             | No       | Absolute route (`"/plugins/..."`) or relative `panelPath` for the top-right `↗` expand button. |
+| `render`         | `(props: PluginBentoWidgetRenderProps) => ReactNode` | Yes      | Renders the tile body inside `BentoTileShell`. |
 
 `PluginBentoWidgetRenderProps`:
 
@@ -210,3 +214,16 @@ Companion `widget.css` (container-driven density + `emil-design-eng` motion):
   }
 }
 ```
+
+## 5. Self-Extending Container & 3-Device Bento CLI
+
+To add custom widgets without rebuilding `GG.app`, initialize the local extensions plugin and reload it live:
+
+```sh
+bb bento init-extensions --install --json
+bb plugin build ~/.bb/bento-widgets
+bb plugin reload user-bento-widgets
+bb bento layout add --widget plugin:user-bento-widgets:my-widget --device all --json
+```
+
+See the global `bb-workspace-architect` skill for full workspace choreography across plugins, 3-device layouts, themes, roles, project memory, notes, and automations.

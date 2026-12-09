@@ -1,12 +1,20 @@
 import { useRef, useState, type ChangeEvent } from "react";
 import { useAtom } from "jotai";
-import { atomWithStorage } from "jotai/utils";
+import {
+  BENTO_MEDIA_DATA_URL_MAX_LENGTH,
+  isSafeBentoMediaUrl,
+} from "@bb/domain/bento";
 import { Icon } from "@bb/shared-ui/icon";
 import "@bb/shared-ui/icon-extended";
 import { isNonImeKey } from "@bb/shared-ui/lib/ime-keyboard";
 import { cn } from "@bb/shared-ui/lib/utils";
 import { compressFolderImageFile } from "@/lib/bento/project-folder-skins";
+import {
+  createLastKnownLocalStorageStore,
+  createMigratingLegacyStore,
+} from "@/lib/bento/stage-atoms";
 import { sdk } from "@/lib/sdk";
+import { createSyncedPreferenceAtom } from "@/lib/ui-preferences/synced-preference-atom";
 
 export type BentoMediaFitPosition = "center" | "top" | "bottom";
 
@@ -16,9 +24,50 @@ export interface BentoMediaCoverConfig {
   objectPosition?: BentoMediaFitPosition;
 }
 
-export const bentoMediaCoversAtom = atomWithStorage<
-  Record<string, BentoMediaCoverConfig>
->("bb.bento.mediaCovers.v1", {}, undefined, { getOnInit: true });
+function parseBentoMediaCoversMap(
+  raw: unknown,
+): Record<string, BentoMediaCoverConfig> | null {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    return null;
+  }
+  const result: Record<string, BentoMediaCoverConfig> = {};
+  for (const [key, entry] of Object.entries(raw)) {
+    if (!key || typeof entry !== "object" || entry === null) continue;
+    const candidate = entry as {
+      url?: unknown;
+      mediaKind?: unknown;
+      objectPosition?: unknown;
+    };
+    if (
+      typeof candidate.url !== "string" ||
+      !isSafeBentoMediaUrl(candidate.url, { allowExternalHttp: true })
+    ) {
+      continue;
+    }
+    result[key] = {
+      url: candidate.url,
+      mediaKind: candidate.mediaKind === "video" ? "video" : "image",
+      ...(candidate.objectPosition === "center" ||
+      candidate.objectPosition === "top" ||
+      candidate.objectPosition === "bottom"
+        ? { objectPosition: candidate.objectPosition }
+        : {}),
+    };
+  }
+  return result;
+}
+
+export const bentoMediaCoversAtom = createSyncedPreferenceAtom(
+  "bento.mediaCovers",
+  createLastKnownLocalStorageStore<Record<string, BentoMediaCoverConfig>>(
+    "bb.bento.mediaCovers.v1",
+    parseBentoMediaCoversMap,
+  ),
+  createMigratingLegacyStore<Record<string, BentoMediaCoverConfig>>(
+    "bb.bento.mediaCovers.v1",
+    parseBentoMediaCoversMap,
+  ),
+);
 
 function readFileAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -50,6 +99,14 @@ async function uploadBentoMediaFile(
       throw new Error("Не удалось загрузить видео на сервер");
     }
     const fallbackUrl = isGif ? dataUrl : await compressFolderImageFile(file);
+    if (
+      fallbackUrl.length > BENTO_MEDIA_DATA_URL_MAX_LENGTH ||
+      !isSafeBentoMediaUrl(fallbackUrl, { allowExternalHttp: true })
+    ) {
+      throw new Error(
+        "Файл слишком большой для локального фоллбека (>128 KB). Попробуйте другой файл или ссылку.",
+      );
+    }
     return { url: fallbackUrl, mediaKind: "image" };
   }
 }
@@ -96,10 +153,14 @@ export function BentoMediaCoverWidget({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const cover = covers[storageKey];
+  const safeCover =
+    cover && isSafeBentoMediaUrl(cover.url, { allowExternalHttp: true })
+      ? cover
+      : undefined;
   const objectPositionClass =
-    cover?.objectPosition === "top"
+    safeCover?.objectPosition === "top"
       ? "object-top"
-      : cover?.objectPosition === "bottom"
+      : safeCover?.objectPosition === "bottom"
         ? "object-bottom"
         : "object-center";
 
@@ -120,7 +181,7 @@ export function BentoMediaCoverWidget({
     event.target.value = "";
     if (!file) return;
 
-    const currentPosition = cover?.objectPosition ?? "center";
+    const currentPosition = safeCover?.objectPosition ?? "center";
     setIsUploading(true);
     setErrorMessage(null);
 
@@ -142,11 +203,17 @@ export function BentoMediaCoverWidget({
   const handleApplyUrl = () => {
     const trimmed = urlDraft.trim();
     if (!trimmed) return;
+    if (!isSafeBentoMediaUrl(trimmed, { allowExternalHttp: true })) {
+      setErrorMessage(
+        "Укажите https://, http://, путь /api/v1/settings/themes/... или растровый data:image/...",
+      );
+      return;
+    }
     setErrorMessage(null);
     saveCover({
       url: trimmed,
       mediaKind: inferMediaKindFromUrl(trimmed),
-      objectPosition: cover?.objectPosition ?? "center",
+      objectPosition: safeCover?.objectPosition ?? "center",
     });
     setUrlDraft("");
     setShowUrlInput(false);
@@ -166,10 +233,10 @@ export function BentoMediaCoverWidget({
         className="sr-only"
       />
 
-      {cover ? (
-        cover.mediaKind === "video" ? (
+      {safeCover ? (
+        safeCover.mediaKind === "video" ? (
           <video
-            src={cover.url}
+            src={safeCover.url}
             autoPlay
             loop
             muted
@@ -178,7 +245,7 @@ export function BentoMediaCoverWidget({
           />
         ) : (
           <img
-            src={cover.url}
+            src={safeCover.url}
             alt="Обложка"
             draggable={false}
             className={cn("h-full w-full object-cover", objectPositionClass)}
@@ -249,7 +316,7 @@ export function BentoMediaCoverWidget({
         </div>
       )}
 
-      {cover && isEditMode ? (
+      {safeCover && isEditMode ? (
         <div
           onPointerDown={(event) => event.stopPropagation()}
           className="absolute right-2 bottom-2 left-2 z-15 flex flex-wrap items-center justify-between gap-1.5 rounded-lg border border-white/15 bg-black/65 px-2 py-1.5 text-white backdrop-blur-md"
@@ -280,13 +347,13 @@ export function BentoMediaCoverWidget({
               type="button"
               onClick={() =>
                 saveCover({
-                  ...cover,
-                  objectPosition: nextPosition(cover.objectPosition),
+                  ...safeCover,
+                  objectPosition: nextPosition(safeCover.objectPosition),
                 })
               }
               className="bb-bento-pressable inline-flex h-6 cursor-pointer items-center rounded-md bg-white/10 px-2 text-[11px] font-medium hover:bg-white/20"
             >
-              {positionLabel(cover.objectPosition)}
+              {positionLabel(safeCover.objectPosition)}
             </button>
           </div>
           <button

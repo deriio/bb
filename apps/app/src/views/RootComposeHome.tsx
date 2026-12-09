@@ -160,7 +160,7 @@ export function RootComposeHome({
           }
           style={isCompact ? undefined : PAGE_SHELL_CONTENT_STYLE}
         >
-          {isCompact ? (
+          {isCompact && compactScrollContent !== null ? (
             <div
               ref={scrollViewportRef}
               data-testid="root-compose-compact-scroll-viewport"
@@ -198,11 +198,17 @@ export function RootComposeHome({
             }
           >
             <div ref={composerFadeRef} data-testid="root-compose-compact-fade">
-              {isCompact ? (
+              {isCompact && compactScrollContent !== null ? (
                 <OverflowFade placement="above" tone="background" size="lg" />
               ) : null}
             </div>
-            <div className={isCompact ? "bg-background pb-4" : undefined}>
+            <div
+              className={
+                isCompact
+                  ? "bg-background pt-2 pb-[calc(1rem+var(--bb-safe-area-bottom,env(safe-area-inset-bottom,0px)))]"
+                  : undefined
+              }
+            >
               <div
                 className={isCompact ? COMPACT_HOME_COLUMN_CLASS : undefined}
               >

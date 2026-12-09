@@ -145,3 +145,27 @@
 - macOS DMG и ZIP собраны без подписи Developer ID и нотариализации. Размеры и SHA-512 обоих файлов совпали с `latest-mac.yml`.
 - Финальный исходник релиза — `05d7b10f02bd939297f06a057bf61fe122a0d56a`. [GitHub Actions Windows x64](https://github.com/deriio/bb/actions/runs/47606541768) завершился успешно за 7 мин 7 с. Первый прогон отменён очередью после запуска финального. EXE размером 189 634 230 байт сверен с SHA-512 из `latest.yml`. Запуск под Windows не проверен.
 - [GG Desktop 0.50.2](https://github.com/deriio/bb/releases/tag/v0.50.2) опубликован как Latest с 10 файлами. GitHub подтвердил релизный коммит и загрузку всех файлов. Публичный адрес `latest/download` возвращает обе YAML-метадаты и обе JSON-версии, побайтово совпадающие с подготовленными файлами.
+
+---
+
+### Этап 9 — 3-device Bento с приоритетами внимания и саморасширение BB без пересборки ✅
+
+- **Общий 3-device движок Bento (`packages/domain/src/bento.ts`, subpath `@bb/domain/bento`):**
+  - Единая 2D-логика раскладок для `desktop` (`8` колонок, >= 1180px), `tablet` (`6` колонок, 640–1179px) и `mobile` (`2` колонки, < 640px) с миграцией legacy-ключей `xs4..xl12` без потери кастомных и плагинных плиток.
+  - Введены `mobilePriority` (`1 | 2 | 3 | 4 | "hidden"`) и `mobileSize` (`[1|2, h]`), детерминированный `autoLayoutMobileByPriority`, синхронное добавление виджетов across-devices через `addWidgetToScopeLayouts` при сохранении независимых координат/удалений на каждом устройстве.
+  - В `apps/app/src/components/bento/` (`OfficeBentoView.tsx`, `ProjectBentoView.tsx`, `BentoGrid.tsx`, `BentoTopCompass.tsx`, `bento.css`) удалён поломанный spread-дефолтов, добавлен превью-переключатель `Десктоп | Планшет | Телефон` в режиме редактирования, компактная мобильная шапка (`< 640px`) и touch resize-handle.
+- **Серверная синхронизация всех состояний Bento (`packages/domain/src/ui-preferences.ts`, `apps/app/src/lib/bento/`):**
+  - Добавлены ключи `bento.notes`, `bento.mediaCovers`, `bento.projectFolderSkins`, `bento.orchestratorModels`, `bento.sessionStage` с сохранением мгновенного localStorage last-known кэша и однократной миграцией (`createMigratingLegacyStore`).
+- **Контракт виджетов и статический каталог без пересборки (`@get-bb/plugin-sdk`, `@bb/plugin-build`, `@bb/server`):**
+  - `PluginBentoWidgetRegistration` расширен опциональными полями `description`, `projectIds`, `mobilePriority`, `mobileSize`; `plugin-widgets.ts` фильтрует `projectIds` на уровне проекта и ставит разумные мобильные приоритеты по умолчанию.
+  - В `packages/plugin-build/src/extract-ui-catalog.ts` реализован zero-dep сканер `.slots.bentoWidget`, `.slots.navPanel` и модульных определений виджетов (`dist/app.meta.json`), а `@bb/server` (`app-bundle.ts`) и `@bb/server-contract` публикуют `bentoWidgets` и `navPanels` в `GET /api/v1/plugins`.
+- **CLI, скиллы и zero-install контейнер саморасширения (`apps/cli`, `plugins/bb-guide`, `plugins/custom-instructions`):**
+  - Добавлена core-команда `bb bento` (`widgets`, `layout show|add|remove|set|auto-layout|preset`, `notes show|add|toggle|set-text|clear`, `init-extensions`), зарегистрированная в `CORE_COMMAND_GROUPS` и `RESERVED_BB_CLI_COMMANDS`.
+  - В `bb bento init-extensions` реализован локальный плагин `~/.bb/bento-widgets` (`user-bento-widgets`) с копированием актуальных `.d.ts` типов SDK, симлинком `node_modules/zod` из хост-рантайма (работает без `npm install`), `proxyPluginRpc` для вызова RPC других плагинов и поддержкой `--install` / `--sync-types`.
+  - Расширен CLI `bb instructions roles|memory` (`plugins/custom-instructions/server.ts`) с фиксом парсера `- **Цель:** ...` в `project-memory.ts`; включён `experimental_discoverable: true` в `custom-instructions`, `tasks`, `automations` и `prompt-library`.
+  - Добавлен глобальный скилл `bb-workspace-architect` (`plugins/bb-guide/skills/bb-workspace-architect/SKILL.md`), включая обязательное правило запроса подтверждения пользователя перед установкой непроверенных сторонних плагинов из `bb-community`, и обновлена шпаргалка в `BentoOrchestratorWidget.tsx`.
+- **Проверки:**
+  - `oxlint` (70 затронутых файлов): 0 предупреждений и 0 ошибок в новом/изменённом коде.
+  - `tsc6 --noEmit`: 0 ошибок в `@bb/domain`, `@bb/plugin-build`, `@bb/cli`, `@bb/server-contract`; 0 новых ошибок в `@bb/server` и `@bb/app`.
+  - `vitest`: `@bb/domain` 45/45 (368 тестов), `@get-bb/plugin-sdk` 44/44 (453 теста), `@bb/plugin-build` 16/16, `@bb/server` `plugin-app-bundle` + `public-ui-preferences` 2/2 (37 тестов), `@bb/cli` (6 файлов: `bento`, `bento-extensions`, `command-groups`, `plugin-cli-proxy`, `bb-cli-skill-coverage`, `startup-graph`) 6/6 (55 тестов), `bb-plugin-bb-guide` 3/3 (9 тестов), `bb-plugin-custom-instructions` 1/1 (6 тестов), `bb-plugin-automations` 12/12 (177 тестов), `bb-plugin-bb--prompt-library` 2/2 (50 тестов), `@bb/app` Bento/UI-pref 16/16 (75 тестов). В `bb-plugin-tasks` наши тесты (`server.test.ts`, `app.test.tsx`) прошли, зафиксированы 4 предсуществующие UI-ошибки в `views/list/*`.
+  - `pnpm --filter @bb/app build` зелёный (`precompressed 481 files`); `check-bundle-budget.mjs`: ленивые чанки `PluginFrontend` (`221.8 / 254.0 KB brotli`), `ThreadPage` (`499.9 / 681.6 KB brotli`) и `NewThreadPage` (`270.3 / 421.4 KB brotli`) в бюджете, `boot payload` `1748.0 KB raw / 435.5 KB brotli` (+6.6 KB raw / +1.5 KB brotli относительно базового значения ветки `1741.4 / 434.0 KB` за счёт схем в `ui-preferences` и `server-contract`).

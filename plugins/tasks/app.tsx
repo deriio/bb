@@ -18,6 +18,7 @@ export default definePluginApp((app) => {
   app.slots.bentoWidget({
     id: "tasks-overview",
     title: "Задачи",
+    description: "Обзор задач и быстрые фильтры",
     icon: "ListTodo",
     scopes: ["office", "project"],
     sizes: [
@@ -29,6 +30,8 @@ export default definePluginApp((app) => {
     ],
     minCols: 2,
     minRows: 1,
+    mobilePriority: 2,
+    mobileSize: [2, 2],
     openTarget: "tasks",
     render: TasksBentoWidget,
   });

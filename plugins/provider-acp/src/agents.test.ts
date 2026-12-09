@@ -395,6 +395,7 @@ describe("acpProviderDeclaration", () => {
     const antigravity = acpProviderDeclaration(
       KNOWN_ACP_AGENTS.find((agent) => agent.id === "acp-antigravity")!,
     );
+    expect(antigravity.capabilities.fork).toBe("tip");
     expect(antigravity.capabilities.reasoningLevels).toEqual([
       "low",
       "medium",
@@ -410,6 +411,19 @@ describe("acpProviderDeclaration", () => {
         permissionCli: { full: ["--dangerously-skip-permissions"] },
       },
     });
+
+    const antigravityCustom = acpProviderDeclaration(
+      customAcpAgentDefinition({
+        id: "antigravity-2",
+        displayName: "Antigravity 2",
+        command: "agy",
+        args: ["acp", "--gemini-dir", ".gemini-acc2"],
+        env: {},
+        dialect: "antigravity",
+        supportsManualCompaction: false,
+      }),
+    );
+    expect(antigravityCustom.capabilities.fork).toBe("tip");
   });
 
   it("gives a configured agent honest copy when it names no sign-in command", () => {

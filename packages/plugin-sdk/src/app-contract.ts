@@ -968,12 +968,16 @@ export interface PluginBentoWidgetRegistration {
   /** Unique within the plugin; letters, digits, `-`, `_`. */
   id: string;
   title: string;
+  description?: string;
   /** BB IconName; falls back to plugin branding when omitted. */
   icon?: BbIconName;
   scopes: ReadonlyArray<PluginBentoWidgetScope>;
+  projectIds?: ReadonlyArray<string>;
   sizes?: ReadonlyArray<readonly [number, number]>;
   minCols?: number;
   minRows?: number;
+  mobilePriority?: 1 | 2 | 3 | 4 | "hidden";
+  mobileSize?: readonly [number, number];
   /** Optional plugin route (e.g. "/plugins/...") or panelPath. */
   openTarget?: string;
   render: (props: PluginBentoWidgetRenderProps) => ReactNode;

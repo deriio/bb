@@ -29,6 +29,7 @@ import {
   type BbDesktopBrowserRevealRequest,
   bbDesktopInfoSchema,
   bbDesktopLocaleSchema,
+  bbDesktopPowerStateSchema,
   bbDesktopWindowStateSchema,
   type BbDesktopApi,
   type BbDesktopAppCommandHandler,
@@ -50,6 +51,8 @@ import {
   type BbDesktopInfoUnsubscribe,
   type BbDesktopLocale,
   type BbDesktopOpenNewTabHandler,
+  type BbDesktopPowerState,
+  type BbDesktopPowerStateChangeHandler,
   type BbDesktopTheme,
   type BbDesktopWindowState,
   type BbDesktopWindowStateChangeHandler,
@@ -115,10 +118,12 @@ import {
   BB_DESKTOP_FOCUS_WINDOW_CHANNEL,
   BB_DESKTOP_SET_ATTENTION_THREADS_CHANNEL,
   BB_DESKTOP_GET_WINDOW_STATE_CHANNEL,
+  BB_DESKTOP_GET_POWER_STATE_CHANNEL,
   BB_DESKTOP_OPEN_NEW_TAB_CHANNEL,
   BB_DESKTOP_OPEN_DATA_DIRECTORY_CHANNEL,
   BB_DESKTOP_OPEN_SERVER_DAEMON_LOGS_CHANNEL,
   BB_DESKTOP_WINDOW_STATE_CHANGED_CHANNEL,
+  BB_DESKTOP_POWER_STATE_CHANGED_CHANNEL,
   BB_DESKTOP_WRITE_CLIPBOARD_CHANNEL,
 } from "./desktop-window-command-ipc.js";
 import {
@@ -146,12 +151,22 @@ function createInitialDesktopWindowState(): BbDesktopWindowState {
   };
 }
 
+function createInitialDesktopPowerState(): BbDesktopPowerState {
+  return {
+    onBattery: false,
+    lowPowerMode: false,
+    thermalState: "unknown",
+  };
+}
+
 const serverListListeners = new Set<(list: BbDesktopServerList) => void>();
 const listeners = new Set<BbDesktopInfoChangeHandler>();
 const appCommandListeners = new Set<BbDesktopAppCommandHandler>();
 const windowStateListeners = new Set<BbDesktopWindowStateChangeHandler>();
+const powerStateListeners = new Set<BbDesktopPowerStateChangeHandler>();
 let currentInfo = createInitialDesktopInfo();
 let currentWindowState = createInitialDesktopWindowState();
+let currentPowerState = createInitialDesktopPowerState();
 
 function notifyListeners(): void {
   for (const listener of listeners) {
@@ -162,6 +177,12 @@ function notifyListeners(): void {
 function notifyWindowStateListeners(): void {
   for (const listener of windowStateListeners) {
     listener(currentWindowState);
+  }
+}
+
+function notifyPowerStateListeners(): void {
+  for (const listener of powerStateListeners) {
+    listener(currentPowerState);
   }
 }
 
@@ -187,6 +208,18 @@ function applyDesktopWindowStatePayload(
   return currentWindowState;
 }
 
+function applyDesktopPowerStatePayload(
+  payload: unknown,
+): BbDesktopPowerState | null {
+  const parsed = bbDesktopPowerStateSchema.safeParse(payload);
+  if (!parsed.success) {
+    return null;
+  }
+  currentPowerState = parsed.data;
+  notifyPowerStateListeners();
+  return currentPowerState;
+}
+
 async function invokeDesktopInfo(channel: string): Promise<BbDesktopInfo> {
   try {
     const payload: unknown = await ipcRenderer.invoke(channel);
@@ -204,6 +237,17 @@ async function invokeDesktopWindowState(): Promise<BbDesktopWindowState> {
     return applyDesktopWindowStatePayload(payload) ?? currentWindowState;
   } catch {
     return currentWindowState;
+  }
+}
+
+async function invokeDesktopPowerState(): Promise<BbDesktopPowerState> {
+  try {
+    const payload: unknown = await ipcRenderer.invoke(
+      BB_DESKTOP_GET_POWER_STATE_CHANNEL,
+    );
+    return applyDesktopPowerStatePayload(payload) ?? currentPowerState;
+  } catch {
+    return currentPowerState;
   }
 }
 
@@ -504,6 +548,9 @@ const bbDesktopApi: BbDesktopApi = {
   getWindowState() {
     return invokeDesktopWindowState();
   },
+  getPowerState() {
+    return invokeDesktopPowerState();
+  },
   installUpdate() {
     return invokeInstallUpdate();
   },
@@ -514,6 +561,11 @@ const bbDesktopApi: BbDesktopApi = {
     listener: BbDesktopWindowStateChangeHandler,
   ): BbDesktopInfoUnsubscribe {
     return addListener(windowStateListeners, listener);
+  },
+  onPowerStateChange(
+    listener: BbDesktopPowerStateChangeHandler,
+  ): BbDesktopInfoUnsubscribe {
+    return addListener(powerStateListeners, listener);
   },
   onZoomChange(listener): BbDesktopInfoUnsubscribe {
     return addListener(zoomListeners, listener);
@@ -589,6 +641,13 @@ ipcRenderer.on(
   BB_DESKTOP_WINDOW_STATE_CHANGED_CHANNEL,
   (_event, payload: unknown) => {
     applyDesktopWindowStatePayload(payload);
+  },
+);
+
+ipcRenderer.on(
+  BB_DESKTOP_POWER_STATE_CHANGED_CHANNEL,
+  (_event, payload: unknown) => {
+    applyDesktopPowerStatePayload(payload);
   },
 );
 
@@ -689,5 +748,6 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
 
 void invokeDesktopInfo(BB_DESKTOP_GET_INFO_CHANNEL);
 void invokeDesktopWindowState();
+void invokeDesktopPowerState();
 
 contextBridge.exposeInMainWorld("bbDesktop", bbDesktopApi);

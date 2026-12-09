@@ -62,6 +62,15 @@ export function buildPluginBentoWidgets({
 
   for (const slot of bentoWidgets) {
     if (!slot.scopes.includes(scope)) continue;
+    if (
+      scope === "project" &&
+      slot.projectIds !== undefined &&
+      slot.projectIds.length > 0 &&
+      (context?.projectId === undefined ||
+        !slot.projectIds.includes(context.projectId))
+    ) {
+      continue;
+    }
     explicitPluginIds.add(slot.pluginId);
     const pluginName = getPluginDisplayName(slot.pluginId);
     const openTarget = resolvePluginWidgetOpenTarget(
@@ -77,12 +86,15 @@ export function buildPluginBentoWidgets({
       id: `plugin:${slot.pluginId}:${slot.id}`,
       pluginId: slot.pluginId,
       title: slot.title,
-      description: `Виджет плагина ${pluginName}`,
+      description: slot.description ?? `Виджет плагина ${pluginName}`,
       icon: slot.icon ?? "Plug02",
       scopes: slot.scopes,
       sizes,
       minCols: slot.minCols ?? 2,
       minRows: slot.minRows ?? 1,
+      mobilePriority: slot.mobilePriority ?? 2,
+      ...(slot.mobileSize !== undefined ? { mobileSize: slot.mobileSize } : {}),
+      ...(slot.projectIds !== undefined ? { projectIds: slot.projectIds } : {}),
       ...(openTarget !== undefined ? { openTarget } : {}),
       render: (ctx) =>
         createElement(ExplicitPluginBentoWidgetBody, {
@@ -116,6 +128,8 @@ export function buildPluginBentoWidgets({
       sizes: DEFAULT_AUTO_ADAPTED_WIDGET_SIZES,
       minCols: 2,
       minRows: 1,
+      mobilePriority: 3,
+      mobileSize: [2, 1],
       openTarget,
       render: (ctx) =>
         createElement(AutoAdaptedPluginBentoWidgetBody, {

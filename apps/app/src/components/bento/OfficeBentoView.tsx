@@ -20,16 +20,19 @@ import {
   bentoFavoriteProjectIdsAtom,
   bentoLayoutsAtom,
   bentoOrchestratorThreadsAtom,
-  updateScopeTierPlacements,
+  updateScopeDevicePlacements,
 } from "@/lib/bento/atoms";
 import {
-  DEFAULT_OFFICE_PLACEMENTS_MD8,
-  DEFAULT_OFFICE_TIER_LAYOUTS,
+  DEFAULT_OFFICE_DEVICE_LAYOUTS,
   OFFICE_SCOPE_KEY,
   OFFICE_WIDGET_META_BY_ID,
 } from "@/lib/bento/office-catalog";
 import { usePluginBentoWidgets } from "@/lib/bento/plugin-widgets";
-import type { BentoTier, BentoTilePlacement, BentoWidgetDefinition } from "@/lib/bento/types";
+import type {
+  BentoDeviceProfile,
+  BentoTilePlacement,
+  BentoWidgetDefinition,
+} from "@/lib/bento/types";
 import { usePluginSlots } from "@/lib/plugin-slots";
 import { formatRelativeTime } from "@/lib/relative-time";
 import { useRelativeTimeNow } from "@/lib/bento/useRelativeTimeNow";
@@ -584,13 +587,20 @@ export function OfficeBentoView() {
     return map;
   }, [pluginWidgets]);
 
-  const handleUpdateTierPlacements = useCallback(
-    (tier: BentoTier, nextPlacements: BentoTilePlacement[]) => {
+  const handleUpdateDevicePlacements = useCallback(
+    (device: BentoDeviceProfile, nextPlacements: BentoTilePlacement[]) => {
       setLayouts((current) =>
-        updateScopeTierPlacements(current, OFFICE_SCOPE_KEY, tier, nextPlacements),
+        updateScopeDevicePlacements(
+          current,
+          OFFICE_SCOPE_KEY,
+          DEFAULT_OFFICE_DEVICE_LAYOUTS,
+          widgetsById,
+          device,
+          nextPlacements,
+        ),
       );
     },
-    [setLayouts],
+    [setLayouts, widgetsById],
   );
 
   const handleExpandWidget = useCallback(
@@ -623,27 +633,19 @@ export function OfficeBentoView() {
     [navigate, openNewThread, orchestratorThreads.office, sidebarData],
   );
 
-  const officeTierLayouts = useMemo(
-    () => ({
-      ...DEFAULT_OFFICE_TIER_LAYOUTS,
-      ...layouts[OFFICE_SCOPE_KEY],
-    }),
-    [layouts],
-  );
-
   return (
     <div
       data-testid="office-bento-view"
-      className="bb-bento-shell min-h-0 flex-1 overflow-y-auto px-4 py-4 md:px-6 md:py-5"
+      className="bb-bento-shell min-h-0 flex-1 overflow-y-auto px-3 py-3 sm:px-4 sm:py-4 md:px-6 md:py-5"
     >
       <BentoGrid
         scope="office"
         scopeKey={OFFICE_SCOPE_KEY}
-        tierLayouts={officeTierLayouts}
-        defaultPlacements={DEFAULT_OFFICE_PLACEMENTS_MD8}
+        scopeLayouts={layouts[OFFICE_SCOPE_KEY]}
+        defaultDeviceLayouts={DEFAULT_OFFICE_DEVICE_LAYOUTS}
         widgetsById={widgetsById}
         isEditMode={isEditMode}
-        onUpdateTierPlacements={handleUpdateTierPlacements}
+        onUpdateDevicePlacements={handleUpdateDevicePlacements}
         onExpandWidget={handleExpandWidget}
       />
     </div>

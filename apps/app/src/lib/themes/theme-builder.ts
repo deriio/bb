@@ -18,6 +18,21 @@ export type AnimatedWallpaperKind =
   | "starfield"
   | "grid";
 
+export type ThemePowerMode = "auto" | "eco" | "full";
+
+export function isAnimatedWallpaperKind(
+  kind: string,
+): kind is AnimatedWallpaperKind {
+  return (
+    kind === "aurora" ||
+    kind === "particles" ||
+    kind === "matrix" ||
+    kind === "waves" ||
+    kind === "starfield" ||
+    kind === "grid"
+  );
+}
+
 export type MeshColors = [string, string, string, string];
 
 export interface ThemeBuilderConfig {
@@ -40,6 +55,7 @@ export interface ThemeBuilderConfig {
   animSize: number;
   animSpeed: number;
   animColor: string | null;
+  powerMode: ThemePowerMode;
 }
 
 export interface ThemeBuilderPreset {
@@ -67,7 +83,7 @@ export const DEFAULT_THEME_BUILDER_CONFIG: ThemeBuilderConfig = {
   wallpaperUrl: null,
   wallpaperOpacity: 55,
   surfaceOpacity: 82,
-  backdropBlur: 14,
+  backdropBlur: 0,
   radiusRem: 0.625,
   meshColors: DEFAULT_MESH_COLORS,
   meshSeed: 42,
@@ -76,6 +92,7 @@ export const DEFAULT_THEME_BUILDER_CONFIG: ThemeBuilderConfig = {
   animSize: 1.2,
   animSpeed: 1,
   animColor: null,
+  powerMode: "auto",
 };
 
 export const THEME_BUILDER_PRESETS: readonly ThemeBuilderPreset[] = [
@@ -94,7 +111,7 @@ export const THEME_BUILDER_PRESETS: readonly ThemeBuilderPreset[] = [
       wallpaperUrl: null,
       wallpaperOpacity: 45,
       surfaceOpacity: 86,
-      backdropBlur: 14,
+      backdropBlur: 0,
       radiusRem: 0.85,
       meshColors: ["#0a0a0a", "#1c1e22", "#6f7780", "#c7ff2e"],
       meshSeed: 17,
@@ -103,6 +120,7 @@ export const THEME_BUILDER_PRESETS: readonly ThemeBuilderPreset[] = [
       animSize: 1.2,
       animSpeed: 1,
       animColor: null,
+      powerMode: "auto",
     },
   },
   {
@@ -119,8 +137,8 @@ export const THEME_BUILDER_PRESETS: readonly ThemeBuilderPreset[] = [
       wallpaperKind: "mesh",
       wallpaperUrl: null,
       wallpaperOpacity: 82,
-      surfaceOpacity: 62,
-      backdropBlur: 18,
+      surfaceOpacity: 74,
+      backdropBlur: 0,
       radiusRem: 0.75,
       meshColors: ["#120e0c", "#6e2500", "#ff6e19", "#ffbe99"],
       meshSeed: 29,
@@ -129,6 +147,7 @@ export const THEME_BUILDER_PRESETS: readonly ThemeBuilderPreset[] = [
       animSize: 1.2,
       animSpeed: 1,
       animColor: null,
+      powerMode: "auto",
     },
   },
   {
@@ -145,8 +164,8 @@ export const THEME_BUILDER_PRESETS: readonly ThemeBuilderPreset[] = [
       wallpaperKind: "mesh",
       wallpaperUrl: null,
       wallpaperOpacity: 85,
-      surfaceOpacity: 60,
-      backdropBlur: 18,
+      surfaceOpacity: 74,
+      backdropBlur: 0,
       radiusRem: 0.75,
       meshColors: ["#141a12", "#2f4028", "#687c58", "#c2ccb6"],
       meshSeed: 64,
@@ -155,6 +174,7 @@ export const THEME_BUILDER_PRESETS: readonly ThemeBuilderPreset[] = [
       animSize: 1.2,
       animSpeed: 1,
       animColor: null,
+      powerMode: "auto",
     },
   },
   {
@@ -171,8 +191,8 @@ export const THEME_BUILDER_PRESETS: readonly ThemeBuilderPreset[] = [
       wallpaperKind: "mesh",
       wallpaperUrl: null,
       wallpaperOpacity: 92,
-      surfaceOpacity: 56,
-      backdropBlur: 20,
+      surfaceOpacity: 74,
+      backdropBlur: 0,
       radiusRem: 0.85,
       meshColors: ["#0d1620", "#2f4d68", "#7394ac", "#cde3f0"],
       meshSeed: 12,
@@ -181,6 +201,7 @@ export const THEME_BUILDER_PRESETS: readonly ThemeBuilderPreset[] = [
       animSize: 1.2,
       animSpeed: 1,
       animColor: null,
+      powerMode: "auto",
     },
   },
   {
@@ -198,7 +219,7 @@ export const THEME_BUILDER_PRESETS: readonly ThemeBuilderPreset[] = [
       wallpaperUrl: null,
       wallpaperOpacity: 55,
       surfaceOpacity: 88,
-      backdropBlur: 12,
+      backdropBlur: 0,
       radiusRem: 0.9,
       meshColors: ["#e7e8e3", "#d4f028", "#c9d0d6", "#ffffff"],
       meshSeed: 51,
@@ -207,6 +228,7 @@ export const THEME_BUILDER_PRESETS: readonly ThemeBuilderPreset[] = [
       animSize: 1.2,
       animSpeed: 1,
       animColor: null,
+      powerMode: "auto",
     },
   },
   {
@@ -223,8 +245,8 @@ export const THEME_BUILDER_PRESETS: readonly ThemeBuilderPreset[] = [
       wallpaperKind: "mesh",
       wallpaperUrl: null,
       wallpaperOpacity: 90,
-      surfaceOpacity: 62,
-      backdropBlur: 22,
+      surfaceOpacity: 76,
+      backdropBlur: 0,
       radiusRem: 0.9,
       meshColors: ["#f4f2ee", "#f0a43b", "#54779c", "#d96b27"],
       meshSeed: 83,
@@ -233,6 +255,7 @@ export const THEME_BUILDER_PRESETS: readonly ThemeBuilderPreset[] = [
       animSize: 1.2,
       animSpeed: 1,
       animColor: null,
+      powerMode: "auto",
     },
   },
 ];
@@ -327,6 +350,11 @@ function normalizeConfig(input: Partial<ThemeBuilderConfig>): ThemeBuilderConfig
     ? (input.wallpaperKind as WallpaperKind)
     : "none";
 
+  const powerMode: ThemePowerMode =
+    input.powerMode === "eco" || input.powerMode === "full"
+      ? input.powerMode
+      : "auto";
+
   return {
     mode,
     background,
@@ -387,6 +415,7 @@ function normalizeConfig(input: Partial<ThemeBuilderConfig>): ThemeBuilderConfig
       typeof input.animColor === "string" && input.animColor.trim()
         ? sanitizeHexColor(input.animColor, accent)
         : null,
+    powerMode,
   };
 }
 
@@ -404,16 +433,17 @@ export function buildMeshGradientBackground(
 ): string {
   const rand = seededRandom(meshSeed);
   const spots: string[] = [];
-  // 6 organic overlapping radial stops built from the 4 mesh colors.
+  // 6 organic overlapping wide radial stops built from the 4 mesh colors.
+  // Wide soft radii produce a velvety mesh gradient without full-screen CSS filter:blur().
   const order = [0, 1, 2, 3, 1, 2];
   for (let i = 0; i < order.length; i += 1) {
     const color = meshColors[order[i]];
     const x = Math.round(10 + rand() * 80);
     const y = Math.round(10 + rand() * 80);
-    const rx = Math.round(45 + rand() * 38);
-    const ry = Math.round(45 + rand() * 38);
+    const rx = Math.round(58 + rand() * 42);
+    const ry = Math.round(58 + rand() * 42);
     spots.push(
-      `radial-gradient(${rx}% ${ry}% at ${x}% ${y}%, ${color} 0%, transparent 72%)`,
+      `radial-gradient(${rx}% ${ry}% at ${x}% ${y}%, ${color} 0%, transparent 78%)`,
     );
   }
   return spots.join(", ");
@@ -473,6 +503,25 @@ export function generateThemeCss(rawConfig: ThemeBuilderConfig): string {
   const sidebarBorderAlpha = isDark ? 8 : 13;
   const inputBorderAlpha = isDark ? 14 : 22;
 
+  const isLiveWallpaper =
+    isAnimatedWallpaperKind(config.wallpaperKind) ||
+    config.wallpaperKind === "video";
+  // Avoid combining live animated/video wallpapers with GPU-heavy backdrop-filter blur
+  // unless the user explicitly opts into "full" power mode.
+  const effectiveBlur =
+    config.powerMode === "eco" ||
+    (config.powerMode === "auto" && isLiveWallpaper)
+      ? 0
+      : config.backdropBlur;
+  const blurDecl =
+    effectiveBlur > 0
+      ? `  backdrop-filter: blur(${effectiveBlur}px);\n  -webkit-backdrop-filter: blur(${effectiveBlur}px);`
+      : `  backdrop-filter: none;\n  -webkit-backdrop-filter: none;`;
+  const effectiveSurfaceAlpha =
+    effectiveBlur === 0 && hasWallpaper
+      ? Math.min(96, Math.max(surfaceAlpha, 80))
+      : surfaceAlpha;
+
   const wallpaperRules = hasWallpaper
     ? `
 html.bb-app-shell-root,
@@ -498,9 +547,8 @@ body.bb-app-shell #root {
 
 [data-sidebar="panel"],
 [data-secondary-panel-island] {
-  background-color: color-mix(in srgb, ${config.sidebar} ${surfaceAlpha}%, transparent) !important;
-  backdrop-filter: blur(${config.backdropBlur}px);
-  -webkit-backdrop-filter: blur(${config.backdropBlur}px);
+  background-color: color-mix(in srgb, ${config.sidebar} ${effectiveSurfaceAlpha}%, transparent) !important;
+${blurDecl}
   border-color: color-mix(in oklab, var(--ink) ${glassBorderAlpha}%, transparent) !important;
 }
 
@@ -530,25 +578,22 @@ body.bb-app-shell #root {
 }
 
 [data-header-pill] {
-  background-color: color-mix(in srgb, ${config.surface} ${Math.min(92, surfaceAlpha + 8)}%, transparent) !important;
+  background-color: color-mix(in srgb, ${config.surface} ${Math.min(94, effectiveSurfaceAlpha + 8)}%, transparent) !important;
   border-color: color-mix(in oklab, var(--ink) ${glassBorderAlpha}%, transparent) !important;
-  backdrop-filter: blur(${config.backdropBlur}px);
-  -webkit-backdrop-filter: blur(${config.backdropBlur}px);
+${blurDecl}
 }
 
 .bb-bento-compass {
-  background-color: color-mix(in srgb, ${config.surface} ${Math.min(84, Math.max(54, surfaceAlpha - 4))}%, transparent) !important;
+  background-color: color-mix(in srgb, ${config.surface} ${Math.min(90, Math.max(64, effectiveSurfaceAlpha - 2))}%, transparent) !important;
   border-bottom-color: color-mix(in oklab, var(--ink) ${Math.max(6, glassBorderAlpha - 2)}%, transparent) !important;
-  backdrop-filter: blur(${config.backdropBlur}px) saturate(135%);
-  -webkit-backdrop-filter: blur(${config.backdropBlur}px) saturate(135%);
+${blurDecl}
 }
 
 .bb-bento-tile,
 .bb-bento-popover {
-  background-color: color-mix(in srgb, ${config.surface} ${Math.min(86, Math.max(58, surfaceAlpha))}%, transparent) !important;
+  background-color: color-mix(in srgb, ${config.surface} ${Math.min(92, Math.max(68, effectiveSurfaceAlpha))}%, transparent) !important;
   border-color: color-mix(in oklab, var(--ink) ${glassBorderAlpha}%, transparent) !important;
-  backdrop-filter: blur(${config.backdropBlur}px) saturate(135%);
-  -webkit-backdrop-filter: blur(${config.backdropBlur}px) saturate(135%);
+${blurDecl}
   box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, ${glassSpecularAlpha}), 0 8px 28px -12px rgba(0, 0, 0, 0.32) !important;
 }
 
@@ -583,29 +628,26 @@ body.bb-app-shell #root {
 }
 
 [data-composer-box] [data-promptbox] {
-  background-color: color-mix(in srgb, ${config.surface} ${Math.min(94, surfaceAlpha + 14)}%, transparent) !important;
+  background-color: color-mix(in srgb, ${config.surface} ${Math.min(96, effectiveSurfaceAlpha + 12)}%, transparent) !important;
   border-color: color-mix(in oklab, var(--ink) ${glassBorderAlpha}%, transparent) !important;
-  backdrop-filter: blur(${config.backdropBlur}px);
-  -webkit-backdrop-filter: blur(${config.backdropBlur}px);
+${blurDecl}
 }
 
 [data-composer-box] [data-promptbox]:focus-within {
   border-color: color-mix(in oklab, ${config.accent} 58%, transparent) !important;
 }
 
-[data-slot="card"],
 [data-slot="popover-content"],
 [data-slot="dialog-content"],
 [data-slot="dropdown-menu-content"] {
-  backdrop-filter: blur(${config.backdropBlur}px);
-  -webkit-backdrop-filter: blur(${config.backdropBlur}px);
+${blurDecl}
 }
 
 [data-user-message-bubble],
 [data-timeline-card],
 [data-code-block] {
-  backdrop-filter: blur(${config.backdropBlur}px);
-  -webkit-backdrop-filter: blur(${config.backdropBlur}px);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   border-color: color-mix(in oklab, var(--ink) ${glassBorderAlpha}%, transparent) !important;
 }
 `

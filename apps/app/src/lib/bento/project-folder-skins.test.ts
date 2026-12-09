@@ -47,6 +47,27 @@ describe("project-folder-skins", () => {
     ).toEqual({ emblemIcon: "Code" });
 
     expect(
+      normalizeProjectFolderSkin({
+        presetId: "obsidian",
+        customImageUrl: "data:image/svg+xml;base64,PHN2Zz4=",
+      }),
+    ).toEqual({ presetId: "obsidian" });
+
+    expect(
+      normalizeProjectFolderSkin({
+        presetId: "obsidian",
+        customImageUrl: "javascript:alert(1)",
+      }),
+    ).toEqual({ presetId: "obsidian" });
+
+    expect(
+      normalizeProjectFolderSkin({
+        presetId: "obsidian",
+        customImageUrl: "/api/v1/settings/themes/../secret.png",
+      }),
+    ).toEqual({ presetId: "obsidian" });
+
+    expect(
       normalizeProjectFolderSkinsMap({
         proj_1: {
           presetId: "burgundy",

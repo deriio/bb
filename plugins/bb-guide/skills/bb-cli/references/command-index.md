@@ -361,3 +361,22 @@ Use `--selected-model <model-id>` to discover its reasoning choices and include 
 - `bb browser watch`
 - `bb browser import-sources`
 - `bb browser import-cookies`
+
+## bento
+
+- `bb bento`
+- `bb bento widgets`
+- `bb bento layout`
+- `bb bento layout show`
+- `bb bento layout add`
+- `bb bento layout remove`
+- `bb bento layout set`
+- `bb bento layout auto-layout`
+- `bb bento layout preset`
+- `bb bento notes`
+- `bb bento notes show`
+- `bb bento notes add`
+- `bb bento notes toggle`
+- `bb bento notes set-text`
+- `bb bento notes clear`
+- `bb bento init-extensions`
